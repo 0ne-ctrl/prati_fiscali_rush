@@ -280,6 +280,8 @@ function drop(b) {
 }
 function spawnItem() {
   const k = lives < maxLives && R0() < 0.65 ? "sponge" : "cornetto";
+  // (internal id "cornetto": the pickup is now a maritozzo, rarer than the cornetto was)
+  if (k === "cornetto" && R0() < 0.6) return;
   items.push({ x: scroll + W + 20, k, ph: rnd(0, 6), lane: R0() < 0.5 ? 0 : 1 });
 }
 
@@ -473,7 +475,7 @@ const TX = {
     aria: "Schermo di gioco: una macchina rossa in una strada di Roma, piccioni in volo",
     c1: "I piccioni di Montesacro hanno puntato la tua macchina appena lavata.",
     c2: "<b>Trascina</b> il dito per andare avanti e indietro, fai <b>swipe su o giù</b> per cambiare corsia (o usa le frecce). Occhio alle ombre, alle buche e al traffico.",
-    c3: "Tre cacche sul vetro e hai finito. Prendi una <b>spugna</b> per pulirne una, un <b>cornetto</b> vale +50.",
+    c3: "Tre cacche sul vetro e hai finito. Prendi una <b>spugna</b> per pulirne una, un <b>maritozzo</b> vale +50 e una pausa caffè.",
     tutb: "Tutorial", skip: "Salta", tdone: "Pronto? Ora si fa sul serio!",
     t0: "<b>Trascina</b> il dito a destra e a sinistra per andare avanti e indietro.",
     t1: "Fai <b>swipe in su</b> per passare alla corsia lontana.",
@@ -491,7 +493,7 @@ const TX = {
     n_repel: "Cera repellente", d_repel: "Le cacche scivolano via: 20%, 35%, 50% di possibilità di respingerle.",
     n_wipers: "Tergicristalli automatici", d_wipers: "Puliscono da soli una cacca ogni 45, 32, 20 secondi.",
     n_glass: "Vetro rinforzato", d_glass: "Un vetro in più per livello: resisti a una botta in più.",
-    n_magnet: "Calamita", d_magnet: "Attira monete, spugne e cornetti nella tua corsia, sempre più da lontano.",
+    n_magnet: "Calamita", d_magnet: "Attira monete, spugne e maritozzi nella tua corsia, sempre più da lontano.",
     n_piggy: "Salvadanaio", d_piggy: "Più monete a fine corsa: +50%, poi +100%.",
     n_umb: "Ombrello antipiccione", d_umb: "Usa e getta: alla prossima partita ti para 3 cacche.",
     n_red: "Utilitaria rossa", d_red: "Equilibrata, la macchina di sempre.",
@@ -507,7 +509,7 @@ const TX = {
     dgJump: "Salta avanti", dgEvents: "Forza un evento", dgEvHint: "Se non stai giocando parte una corsa.",
     ev_wash: "Autolavaggio", ev_light: "Semaforo", ev_rain: "Pioggia sì/no", ev_day: "Giorno", ev_sunset: "Tramonto", ev_night: "Notte",
     ev_bus: "Bus", ev_car: "Auto", ev_moto: "Motorino", ev_kick: "Monopattino", ev_dp: "Doppia fila", ev_hole: "Buca",
-    ev_flock: "Stormo", ev_gull: "Gabbiano", ev_splat: "Cacca sul vetro", ev_sponge: "Spugna", ev_cornetto: "Cornetto", ev_coins: "Monete", ev_umb: "Ombrello", ev_tut: "Tutorial",
+    ev_flock: "Stormo", ev_gull: "Gabbiano", ev_splat: "Cacca sul vetro", ev_sponge: "Spugna", ev_cornetto: "Maritozzo", ev_coins: "Monete", ev_umb: "Ombrello", ev_tut: "Tutorial",
     dgSave: "Salvataggio", sv_unlock: "Sblocca tutto", sv_wipe: "Azzera upgrade e auto", sv_tut: "Rivedi tutorial", sv_best: "Azzera record", sv_all: "Azzera tutto",
     sv_allQ: "Sicuro? Tocca ancora", dgOff: "Spegni menu debug",
     i_light: "SEMAFORO", i_wash: "LAVAGGIO", i_wx: "METEO", i_flock: "STORMO", i_god: "INVINCIBILE", i_scudo: "SCUDO",
@@ -525,7 +527,7 @@ const TX = {
     aria: "Game screen: a red car on a Roman street, pigeons overhead",
     c1: "The pigeons of Montesacro have spotted your freshly washed car.",
     c2: "<b>Drag</b> to move forward and back, <b>swipe up or down</b> to change lane (or use the arrow keys). Watch the shadows, the potholes and the traffic.",
-    c3: "Three splats on the glass and you're done. Grab a <b>sponge</b> to clean one off, a <b>cornetto</b> for +50.",
+    c3: "Three splats on the glass and you're done. Grab a <b>sponge</b> to clean one off, a <b>maritozzo</b> for +50 and a coffee break.",
     tutb: "Tutorial", skip: "Skip", tdone: "Ready? Now it's for real!",
     t0: "<b>Drag</b> your finger left and right to move forward and back.",
     t1: "<b>Swipe up</b> to move to the far lane.",
@@ -543,7 +545,7 @@ const TX = {
     n_repel: "Repellent wax", d_repel: "Droppings slide right off: 20%, 35%, 50% chance to bounce them.",
     n_wipers: "Auto wipers", d_wipers: "Clean one splat by themselves every 45, 32, 20 seconds.",
     n_glass: "Tough glass", d_glass: "One more windscreen per level: take one more hit.",
-    n_magnet: "Magnet", d_magnet: "Pulls coins, sponges and cornetti in your lane, from further away each level.",
+    n_magnet: "Magnet", d_magnet: "Pulls coins, sponges and maritozzi in your lane, from further away each level.",
     n_piggy: "Piggy bank", d_piggy: "More coins at the end of a run: +50%, then +100%.",
     n_umb: "Pigeon umbrella", d_umb: "Single use: blocks 3 droppings in your next run.",
     n_red: "Red runabout", d_red: "Balanced, the classic.",
@@ -559,7 +561,7 @@ const TX = {
     dgJump: "Jump ahead", dgEvents: "Force an event", dgEvHint: "If you're not playing, a run starts.",
     ev_wash: "Car wash", ev_light: "Traffic light", ev_rain: "Rain on/off", ev_day: "Day", ev_sunset: "Sunset", ev_night: "Night",
     ev_bus: "Bus", ev_car: "Car", ev_moto: "Scooter", ev_kick: "E-scooter", ev_dp: "Double parked", ev_hole: "Pothole",
-    ev_flock: "Flock", ev_gull: "Seagull", ev_splat: "Splat on glass", ev_sponge: "Sponge", ev_cornetto: "Cornetto", ev_coins: "Coins", ev_umb: "Umbrella", ev_tut: "Tutorial",
+    ev_flock: "Flock", ev_gull: "Seagull", ev_splat: "Splat on glass", ev_sponge: "Sponge", ev_cornetto: "Maritozzo", ev_coins: "Coins", ev_umb: "Umbrella", ev_tut: "Tutorial",
     dgSave: "Save data", sv_unlock: "Unlock everything", sv_wipe: "Reset upgrades and cars", sv_tut: "Show tutorial again", sv_best: "Reset best", sv_all: "Reset everything",
     sv_allQ: "Sure? Tap again", dgOff: "Turn debug menu off",
     i_light: "LIGHT", i_wash: "WASH", i_wx: "WEATHER", i_flock: "FLOCK", i_god: "INVINCIBLE", i_scudo: "SHIELD",
@@ -717,6 +719,7 @@ function reset() {
   zoneOff = zoneStart(startZone()); zoneCur = zoneIdx(0); regenWorld();
   wipeT = WIPE[SAVE.up.wipers]; shieldHits = 0; shieldFx = null; scudoT = 0; scudoFx = null; scudoAt = rnd(350, 600);
   turboT = 0; turboM = 0; turboGain = 0; turboAt = rnd(550, 850);
+  actReset();
   if (SAVE.umb > 0) { SAVE.umb--; store(); shieldHits = 3; shieldFx = createFx(SHIELD, { palette: PAL.bubble, seed: 4 }); }
 }
 function start() {
@@ -750,6 +753,7 @@ function gameOver() {
 }
 function hit(p) {
   if (inv > 0) return;
+  if (actHit(p)) return;
   if (scudoT > 0) {
     // the shield shrugs droppings off and leaves the umbrella's charges for later
     shake = 1.5;
@@ -840,7 +844,7 @@ function updateObs(dt, playing) {
     if (obsT <= 0) {
       // the Fori's cobbles (sampietrini) come loose: more holes there
       const r = R0(), late = meters > 250, hp = ZID() === "fori" ? 0.42 : 0.32;
-      const k = r < hp ? "hole" : r < 0.55 ? "car" : r < 0.68 ? "bus" : !late ? "car" : r < 0.8 ? "moto" : r < 0.9 ? "dp" : "kick";
+      const k = actObsKind(r < hp ? "hole" : r < 0.55 ? "car" : r < 0.68 ? "bus" : !late ? "car" : r < 0.8 ? "moto" : r < 0.9 ? "dp" : "kick");
       let lane = k === "dp" ? 1 : R0() < 0.5 ? 0 : 1;
       const o = mkObs(k, lane);
       const eta = etaOf(o);
@@ -853,7 +857,7 @@ function updateObs(dt, playing) {
       if (k !== "dp" || lane === 1) obs.push(o);
       if (k === "moto") SND.moto();
       if (k === "bus" && R0() < 0.6) SND.busHonk(); else if (k === "car" && R0() < 0.35) SND.carHonk();
-      obsT = rnd(1.6, 3) * Math.max(0.55, 1 - meters / 3000);
+      obsT = rnd(1.6, 3) * Math.max(0.55, 1 - meters / 3000) * actObsK();
     }
   }
   for (const o of obs) {
@@ -950,6 +954,560 @@ function endTurbo() {
   if (turboGain > 0) pops.push({ x: car.x, y: Y.carTop - 30, s: "+" + turboGain, t: 1.4, c: h("#ffa830") });
   SND.turboEnd();
 }
+// ========== bosses, special events and three more road power-ups ==========
+// All in this one block; the rest of the game calls in through a few act*() hooks (search for "act").
+// - Zone bosses: near the end of each zone its birds send their boss. It attacks in a set pattern and every attack
+//   is announced on the road first: a red lane (swipe to the green one) or a red column (drive out of it). Get
+//   through them all for points and coins, more for a clean fight. No traffic, lights or pickups meanwhile.
+// - Special events, now and then for 400 m: a derby (mad traffic and flags, every overtake +15), a transport strike
+//   (no buses, everyone drives: denser traffic and double parking; come through without a scratch for +150) and a
+//   neighbourhood market (stalls in the road to slalom round, fruit to pick up, more pigeons).
+// - Power-ups found on the road, like the shield and the turbo: a horn (the birds flee, 5 s), a pop-up roof
+//   (10 s, droppings bounce off it, +10 each) and a super magnet (10 s, pulls everything in from both lanes).
+// Other parts of the game can listen on document for "pfr:boss", "pfr:event" and "pfr:power" (CustomEvent detail).
+Object.assign(TX.it, {
+  bossPop: "BOSS!", b_monte: "LA BANDA DI PRATI FISCALI", b_tevere: "LA NUVOLA DI STORNI", b_venezia: "ER PICCIONE IMPERATORE", b_fori: "IL GABBIANO CAPO",
+  bossHint: "SCHIVA A TEMPO!", bossLane: "CAMBIA CORSIA!", bossCol: "SPOSTATI!", bossWin: "SCONFITTO!", bossPerfect: "PERFETTO!", bossScared: "SPAVENTATO!",
+  e_derby: "DERBY!", eh_derby: "TRAFFICO IMPAZZITO: OGNI SORPASSO +15", et_derby: "DERBY", overtake: "SORPASSO +15",
+  e_strike: "SCIOPERO!", eh_strike: "NIENTE BUS, TUTTI IN MACCHINA", et_strike: "SCIOPERO", strikeSign: "SCIOPERO", strikeOk: "SCIOPERO SUPERATO +150", strikeEnd: "SCIOPERO FINITO",
+  e_market: "MERCATO!", eh_market: "BANCARELLE IN STRADA: FAI LO SLALOM", et_market: "MERCATO", marketEnd: "MERCATO CHIUSO",
+  hornPop: "CLACSON!", hornSub: "VIA I PICCIONI!", roofPop: "TETTUCCIO!", roofSub: "CACCHE RESPINTE +10", magPop: "SUPER CALAMITA!", magSub: "ATTIRA TUTTO",
+  dgAct: "Boss, eventi e power-up", dgActHint: "I boss arrivano a fine zona; gli eventi durano 400 m.", db_boss: "Boss ",
+  db_derby: "Derby", db_strike: "Sciopero", db_market: "Mercato", db_evEnd: "Fine evento", db_horn: "Clacson", db_roof: "Tettuccio", db_magnet: "Super calamita",
+  i_boss: "BOSS", i_ev: "EVENTO", i_pu: "POWER-UP",
+  caffePop: "PAUSA CAFFE'!", caffeSub: "I PICCIONI NON SGANCIANO", mzRow: "Maritozzi", i_caffe: "CAFFE'",
+});
+Object.assign(TX.en, {
+  bossPop: "BOSS!", b_monte: "THE PRATI FISCALI GANG", b_tevere: "THE STARLING CLOUD", b_venezia: "THE EMPEROR PIGEON", b_fori: "THE BOSS SEAGULL",
+  bossHint: "DODGE ON CUE!", bossLane: "CHANGE LANE!", bossCol: "MOVE!", bossWin: "DEFEATED!", bossPerfect: "FLAWLESS!", bossScared: "STARTLED!",
+  e_derby: "DERBY!", eh_derby: "MAD TRAFFIC: EVERY OVERTAKE +15", et_derby: "DERBY", overtake: "OVERTAKE +15",
+  e_strike: "STRIKE!", eh_strike: "NO BUSES, EVERYONE IS DRIVING", et_strike: "STRIKE", strikeSign: "STRIKE", strikeOk: "STRIKE SURVIVED +150", strikeEnd: "STRIKE OVER",
+  e_market: "MARKET!", eh_market: "STALLS IN THE ROAD: SLALOM ROUND THEM", et_market: "MARKET", marketEnd: "MARKET CLOSED",
+  hornPop: "HORN!", hornSub: "SHOO, BIRDS!", roofPop: "POP-UP ROOF!", roofSub: "SPLATS BOUNCE OFF +10", magPop: "SUPER MAGNET!", magSub: "PULLS EVERYTHING IN",
+  dgAct: "Bosses, events and power-ups", dgActHint: "Bosses come at the end of a zone; events last 400 m.", db_boss: "Boss ",
+  db_derby: "Derby", db_strike: "Strike", db_market: "Market", db_evEnd: "End event", db_horn: "Horn", db_roof: "Pop-up roof", db_magnet: "Super magnet",
+  i_boss: "BOSS", i_ev: "EVENT", i_pu: "POWER-UP",
+  caffePop: "COFFEE BREAK!", caffeSub: "THE BIRDS HOLD FIRE", mzRow: "Maritozzi", i_caffe: "COFFEE",
+});
+Object.assign(SND, {
+  bossIn: () => { [196, 185, 175, 147].forEach((f, i) => tone(f, f * (i === 3 ? 0.7 : 1), i === 3 ? 0.6 : 0.18, "square", 0.05, i * 0.2)); noise(0.7, 0.22, 220, 0.6); },
+  warn: () => { tone(880, 880, 0.07, "square", 0.035); tone(660, 660, 0.09, "square", 0.035, 0.1); },
+  bigHorn: () => { honk(330, 0.22, 0.07); honk(440, 0.4, 0.07, 0.25); },
+  roof: () => { tone(500, 1000, 0.12, "triangle", 0.05); noise(0.12, 0.12, 2200, 0.03, "bandpass"); tone(1200, 1200, 0.06, "square", 0.03, 0.14); },
+  thump: () => { tone(260, 160, 0.09, "triangle", 0.07); noise(0.06, 0.1, 1200); },
+  magnet: () => { tone(200, 1200, 0.45, "sine", 0.05); tone(400, 2400, 0.4, "sine", 0.02, 0.05); [1319, 1568].forEach((f, i) => tone(f, f, 0.08, "square", 0.03, 0.42 + i * 0.07)); },
+  strike: () => { for (let i = 0; i < 3; i++) tone(2700, 2500, i === 2 ? 0.45 : 0.15, "square", 0.025, i * 0.22); },
+  espresso: () => { noise(0.7, 0.12, 2400, 0, "bandpass"); noise(0.5, 0.06, 600, 0.15); tone(2093, 2093, 0.12, "sine", 0.05, 0.75); tone(2637, 2637, 0.2, "sine", 0.04, 0.82); },
+  derby: () => { [0, 0.2, 0.4, 0.55, 0.7].forEach((w, i) => honk(i < 2 ? 392 : 466, i < 2 ? 0.16 : 0.1, 0.045, w)); },
+});
+const actEmit = (type, d) => { try { document.dispatchEvent(new CustomEvent("pfr:" + type, { detail: d })); } catch (e) {} };
+
+// ---- road power-ups
+const PU = {
+  horn: { T: 5, c: "#7ad03a" },
+  roof: { T: 10, c: "#f0607a" },
+  magnet: { T: 10, c: "#ff4a3a" },
+};
+const puT = { horn: 0, roof: 0, magnet: 0 };
+let puAt = 500, puTick = 0, roofPop = 0, hornRing = 0;
+const isPU = (k) => k in PU;
+const actMag = () => (puT.magnet > 0 ? 150 : 0);
+function startPU(k) {
+  puT[k] = PU[k].T; puTick = 0;
+  pops.push({ x: W / 2, y: 80, s: L(k === "magnet" ? "magPop" : k + "Pop"), t: 1.6, c: h(PU[k].c), big: 1 });
+  pops.push({ x: W / 2, y: 98, s: L(k === "magnet" ? "magSub" : k + "Sub"), t: 1.6, c: C.cream });
+  addFx(BURST, { x: Math.round(car.x), y: Y.carTop, palette: k === "horn" ? PAL.gold : PAL.roma, seed: 31 });
+  if (k === "horn") {
+    // the birds scatter: a few points for each one sent packing, and a startled boss loses its next move
+    hornRing = 0.7; SND.bigHorn();
+    const n = birds.length; if (n) { bonus += n * 5; pops.push({ x: car.x, y: Y.carTop - 30, s: "+" + n * 5, t: 1.3, c: C.gold }); }
+    for (const b of birds) { b.flee = 1; b.vx = (b.vx >= 0 ? 1 : -1) * Math.max(130, Math.abs(b.vx) * 2.5); }
+    if (boss && boss.atk && boss.atk.ph === "warn") { boss.atk = null; boss.wait = 1; boss.left--; pops.push({ x: W / 2, y: 112, s: L("bossScared"), t: 1.4, c: C.gold }); }
+  } else if (k === "roof") SND.roof(); else SND.magnet();
+  actEmit("power", { k });
+}
+// the pop-up roof catches droppings before anything else does
+function actHit(p) {
+  if (puT.roof <= 0) return false;
+  bonus += 10; shake = 1;
+  addFx(SPARK, { x: Math.round(p.x), y: Y.carTop - 10, palette: PAL.roma, seed: (R0() * 99) | 0 });
+  decals.push({ x: p.x + scroll + (p.x < car.x ? -28 : 28), y: landY(carLane()) + 2, big: p.big, star: p.star });
+  if (t > roofPop) { roofPop = t + 0.5; pops.push({ x: car.x, y: Y.carTop - 34, s: "+10", t: 1, c: h("#ffb0c0") }); }
+  SND.thump(); return true;
+}
+// pickups for the new power-ups and the market's fruit
+function actPick(it) {
+  if (it.k === "fruit") {
+    bonus += 10; runCoins++; SND.coin();
+    addFx(BURST, { x: Math.round(it.x - scroll), y: landY(it.lane) - 6, palette: PAL.gold, seed: 40 + it.v });
+    pops.push({ x: car.x, y: Y.carTop - 30, s: "+10", t: 0.9, c: C.gold });
+    return true;
+  }
+  if (isPU(it.k)) { startPU(it.k); return true; }
+  return false;
+}
+const HORN_C = { b: "#2a1414", r: "#6a2a20", y: "#f0b830", d: "#a8701c", w: "#fff0b0" };
+const MAGS = ["..rrrr..", ".rrrrrr.", "rrr..rrr", "rr....rr", "rr....rr", "rr....rr", "ww....ww", "ww....ww"];
+const ROOFC = [h("#d8283a"), h("#f4f0e4")];
+function drawHornAt(p, x, y) {
+  p.circle(x - 4, y, 3, h(HORN_C.r)); p.circle(x - 4, y - 1, 1.5, h("#9a4a3a"));
+  R(x - 1, y - 1, 4, 2, h(HORN_C.y)); R(x - 1, y, 4, 1, h(HORN_C.d));
+  p.poly([[x + 2, y - 1], [x + 7, y - 4], [x + 7, y + 4], [x + 2, y + 2]], h(HORN_C.y));
+  R(x + 6, y - 4, 1, 8, h(HORN_C.w));
+}
+function drawRoofIcon(x, y, r) {
+  for (let i = -r; i < r; i++) {
+    const hh = Math.max(1, Math.round(Math.sqrt(r * r - (i + 0.5) ** 2) * 0.75));
+    R(x + i, y - hh, 1, hh, ROOFC[Math.floor((i + r) / 2) % 2]);
+  }
+}
+function actDrawItem(p, it, x, y) {
+  if (it.k === "cornetto") { drawMaritozzo(p, x, y); return true; }
+  if (it.k === "fruit") {
+    const c = ["#ff8a1a", "#e8302a", "#5a8a3a"][it.v], yy = y + 2;
+    p.circle(x, yy, 3, h(c)); R(x - 1, yy - 2, 1, 1, h("#fff4dc"));
+    if (it.v === 2) { R(x - 2, yy - 1, 1, 1, h("#8a4a9a")); R(x + 1, yy, 1, 1, h("#8a4a9a")); R(x, yy - 5, 1, 2, h("#3a6a2a")); }
+    else { R(x, yy - 4, 1, 1, h("#3a6a2a")); R(x + 1, yy - 5, 2, 1, h("#5aa04a")); }
+    return true;
+  }
+  if (!isPU(it.k)) return false;
+  p.glow(x, y - 3, 16, h(PU[it.k].c), 0.4 + 0.15 * Math.sin(t * 6));
+  if (it.k === "horn") {
+    drawHornAt(p, x, y - 3);
+    if (Math.floor(t * 4) % 2) { R(x + 9, y - 6, 1, 1, C.white); R(x + 10, y - 4, 1, 3, C.white); R(x + 9, y, 1, 1, C.white); }
+  } else if (it.k === "roof") {
+    drawRoofIcon(x, y - 2, 6); R(x, y - 2, 1, 7, C.pole); R(x - 1, y + 4, 3, 1, C.pole);
+  } else p.sprite(MAGS, { r: "#e8302a", w: "#dfe6ee" }, x - 4, y - 7);
+  const k = Math.floor(t * 4) % 6;
+  if (k < 2) { const sx = x + (k ? -5 : 5), sy = y + (k ? 2 : -7); R(sx, sy - 1, 1, 3, C.white); R(sx - 1, sy, 3, 1, C.white); }
+  return true;
+}
+// the active power-ups on the car: the roof's striped canopy, the magnet's pull, the horn's sound rings, and their bars
+function actDrawCar() {
+  if (inv > 0 && Math.floor(t * 20) % 2 && st !== "dying") return;
+  const p = P(), cc = curCar(), cx = Math.round(car.x), top = Y.car - cc.h;
+  if (puT.roof > 0 && (puT.roof > 2 || Math.floor(t * 8) % 2)) {
+    const w = cc.hw + 5;
+    R(cx - w + 3, top - 6, 1, 7, C.pole); R(cx + w - 4, top - 6, 1, 7, C.pole);
+    for (let x = -w; x < w; x++) R(cx + x, top - 10 + (Math.abs(x) > w - 3 ? 1 : 0), 1, 4, ROOFC[Math.floor((x + w) / 4) % 2]);
+    for (let x = -w; x < w; x += 4) R(cx + x + 1, top - 6, 2, 1, ROOFC[Math.floor((x + w) / 4) % 2]);
+  }
+  if (puT.magnet > 0) {
+    const mx = cx, my = top - (puT.roof > 0 ? 18 : 10);
+    p.sprite(MAGS, { r: "#e8302a", w: "#dfe6ee" }, mx - 4, my - 4, { scale: 1 });
+    for (const it of items) {
+      const ix = it.x - scroll;
+      if (Math.abs(ix - car.x) < actMag() && Math.floor(t * 12 + ix) % 3 === 0) p.line(ix, landY(it.lane) - 6, mx, my, h("#ff8a7a"), 0.35);
+    }
+  }
+  if (hornRing > 0) { const k = 1 - hornRing / 0.7; for (let i = 0; i < 3; i++) p.ring(cx + cc.hw, top + 6, 8 + (k * 3 + i) * 18, 1, C.cream, (1 - k) * 0.7); }
+  // bars, stacked above the shield's and the turbo's
+  let y = scudoT > 0 ? Y.car - 58 : turboT > 0 ? top - 9 : top - 4;
+  if (puT.roof > 0) y = Math.min(y, top - 12);
+  if (puT.magnet > 0) y = Math.min(y, top - 16 - (puT.roof > 0 ? 8 : 0));
+  for (const k of ["roof", "magnet", "horn", "caffe"]) {
+    const left = k === "caffe" ? caffeT : puT[k], T = k === "caffe" ? CAFFE_T : PU[k].T, c = k === "caffe" ? "#c8864a" : PU[k].c;
+    if (left <= 0) continue;
+    y -= 5;
+    const bw = 30, bx = cx - bw / 2, f = clamp(left / T, 0, 1);
+    R(bx - 1, y - 1, bw + 2, 4, C.ink); R(bx, y, Math.ceil(bw * f), 2, left > 2 || Math.floor(t * 8) % 2 ? h(c) : h("#ff8a2a"));
+    R(bx - 5, y - 1, 3, 3, h(c)); R(bx - 4, y, 1, 1, C.ink);
+  }
+}
+
+// ---- the maritozzo (the old cornetto, internal id still "cornetto"): +50 and a coffee break. For CAFFE_T
+// seconds the birds sip an espresso and drop nothing; unlike the horn they stay on screen, unlike the shield
+// traffic still hurts, and a boss doesn't take breaks.
+const CAFFE_T = 6;
+let caffeT = 0;
+function actCaffe() {
+  caffeT = CAFFE_T;
+  pops.push({ x: W / 2, y: 80, s: L("caffePop"), t: 1.8, c: h("#e8b878"), big: 1 }, { x: W / 2, y: 98, s: L("caffeSub"), t: 1.8, c: C.cream });
+  SND.espresso();
+  actEmit("power", { k: "caffe" });
+}
+// a maritozzo: a shiny bun split open and filled with whipped cream, a dusting of sugar
+function drawMaritozzo(p, x, y) {
+  p.glow(x, y, 12, h("#ffe0a0"), 0.35 + 0.1 * Math.sin(t * 5));
+  p.ellipse(x, y + 1, 7, 4, h("#8a4a1a")); p.ellipse(x, y, 6.5, 3.5, h("#c87a30")); R(x - 4, y - 3, 3, 1, h("#e8a858"));
+  p.ellipse(x + 1, y - 3, 6, 2.5, h("#fffaf0")); R(x - 4, y - 4, 9, 1, C.white);
+  R(x - 3, y + 2, 1, 1, h("#f4e8d0")); R(x + 2, y + 1, 1, 1, h("#f4e8d0")); R(x + 4, y + 2, 1, 1, h("#f4e8d0"));
+}
+// a little espresso cup over each bird while the break lasts
+function drawCaffe() {
+  if (caffeT <= 0 || (caffeT < 1.5 && Math.floor(t * 8) % 2)) return;
+  const p = P();
+  for (const b of birds) {
+    const x = Math.round(b.x) + (b.vx > 0 ? 6 : -9), y = Math.round(b.y) - 14, s = Math.floor(t * 3 + b.ph) % 3;
+    R(x, y + 2, 4, 3, C.white); R(x + 4, y + 3, 1, 1, C.white); R(x - 1, y + 5, 6, 1, h("#d8d0c0")); R(x + 1, y + 2, 2, 1, h("#4a2a14"));
+    R(x + 1 + (s === 1 ? 1 : 0), y - 1 - s, 1, 1, h("#e8e8e8"));
+  }
+}
+
+// ---- zone bosses
+// L: a sweep along the lane the car is in; O: a sweep along the other lane, hard on the heels of the last one;
+// C: a column of droppings over where the car is, on both lanes
+const BOSSES = {
+  monte: { swarm: 14, pal: "pigeon", plan: "LCLOC" },
+  tevere: { swarm: 18, pal: "star", plan: "LOCLOC" },
+  venezia: { giant: 1, pal: "pigeon", hat: "laurel", plan: "CLCLOC" },
+  fori: { giant: 1, pal: "gull", hat: "helmet", plan: "CLOCCLO" },
+};
+const BOSS_LEAD = 330;
+let boss = null, bossKey = "";
+const GF = createFrame(112, 80);
+function bossFx(pal, flip, seed) {
+  return createFx(BIRD, { palette: pal === "gull" ? PAL.gull : pal === "star" ? PAL.starling : PAL.pigeon, breast: pal === "gull" ? PAL.gullBreast : pal === "star" ? PAL.starBreast : PAL.pigeonNeck, flip, seed });
+}
+function startBoss(id) {
+  const d = BOSSES[id];
+  if (ev) endEvent(true);
+  obs = obs.filter((o) => o.k !== "light" && o.k !== "wash");
+  boss = { id, d, ph: "in", t: 0, x: W + 70, y: 100, vx: 0, plan: d.plan.split(""), step: 0, left: d.plan.length, atk: null, wait: 2.4, hurt: false, lives, lastLane: 0, birds: [], seen: {} };
+  boss.diff = clamp(1 - meters / 14000, 0.72, 1);
+  if (d.giant) boss.fx = bossFx(d.pal, true, 7);
+  else for (let i = 0; i < d.swarm; i++) {
+    const a = rnd(0, 6.28), r = Math.sqrt(R0());
+    boss.birds.push({ ox: Math.cos(a) * r * 46, oy: Math.sin(a) * r * 16, ph: rnd(0, 6), fx: bossFx(d.pal, true, (R0() * 999) | 0) });
+  }
+  pops.push({ x: W / 2, y: 74, s: L("bossPop"), t: 2.4, c: h("#ff5a4a"), big: 1 }, { x: W / 2, y: 96, s: L("b_" + id), t: 2.4, c: C.gold }, { x: W / 2, y: 106, s: L("bossHint"), t: 2.4, c: C.cream });
+  SND.bossIn(); if (id === "tevere") SND.chirp(); else if (id === "fori") SND.gull(); else SND.coo();
+  actEmit("boss", { id, ph: "start" });
+}
+function bossAttack(k) {
+  const lane = k === "O" ? 1 - boss.lastLane : carLane(), warn = 1.05 * boss.diff;
+  const a = { k: k === "C" ? "C" : "L", lane, cx: clamp(car.x, 34, W - 34), ph: "warn", t: warn, warn, dir: R0() < 0.5 ? 1 : -1 };
+  if (a.k === "L") boss.lastLane = lane;
+  boss.atk = a; SND.warn();
+  // the first time each kind of attack comes, say what to do
+  if (!boss.seen[a.k]) { boss.seen[a.k] = 1; pops.push({ x: W / 2, y: 112, s: L(a.k === "L" ? "bossLane" : "bossCol"), t: 1.3, c: h("#ff8a7a") }); }
+}
+function bossDrop(x, lane, big) {
+  poops.push({ x, y: boss.y + 10, vx: 0, vy: 70, big, star: boss.d.pal === "star", lane, gy: landY(lane), boss: 1 });
+}
+function updateBoss(dt, playing) {
+  const b = boss, d = b.d;
+  b.t += dt;
+  if (b.fx) b.fx.update(dt);
+  for (const m of b.birds) m.fx.update(dt);
+  // keep the road clear while the boss is here
+  if (playing) {
+    obsT = Math.max(obsT, 1); spawnT = Math.max(spawnT, 0.5); flockAt = Math.max(flockAt, meters + 60);
+    lightAt = Math.max(lightAt, meters + 120); washAt = Math.max(washAt, meters + 120);
+    scudoAt = Math.max(scudoAt, meters + 60); turboAt = Math.max(turboAt, meters + 60); puAt = Math.max(puAt, meters + 60);
+    if (lives < b.lives) b.hurt = true; b.lives = lives;
+  }
+  let tx = W / 2 + Math.sin(b.t * 0.8) * 46, ty = 104 + Math.sin(b.t * 1.7) * 5;
+  const a = b.atk;
+  if (b.ph === "in") { if (b.t > 1.6) b.ph = "fight"; }
+  else if (b.ph === "fight" && playing) {
+    if (!a) {
+      b.wait -= dt;
+      if (b.wait <= 0) { if (b.step < b.plan.length) bossAttack(b.plan[b.step++]); else if (!poops.some((q) => q.boss)) bossWin(); }
+    } else if (a.ph === "warn") {
+      a.t -= dt;
+      if (a.k === "L") { tx = a.dir > 0 ? -50 : W + 50; ty = 116; }
+      else { tx = a.cx; ty = 96; }
+      if (a.t <= 0) {
+        a.ph = "drop"; a.t = 0;
+        if (a.k === "C") {
+          for (let x = -22; x <= 22; x += 11) for (const l of [0, 1]) bossDrop(a.cx + x + rnd(-2, 2), l, !!d.giant);
+          if (d.pal === "gull") SND.gull(); else SND.coo();
+          a.end = 0.3;
+        } else {
+          // the sweep: the boss crosses the screen along the lane, dropping as it goes
+          a.slots = []; for (let x = 10; x <= W - 10; x += 22) a.slots.push(a.dir > 0 ? x : W - x);
+          b.x = a.dir > 0 ? -40 : W + 40; a.end = 1.0;
+          if (d.pal === "star") SND.chirp(); else if (d.pal === "gull") SND.gull(); else SND.coo();
+        }
+      }
+    } else {
+      a.t += dt;
+      if (a.k === "L") {
+        tx = b.x = (a.dir > 0 ? -40 : W + 40) + a.dir * (W + 80) * Math.min(1, a.t / a.end); ty = 116;
+        while (a.slots.length && (a.dir > 0 ? b.x >= a.slots[0] : b.x <= a.slots[0])) bossDrop(a.slots.shift(), a.lane, !!d.giant);
+      } else { tx = a.cx; ty = 96; }
+      if (a.t >= a.end) {
+        b.atk = null; b.left--;
+        // a quick follow-up comes before the droppings land; otherwise wait till they are down
+        b.wait = b.plan[b.step] === "O" ? 0.35 : 1.45 * b.diff + 0.25;
+      }
+    }
+  } else if (b.ph === "out") {
+    // beaten: off it flies, up and away
+    b.vx = b.x < W / 2 ? -170 : 170; b.x += b.vx * dt; b.y -= 70 * dt;
+    if (b.t > 2.5) boss = null;
+    return;
+  }
+  const k = a && a.ph === "drop" && a.k === "L" ? 0 : b.ph === "in" ? 2.2 : 3.5;
+  if (k) { const nx = b.x + (tx - b.x) * Math.min(1, dt * k); b.vx = (nx - b.x) / Math.max(dt, 1e-4); b.x = nx; }
+  else b.vx = a.dir * 300;
+  b.y += (ty - b.y) * Math.min(1, dt * 3);
+}
+function bossWin() {
+  const b = boss, pts = b.hurt ? 250 : 400, coins = b.hurt ? 12 : 20;
+  bonus += pts; runCoins += coins; b.ph = "out"; b.t = 0;
+  pops.push({ x: W / 2, y: 74, s: L(b.hurt ? "bossWin" : "bossPerfect"), t: 2.2, c: C.gold, big: 1 }, { x: W / 2, y: 96, s: "+" + pts + "  +" + coins + " " + L("coinsRow").toUpperCase(), t: 2.2, c: C.cream });
+  addFx(CONFETTI, { x: W / 2, y: Math.round(H * 0.45), palette: PAL.roma, seed: (R0() * 99) | 0 });
+  for (let i = 0; i < 8; i++) items.push({ x: scroll + W + 20 + i * 16, k: "coin", ph: i, lane: i < 4 ? carLane() : 1 - carLane() });
+  SND.fanfare();
+  actEmit("boss", { id: b.id, ph: "win", perfect: !b.hurt });
+}
+function drawGiant(p, fx, x, y, k, flip, hat) {
+  clearFrame(GF); fx.options.x = 56; fx.options.y = 40; fx.options.flip = flip; fx.draw(GF);
+  const S = GF.color;
+  for (let j = 0; j < 80; j++) for (let i = 0; i < 112; i++) {
+    const c = S[j * 112 + i]; if (!c) continue;
+    const al = c >>> 24, X = x + (i - 56) * k, YY = y + (j - 40) * k;
+    if (al === 255) R(X, YY, k, k, c); else if (al > 20) p.rect(X, YY, k, k, (c | 0xff000000) >>> 0, al / 255);
+  }
+  // find the top of the head to put the hat on
+  const hx = flip ? 49 : 63;
+  let hy = -1; for (let j = 0; j < 80 && hy < 0; j++) if ((S[j * 112 + hx] >>> 24) === 255) hy = j;
+  if (hy < 0) return;
+  const X = x + (hx - 56) * k, YY = y + (hy - 40) * k;
+  if (hat === "laurel") {
+    // a laurel wreath, as an emperor should
+    for (let i = -3; i <= 3; i++) { const lx = X + i * 2, ly = YY + (Math.abs(i) > 2 ? 2 : Math.abs(i) > 1 ? 1 : 0); R(lx, ly - 2, 2, 2, h(i % 2 ? "#3a8a3a" : "#5ab04a")); }
+    R(X, YY - 4, 2, 2, h("#ffd040"));
+  } else if (hat === "helmet") {
+    // a centurion's helmet with a red crest
+    R(X - 6, YY - 1, 13, 3, h("#c8c8c0")); R(X - 6, YY - 1, 13, 1, h("#f0f0e8")); R(X - 7, YY + 1, 2, 4, h("#a8a8a0"));
+    R(X - 7, YY - 6, 15, 5, h("#d8282a")); R(X - 7, YY - 6, 15, 1, h("#ff5a4a"));
+    for (let i = -6; i < 8; i += 3) R(X + i, YY - 5, 1, 4, h("#a01a1a"));
+  }
+}
+function drawBoss() {
+  const b = boss, p = P(), flip = b.vx < -5 || (Math.abs(b.vx) <= 5 && b.x > W / 2);
+  if (b.fx) drawGiant(p, b.fx, Math.round(b.x), Math.round(b.y), 2, flip, b.d.hat);
+  else {
+    const tight = b.atk && b.atk.k === "C" ? 0.45 : b.atk && b.atk.ph === "drop" ? 0.8 : 1;
+    for (const m of b.birds) {
+      m.fx.options.flip = flip;
+      m.fx.options.x = Math.round(b.x + m.ox * tight + Math.sin(t * 2.2 + m.ph) * 5);
+      m.fx.options.y = Math.round(b.y + m.oy * tight + Math.cos(t * 1.8 + m.ph) * 4);
+      m.fx.draw(F);
+    }
+  }
+}
+// what each attack will hit, shown on the road: red where it lands, green where it's safe
+function drawBossWarn() {
+  const a = boss && boss.atk; if (!a || a.ph !== "warn") return;
+  const p = P(), blink = Math.floor(t * 8) % 2, k = 1 - a.t / a.warn;
+  if (a.k === "L") {
+    const y0 = laneBase(a.lane) - 17, y1 = laneBase(1 - a.lane) - 17;
+    p.rect(0, y0, W, 18, h("#ff2a2a"), 0.18 + 0.2 * blink + 0.15 * k);
+    p.rect(0, y1, W, 18, h("#3aff6a"), 0.12);
+    for (let x = 0; x < W; x += 24) {
+      const xx = Math.round((x + t * 90 * a.dir) % W + W) % W;
+      p.text(a.dir > 0 ? ">" : "<", xx, y0 + 6, h("#ffd0c0"), { a: 0.8 });
+    }
+    // an arrow by the car points to the safe lane
+    if (carLane() === a.lane && blink) arrowUD(Math.round(car.x), Y.carTop - 12, a.lane ? 1 : -1);
+  } else {
+    const x0 = a.cx - 30, top = Y.road;
+    p.rect(x0, top, 60, Y.front - top, h("#ff2a2a"), 0.16 + 0.2 * blink + 0.15 * k);
+    R(x0, top, 1, Y.front - top, h("#ff5a4a")); R(x0 + 59, top, 1, Y.front - top, h("#ff5a4a"));
+    if (Math.abs(car.x - a.cx) < 30 + curCar().hw && blink) { p.text("<", x0 - 8, Y.carTop - 12, h("#5aff7a"), { font: "big", align: "center", outline: C.ink }); p.text(">", x0 + 68, Y.carTop - 12, h("#5aff7a"), { font: "big", align: "center", outline: C.ink }); }
+  }
+}
+
+// a fat green arrow, up (-1) or down (1)
+function arrowUD(x, y, d) {
+  for (let i = 0; i < 6; i++) { const yy = y + (d > 0 ? i : -i); R(x - 6 + i, yy - 1, 13 - 2 * i, 2, C.ink); R(x - 5 + i, yy, 11 - 2 * i, 1, h("#5aff7a")); }
+  R(x - 2, y - (d > 0 ? 6 : -1), 5, 6, C.ink); R(x - 1, y - (d > 0 ? 6 : -1), 3, 6, h("#5aff7a"));
+}
+
+// ---- special events
+const EV_LEN = 400;
+let ev = null, evAt = 1400;
+const AWNC = [["#2f7a4a", "#f0ead8"], ["#b8322a", "#f0ead8"], ["#2a4a8a", "#f0ead8"], ["#e07a20", "#f0ead8"]];
+function startEvent(k) {
+  if (ev) endEvent(true);
+  ev = { k, end: meters + EV_LEN, hurt: false, lives, nextStall: 0, lastLane: R0() < 0.5 ? 0 : 1, honkT: 1, deco: [], decoAt: scroll + W };
+  pops.push({ x: W / 2, y: 74, s: L("e_" + k), t: 2.4, c: C.gold, big: 1 }, { x: W / 2, y: 96, s: L("eh_" + k), t: 2.4, c: C.cream });
+  if (k === "derby") SND.derby(); else if (k === "strike") SND.strike(); else { SND.ding(); SND.coo(); }
+  actEmit("event", { k, ph: "start" });
+}
+function endEvent(quiet) {
+  const e = ev; ev = null;
+  if (!e || quiet) return;
+  if (e.k === "strike") { if (!e.hurt) bonus += 150; pops.push({ x: W / 2, y: 80, s: L(e.hurt ? "strikeEnd" : "strikeOk"), t: 1.8, c: e.hurt ? C.cream : C.gold }); if (!e.hurt) SND.combo(); }
+  if (e.k === "market") pops.push({ x: W / 2, y: 80, s: L("marketEnd"), t: 1.6, c: C.cream });
+  actEmit("event", { k: e.k, ph: "end", clean: !e.hurt });
+}
+// what kind of traffic comes: in the derby more scooters weaving and fewer holes, in the strike no buses
+function actObsKind(k) {
+  if (!ev) return k;
+  if (ev.k === "derby") return k === "hole" && R0() < 0.6 ? "car" : k === "dp" || k === "kick" ? "moto" : k;
+  if (ev.k === "strike") return k === "bus" ? (R0() < 0.5 ? "dp" : "car") : k === "kick" ? "car" : k;
+  return k;
+}
+const actObsK = () => (ev && ev.k === "derby" ? 0.62 : ev && ev.k === "strike" ? 0.72 : 1);
+const actSpeedK = () => (ev && ev.k === "market" ? 0.78 : ev && ev.k === "strike" ? 0.88 : 1);
+const actBirdK = () => (ev && ev.k === "market" ? 0.72 : 1);
+function updateEvent(dt, playing) {
+  const e = ev;
+  if (playing && lives < e.lives) e.hurt = true; e.lives = lives;
+  if (!playing) return;
+  if (meters >= e.end) { endEvent(false); return; }
+  if (e.k === "derby") {
+    e.honkT -= dt; if (e.honkT <= 0) { e.honkT = rnd(0.8, 1.8); if (R0() < 0.5) SND.carHonk(); else SND.moto(); }
+    for (const o of obs) {
+      if ((o.k === "car" || o.k === "bus" || o.k === "moto") && o.x > W && !o.fan) o.fan = R0() < 0.5 ? 1 : 2;
+      if (o.fan && !o.hit && !o.ov && o.x + o.hw < car.x - curCar().hw) {
+        o.ov = 1; bonus += 15;
+        pops.push({ x: car.x, y: Y.carTop - 30, s: L("overtake"), t: 1.1, c: o.fan === 1 ? h("#ffb020") : h("#8ad0ff") });
+      }
+    }
+  }
+  if (e.k === "strike" || e.k === "market") lightAt = Math.max(lightAt, meters + 100);
+  if (e.k === "market") {
+    // no ordinary traffic: stalls in the road, alternating lanes more often than not, with fruit beside them
+    obsT = Math.max(obsT, 1); washAt = Math.max(washAt, meters + 100);
+    const lastStall = obs.filter((o) => o.k === "stall").reduce((m, o) => Math.max(m, o.x), -999);
+    // (only once the traffic still about has gone past, so a stall never ends up beside a car)
+    if (meters < e.end - 30 && lastStall < W + 40 - e.nextStall && !obs.some((o) => o.k !== "stall" && o.x > car.x - 40)) {
+      const lane = R0() < 0.7 ? 1 - e.lastLane : e.lastLane, x = W + 40;
+      e.lastLane = lane; e.nextStall = rnd(150, 210);
+      obs.push({ k: "stall", act: 1, lane, lf: lane, home: lane, x, hw: 18, hit: 0, awn: pick(AWNC).map(h), s: (R0() * 99) | 0 });
+      const v = (R0() * 3) | 0;
+      for (let i = 0; i < 3; i++) items.push({ x: scroll + x - 14 + i * 14, k: "fruit", v, ph: i, lane: 1 - lane });
+    }
+  }
+  if (e.k === "strike") {
+    // pickets on the pavement
+    while (e.decoAt < scroll + W + 60) { e.deco.push({ x: e.decoAt + rnd(20, 60), s: (R0() * 99) | 0 }); e.decoAt += rnd(130, 200); }
+  }
+}
+FIXED.stall = 1;
+// a market stall seen side-on: striped awning on two poles, a table of fruit and veg, the stallholder behind it
+function drawStall(p, o, x, gy) {
+  const [a1, a2] = o.awn, s = o.s;
+  p.rect(x - 21, gy - 1, 42, 3, C.shadow, 0.45);
+  R(x - 18, gy - 31, 2, 31, C.pole); R(x + 16, gy - 31, 2, 31, C.pole);
+  person(x + 3, gy - 9, SHIRT[s % SHIRT.length], h("#3a4a6a"), SKIN[s % 4], s % 3 ? 0 : h("#f4f4f0"), Math.floor(t * 2 + s) % 3 === 0 ? 1 : 0);
+  for (let i = 0; i < 9; i++) { const c = i % 2 ? a2 : a1; R(x - 22 + i * 5, gy - 36, 5, 5, c); R(x - 21 + i * 5, gy - 31, 3, 1, c); }
+  R(x - 22, gy - 37, 45, 1, h("#2a2a2e"));
+  R(x - 19, gy - 15, 38, 3, h("#8a5a2a")); R(x - 19, gy - 12, 38, 1, h("#5a3a1a"));
+  R(x - 17, gy - 12, 2, 12, h("#5a3a1a")); R(x + 15, gy - 12, 2, 12, h("#5a3a1a"));
+  const G = [["#ff8a1a", "#ffb04a"], ["#e8302a", "#ff6a5a"], ["#5a8a3a", "#8a4a9a"], ["#f0d040", "#fff08a"]];
+  for (let i = 0; i < 6; i++) { const g = G[(s + (i >> 1)) % 4]; R(x - 17 + i * 6, gy - 18, 5, 3, h(g[0])); R(x - 16 + i * 6, gy - 19, 3, 1, h(g[1])); }
+  R(x - 14, gy - 8, 12, 7, h("#c8964a")); R(x - 14, gy - 6, 12, 1, h("#8a6230")); R(x + 2, gy - 8, 12, 7, h("#c8964a")); R(x + 2, gy - 6, 12, 1, h("#8a6230"));
+  R(x - 13, gy - 9, 10, 1, h(G[s % 4][0])); R(x + 3, gy - 9, 10, 1, h(G[(s + 1) % 4][0]));
+}
+// derby flags on the traffic (giallorossi and biancocelesti), stalls and pickets
+function actDrawLane(lane) {
+  const p = P();
+  for (const o of obs) {
+    if (Math.round(o.lf ?? o.lane) !== lane) continue;
+    const x = Math.round(o.x), gy = o.k === "moto" ? Math.round(laneBase(0) + (laneBase(1) - laneBase(0)) * o.lf) : laneBase(lane);
+    if (o.k === "stall") { drawStall(p, o, x, gy); continue; }
+    if (!o.fan) continue;
+    const top = gy - (o.k === "bus" ? 40 : o.k === "moto" ? 24 : CARS[o.model].h) - 1, wv = Math.floor(t * 6 + o.sw * 3) % 2;
+    const c1 = h(o.fan === 1 ? "#8a1a2a" : "#8ad0f0"), c2 = h(o.fan === 1 ? "#f0a020" : "#ffffff");
+    R(x - 3, top - 10, 1, 10, C.pole);
+    R(x - 2, top - 10 + wv, 4, 4, c1); R(x + 2, top - 10 + (1 - wv), 4, 4, c2);
+  }
+}
+function drawPickets() {
+  if (!ev || ev.k !== "strike") return;
+  const by = Y.road;
+  for (const d of ev.deco) {
+    const x = Math.round(d.x - scroll); if (x < -40 || x > W + 40) continue;
+    for (let i = 0; i < 3; i++) person(x + i * 9 - 9, by - (Math.floor(t * 2 + i + d.s) % 4 === 0 ? 1 : 0), SHIRT[(d.s + i * 2) % SHIRT.length], h(i % 2 ? "#3a4a6a" : "#5a4a3a"), SKIN[(d.s + i) % 4], 0, 1);
+    R(x - 7, by - 27, 1, 13, C.pole); R(x + 11, by - 27, 1, 13, C.pole);
+    R(x - 9, by - 32, 23, 8, h("#f4f0e4")); R(x - 9, by - 32, 23, 1, h("#c8202a"));
+    P().text(L("strikeSign"), x + 2, by - 30, h("#c8202a"), { align: "center" });
+  }
+  ev.deco = ev.deco.filter((d) => d.x - scroll > -60);
+}
+
+// ---- hooks
+function actReset() {
+  boss = null; bossKey = ""; ev = null;
+  evAt = rnd(1250, 1650); puAt = rnd(420, 680);
+  for (const k in puT) puT[k] = 0;
+  hornRing = 0; caffeT = 0;
+}
+function actUpdate(dt) {
+  const playing = st === "play";
+  if (st !== "play" && st !== "dying") { if (boss || ev) { boss = null; ev = null; } for (const k in puT) puT[k] = 0; caffeT = 0; return; }
+  if (playing && tut < 0) {
+    // a boss near the end of each zone, once per pass
+    const [zi, r] = zoneAt(meters), len = ZONES[zi].len, key = zi + ":" + Math.floor((meters + zoneOff) / ZCYCLE);
+    if (!boss && r >= len - BOSS_LEAD && r < len - 80 && key !== bossKey && !obs.some((o) => o.k === "light" || o.k === "wash" || o.k === "stall")) { bossKey = key; startBoss(ZONES[zi].id); }
+    // events now and then, never with a boss about
+    if (!ev && !boss && meters >= evAt) {
+      const toBoss = len - BOSS_LEAD - r;
+      if (toBoss > 0 && toBoss < EV_LEN + 60) evAt = meters + toBoss + BOSS_LEAD + 60;
+      else if ((toBoss <= 0 && key !== bossKey) || obs.some((o) => o.k === "light" || o.k === "wash")) evAt = meters + 40;
+      else { startEvent(pick(["derby", "strike", "market"])); evAt = meters + EV_LEN + rnd(800, 1300); }
+    }
+    // power-ups on the road: not during a boss, not next to another pickup, not with a traffic light coming
+    if (meters >= puAt) {
+      const busy = boss || obs.some((o) => o.k === "light" && o.x > car.x - 40) || meters >= lightAt - 60 || items.some((i) => isPU(i.k) || i.k === "scudo" || i.k === "turbo");
+      if (busy) puAt = meters + 60;
+      else { items.push({ x: scroll + W + 20, k: pick(Object.keys(PU)), ph: 0, lane: R0() < 0.5 ? 0 : 1 }); puAt = meters + rnd(650, 1050); }
+    }
+  }
+  if (boss) updateBoss(dt, playing);
+  if (ev) updateEvent(dt, playing);
+  // power-up timers
+  hornRing = Math.max(0, hornRing - dt);
+  let low = false;
+  for (const k in puT) {
+    if (puT[k] <= 0) continue;
+    puT[k] -= dt; if (puT[k] < 2) low = true;
+    if (puT[k] <= 0) { puT[k] = 0; SND.scudoEnd(); addFx(POOF, { x: Math.round(car.x), y: Y.carTop, palette: k === "horn" ? PAL.gold : PAL.roma, seed: 33 }); }
+  }
+  if (low) { puTick -= dt; if (puTick <= 0) { puTick = 0.5; SND.scudoTick(); } }
+  if (caffeT > 0) {
+    caffeT -= dt;
+    for (const b of birds) b.dropT = Math.max(b.dropT, 0.3);
+    if (caffeT <= 0) { caffeT = 0; SND.scudoEnd(); }
+  }
+  if (puT.horn > 0) {
+    // the horn: birds keep away and drop nothing while it lasts
+    spawnT = Math.max(spawnT, 0.3); flockAt = Math.max(flockAt, meters + 40);
+    for (const b of birds) { if (!b.flee) { b.flee = 1; b.vx = (b.vx >= 0 ? 1 : -1) * Math.max(130, Math.abs(b.vx) * 2.5); } b.y0 -= 50 * dt; b.dropT = Math.max(b.dropT, 0.4); }
+  }
+  if (puT.magnet > 0) {
+    // the super magnet pulls things over from the other lane too
+    for (const it of items) if (it.lane !== carLane() && Math.abs(it.x - scroll - car.x) < actMag()) { it.lane = carLane(); if (it.k !== "coin") SND.whoosh(); }
+  }
+}
+function actDrawHud() {
+  const p = P();
+  if (boss && boss.ph !== "out") {
+    const n = boss.plan.length, w = 112, x0 = W / 2 - w / 2;
+    p.text(L("b_" + boss.id), W / 2, 48, C.gold, { align: "center", outline: C.ink });
+    R(x0 - 1, 55, w + 2, 6, C.ink);
+    for (let i = 0; i < n; i++) { const sw = Math.floor(w / n); R(x0 + i * sw + 1, 56, sw - 2, 4, i < boss.left ? h("#e8302a") : h("#4a2a2a")); }
+  } else if (ev) {
+    const s = L("et_" + ev.k) + " " + Math.max(0, Math.ceil(ev.end - meters)) + " M";
+    p.text(s, W / 2, 48, ev.k === "derby" ? h("#ffb020") : ev.k === "strike" ? h("#ff8a7a") : h("#a8ffb0"), { align: "center", outline: C.ink });
+  }
+  if (DBG.on && DBG.info) {
+    const m = (v) => Math.max(0, Math.round(v - meters)) + "M", [zi, r] = zoneAt(meters);
+    const bl = boss ? boss.id.toUpperCase() : Math.max(0, Math.round(ZONES[zi].len - BOSS_LEAD - r)) + "M";
+    const pu = (Object.keys(puT).filter((k) => puT[k] > 0).map((k) => k.toUpperCase() + " " + puT[k].toFixed(1)).join(" ") || m(puAt)) + (caffeT > 0 ? "  " + L("i_caffe") + " " + caffeT.toFixed(1) : "");
+    p.text(L("i_boss") + " " + bl + "  " + L("i_ev") + " " + (ev ? ev.k.toUpperCase() : m(evAt)), 4, 52 + 5 * 8, C.cream, { font: "mini", outline: C.ink });
+    p.text(L("i_pu") + " " + pu, 4, 52 + 6 * 8, C.cream, { font: "mini", outline: C.ink });
+  }
+}
+function actDrawUnder() { drawPickets(); drawBossWarn(); }
+function actDrawSky() { drawCaffe(); if (boss) drawBoss(); }
+// the debug menu's buttons for all of the above
+function actDbg(fn) { initAudio(); dbgClose(); if (paused) setPause(false); dbgRun(); fn(); }
+function actDbgGrid(grid) {
+  const btns = ZONES.map((z) => [L("db_boss") + L("zn" + ZONES.indexOf(z)), () => actDbg(() => { boss = null; poops = poops.filter((q) => !q.boss); startBoss(z.id); })]);
+  for (const k of ["derby", "strike", "market"]) btns.push([L("db_" + k), () => actDbg(() => { boss = null; startEvent(k); })]);
+  btns.push([L("db_evEnd"), () => actDbg(() => endEvent(false))]);
+  for (const k of Object.keys(PU)) btns.push([L("db_" + k), () => actDbg(() => items.push({ x: scroll + W + 20, k, ph: 0, lane: car.lane }))]);
+  grid(L("dgAct"), btns, L("dgActHint"), 2);
+}
+// ========== end of bosses, events and power-ups ==========
 function setLane(l) { if (car.lane !== l && (st === "play" || st === "count")) { car.lane = l; SND.lane(); } }
 
 // ---------- update
@@ -959,7 +1517,7 @@ function update(dt) {
   if (st === "play" && tut >= 0) { speed = 60; tutUpdate(dt); }
   else if (st === "play") {
     // traffic lights: brake to the stop line, wait for green
-    let target = (90 + Math.min(120, meters * 0.09)) * (turboT > 0 ? TURBO_K : 1);
+    let target = (90 + Math.min(120, meters * 0.09)) * (turboT > 0 ? TURBO_K : 1) * actSpeedK();
     const rl = redLight();
     if (rl) {
       // brake to the stop line; once stopped the car stays put until green, so you can drive back and dodge freely
@@ -1019,10 +1577,11 @@ function update(dt) {
     }
   }
 
+  actUpdate(dt);
   spawnT -= dt;
   if (tut >= 0) spawnT = 1;
   const zk = ZONE_K[ZID()];
-  if (spawnT <= 0) { spawnBird(false); spawnT = playing ? Math.max(0.42, 1.9 - meters * 0.001) * rnd(0.7, 1.3) * (1 + 0.25 * NIGHT) * zk.birds : rnd(1.6, 3); }
+  if (spawnT <= 0) { spawnBird(false); spawnT = playing ? Math.max(0.42, 1.9 - meters * 0.001) * rnd(0.7, 1.3) * (1 + 0.25 * NIGHT) * zk.birds * actBirdK() : rnd(1.6, 3); }
   if (playing && meters >= flockAt) {
     flockAt = meters + zk.flockEvery;
     for (let i = 0; i < zk.flock; i++) spawnBird(true);
@@ -1055,7 +1614,7 @@ function update(dt) {
       p.dead = 1;
       decals.push({ x: p.x + scroll, y: p.gy + rnd(-2, 3), big: p.big, star: p.star });
       if (fxs.filter((f) => f.fx.meta === SPLASH.meta).length < 5) addFx(SPLASH, { x: Math.round(p.x), y: Math.round(p.gy), palette: PAL.splash, stone: false, seed: (R0() * 999) | 0 }, "world", p.x + scroll);
-      if (playing) {
+      if (playing && !p.boss) {
         dodged++; streak++; SND.plop();
         if (streak % 10 === 0) { bonus += streak; addFx(COMBO, { x: W / 2, y: 104, count: streak, label: L("streak"), palette: PAL.gold, seed: streak }); SND.combo(); }
       }
@@ -1102,7 +1661,7 @@ function update(dt) {
     if (turboT <= 0) endTurbo();
   }
   turboSound(turboT > 0 && (playing || st === "dying"));
-  const mag = MAGNET[SAVE.up.magnet];
+  const mag = Math.max(MAGNET[SAVE.up.magnet], actMag());
   for (const it of items) {
     let ix = it.x - scroll;
     if (playing && mag && Math.abs(ix - car.x) < mag) { const d = car.x - ix; it.x += Math.sign(d) * Math.min(Math.abs(d), 160 * dt); ix = it.x - scroll; }
@@ -1126,8 +1685,9 @@ function update(dt) {
         addFx(BURST, { x: Math.round(car.x), y: Y.carTop, palette: PAL.gold, seed: 13 });
         addFx(SPARK, { x: Math.round(car.x), y: Y.carTop - 6, palette: PAL.gold, seed: 14 });
         pops.push({ x: W / 2, y: 80, s: L("scudoPop"), t: 1.6, c: C.gold, big: 1 }); SND.scudo();
+      } else if (actPick(it)) {
       } else { SND.cornetto();
-        bonus += 50; cornetti++;
+        bonus += 50; cornetti++; actCaffe();
         addFx(BURST, { x: Math.round(car.x), y: Y.carTop, palette: PAL.gold, seed: 7 });
         pops.push({ x: car.x, y: Y.carTop - 34, s: "+50", t: 1.2, c: C.gold });
       }
@@ -1733,6 +2293,7 @@ function drawItems(lane) {
     p.rect(x - 6, gy + 2, 12, 2, C.shadow, 0.5);
     if (it.k === "scudo") { drawScudo(p, x, y - 3); continue; }
     if (it.k === "turbo") { drawMoka(p, x, y - 3); continue; }
+    if (actDrawItem(p, it, x, y)) continue;
     p.glow(x, y, 10, it.k === "sponge" ? h("#a8e0ff") : h("#ffcf60"), 0.35);
     if (it.k === "sponge") {
       R(x - 6, y - 4, 12, 7, h("#f2d23a")); R(x - 6, y + 1, 12, 2, h("#3a9a4a"));
@@ -1984,7 +2545,7 @@ function drawGuzzi(p, cx, by, a) {
 function drawObs(lane) {
   const p = P();
   for (const o of obs) {
-    if (o.k === "light" || Math.round(o.lf ?? o.lane) !== lane) continue;
+    if (o.k === "light" || o.act || Math.round(o.lf ?? o.lane) !== lane) continue;
     const x = Math.round(o.x), gy = o.k === "moto" ? Math.round(laneBase(0) + (laneBase(1) - laneBase(0)) * o.lf) : laneBase(lane);
     if (o.k === "moto") {
       drawVespa(p, x, gy, o.rc, false, [o.col[0], o.col[1]]);
@@ -2132,14 +2693,16 @@ function draw() {
   drawRoad(); drawTrees(); drawProps(); drawDecals();
   for (const f of fxs) if (f.layer === "world") f.fx.draw(F);
   for (const o of obs) if (o.k === "light") drawLight(o);
-  drawMarkers(); drawTurboLines();
-  for (const l of [1, 0]) { drawItems(l); drawObs(l); if (carLane() === l) drawCar(); drawWashFront(l); }
+  drawMarkers(); drawTurboLines(); actDrawUnder();
+  for (const l of [1, 0]) { drawItems(l); drawObs(l); actDrawLane(l); if (carLane() === l) { drawCar(); actDrawCar(); } drawWashFront(l); }
   for (const b of birds) b.fx.draw(F);
+  actDrawSky();
   drawPoops(); drawFront();
   if (NIGHT > 0.15) { const p = P(), hx = car.x + curCar().hw + 2; p.glow(hx + 10, Y.car - 8, 26, C.head, 0.4 * NIGHT); p.glow(hx + 28, Y.car - 2, 20, C.head, 0.25 * NIGHT); }
   tintFrame(); drawNight();
   for (const f of fxs) if (f.layer === "top") f.fx.draw(F);
   drawSplatFx();
+  actDrawHud();
   drawHud();
   composite(F, IMG.data, null);
   octx.putImageData(IMG, 0, 0);
@@ -2204,6 +2767,7 @@ function dbgJump(d) {
   meters += d; tod0 = (((tod0 - d / TOD_LEN) % 1) + 1) % 1;
   flockAt = Math.max(flockAt, meters + 100); wxAt = Math.max(wxAt, meters + 60);
   lightAt = Math.max(lightAt, meters + 60); washAt = Math.max(washAt, meters + 60); scudoAt = Math.max(scudoAt, meters + 60); turboAt = Math.max(turboAt, meters + 60);
+  puAt = Math.max(puAt, meters + 60); evAt = Math.max(evAt, meters + 60);
 }
 const DBG_EV = {
   wash: () => {
@@ -2272,6 +2836,7 @@ function dbgRender() {
   grid(L("dgJump"), [250, 1000].map((d) => ["+" + d + " m", () => { dbgClose(); dbgRun(); dbgJump(d); SND.pick(); }]));
   grid(L("dgZone"), ZONES.map((z, i) => [L("zn" + i), () => dbgZone(i), zoneCur === i && (st === "play" || st === "dying")]), L("dgZoneHint"), 2);
   grid(L("dgEvents"), ["wash", "light", "rain", "day", "sunset", "night", "bus", "car", "moto", "kick", "dp", "hole", "flock", "gull", "splat", "sponge", "cornetto", "coins", "scudo", "turbo", "umb", "tut"].map((k) => [L("ev_" + k), () => dbgEvent(k)]), L("dgEvHint"));
+  actDbgGrid(grid);
   grid(L("dgSave") + " · " + SAVE.coins, [["+100", () => dbgSave("c100")], ["+1000", () => dbgSave("c1000")], [L("sv_unlock"), () => dbgSave("unlock")], [L("sv_wipe"), () => dbgSave("wipe")], [L("sv_tut"), () => dbgSave("tut")], [L("sv_best"), () => dbgSave("best")], [performance.now() - allArm < 3000 ? L("sv_allQ") : L("sv_all"), () => dbgSave("all"), performance.now() - allArm < 3000]]);
   grid("", [[L("dgOff"), () => { DBG.on = false; DBG.god = false; DBG.info = false; DBG.ts = 1; dbgStore(); dbgClose(); }]]);
   list.scrollTop = top;
