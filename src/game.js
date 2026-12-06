@@ -172,6 +172,7 @@ function schedule(b) {
 function drop(b) {
   const lane = b.aim ? car.lane : R0() < 0.5 ? 0 : 1;
   poops.push({ x: b.x + (b.vx > 0 ? -3 : 3), y: b.y + 8, vx: b.vx * 0.3, vy: 18, big: b.gull, lane, gy: landY(lane) });
+  if (b.gull && st === "play") SND.whistle();
   schedule(b);
 }
 function spawnItem() {
@@ -179,34 +180,145 @@ function spawnItem() {
   items.push({ x: scroll + W + 20, k, ph: rnd(0, 6), lane: R0() < 0.5 ? 0 : 1 });
 }
 
-// ---------- audio (Web Audio, started from the Drive tap)
-let AC = null, muted = false;
-function initAudio() { try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); AC.resume?.(); } catch (e) { AC = null; } }
-function tone(f0, f1, dur, type = "square", vol = 0.08, when = 0) {
-  if (!AC || muted) return;
+// ---------- audio: Web Audio only (no files). Sound effects + an original chiptune tarantella.
+// Phones only allow audio after a touch, so the context is created/unlocked on the first tap anywhere.
+// audioMode: 0 = music + effects, 1 = effects only, 2 = off. Remembered in localStorage.
+let AC = null, master = null, sfxBus = null, musBus = null, NB = null, audioMode = 0;
+try { const m = localStorage.getItem("piccioni-audio"); if (m !== null) audioMode = clamp(+m | 0, 0, 2); } catch (e) {}
+const sfxOn = () => audioMode < 2, musicOn = () => audioMode === 0;
+function initAudio() {
+  try {
+    if (!AC) {
+      try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch (e) {}
+      AC = new (window.AudioContext || window.webkitAudioContext)();
+      const comp = AC.createDynamicsCompressor();
+      master = AC.createGain(); master.gain.value = 0.9; master.connect(comp).connect(AC.destination);
+      sfxBus = AC.createGain(); sfxBus.connect(master);
+      musBus = AC.createGain(); musBus.gain.value = 0.5; musBus.connect(master);
+      const n = AC.sampleRate; NB = AC.createBuffer(1, n, n); const d = NB.getChannelData(0);
+      for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+    }
+    if (AC.state !== "running") {
+      AC.resume?.();
+      const s = AC.createBufferSource(); s.buffer = AC.createBuffer(1, 1, 22050); s.connect(AC.destination); s.start(0);
+    }
+  } catch (e) { AC = null; }
+}
+for (const ev of ["pointerdown", "touchend", "keydown"]) addEventListener(ev, initAudio, { passive: true });
+function tone(f0, f1, dur, type = "square", vol = 0.08, when = 0, bus) {
+  if (!AC || !sfxOn()) return;
   const t0 = AC.currentTime + when, o = AC.createOscillator(), g = AC.createGain();
   o.type = type; o.frequency.setValueAtTime(f0, t0); o.frequency.exponentialRampToValueAtTime(Math.max(30, f1), t0 + dur);
   g.gain.setValueAtTime(vol, t0); g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
-  o.connect(g).connect(AC.destination); o.start(t0); o.stop(t0 + dur + 0.02);
+  o.connect(g).connect(bus || sfxBus); o.start(t0); o.stop(t0 + dur + 0.02);
 }
-function noise(dur, vol = 0.25, freq = 900) {
-  if (!AC || muted) return;
-  const n = Math.floor(AC.sampleRate * dur), buf = AC.createBuffer(1, n, AC.sampleRate), d = buf.getChannelData(0);
-  for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n) ** 2;
-  const s = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain();
-  f.type = "lowpass"; f.frequency.value = freq; g.gain.value = vol;
-  s.buffer = buf; s.connect(f).connect(g).connect(AC.destination); s.start();
+function noise(dur, vol = 0.25, freq = 900, when = 0, ftype = "lowpass") {
+  if (!AC || !sfxOn()) return;
+  const t0 = AC.currentTime + when, s = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain();
+  f.type = ftype; f.frequency.value = freq;
+  g.gain.setValueAtTime(vol, t0); g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+  s.buffer = NB; s.connect(f).connect(g).connect(sfxBus); s.start(t0, R0() * 0.5); s.stop(t0 + dur + 0.02);
+}
+// a car horn: two detuned square waves through a lowpass, so it sounds like a horn and not a beep
+function honk(f, dur, vol = 0.05, when = 0) {
+  if (!AC || !sfxOn()) return;
+  const t0 = AC.currentTime + when, f1 = AC.createBiquadFilter(), g = AC.createGain();
+  f1.type = "lowpass"; f1.frequency.value = f * 4;
+  g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vol, t0 + 0.015);
+  g.gain.setValueAtTime(vol, t0 + dur - 0.03); g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+  f1.connect(g).connect(sfxBus);
+  for (const m of [1, 1.26]) { const o = AC.createOscillator(); o.type = "square"; o.frequency.value = f * m; o.connect(f1); o.start(t0); o.stop(t0 + dur + 0.02); }
 }
 const SND = {
-  splat: () => { noise(0.35, 0.35, 700); tone(220, 60, 0.25, "sawtooth", 0.05); },
-  plop: () => noise(0.12, 0.08, 1200),
-  horn: () => { tone(392, 392, 0.14, "square", 0.06); tone(330, 330, 0.18, "square", 0.06, 0.16); },
+  splat: () => { noise(0.35, 0.4, 700); noise(0.08, 0.25, 2500, 0.02, "bandpass"); tone(220, 60, 0.25, "sawtooth", 0.05); },
+  plop: () => noise(0.1, 0.1, 1400),
+  horn: () => { honk(392, 0.14, 0.05); honk(392, 0.22, 0.05, 0.18); },
+  coin: () => { tone(988, 988, 0.06, "square", 0.035); tone(1319, 1319, 0.16, "square", 0.035, 0.06); },
   pick: () => { tone(660, 990, 0.09, "square", 0.05); tone(990, 1320, 0.12, "square", 0.05, 0.08); },
+  sponge: () => { tone(900, 1700, 0.07, "sine", 0.07); tone(1100, 2000, 0.08, "sine", 0.06, 0.09); noise(0.15, 0.08, 3000, 0.02, "highpass"); },
+  cornetto: () => { [523, 659, 784, 1047].forEach((f, i) => tone(f, f, 0.1, "square", 0.045, i * 0.07)); },
   combo: () => { tone(523, 523, 0.08, "square", 0.05); tone(659, 659, 0.08, "square", 0.05, 0.08); tone(784, 784, 0.14, "square", 0.05, 0.16); },
   beep: (hi) => tone(hi ? 880 : 440, hi ? 880 : 440, hi ? 0.3 : 0.12, "square", 0.05),
-  over: () => { tone(392, 98, 0.9, "sawtooth", 0.06); },
+  crash: () => { noise(0.35, 0.45, 320); noise(0.12, 0.2, 4000, 0.03, "highpass"); tone(140, 50, 0.3, "square", 0.06); },
+  hole: () => { tone(120, 45, 0.25, "sine", 0.18); noise(0.18, 0.3, 250); tone(300, 200, 0.06, "square", 0.03, 0.12); },
+  lane: () => tone(300, 600, 0.08, "triangle", 0.04),
+  coo: () => { for (let i = 0; i < 3; i++) { tone(430, 330, 0.18, "sine", 0.06, i * 0.24); tone(350, 300, 0.12, "sine", 0.04, i * 0.24 + 0.12); } },
+  whistle: () => tone(2000, 700, 0.35, "sine", 0.012),
+  carHonk: () => { honk(rnd(380, 470), 0.12, 0.035); if (R0() < 0.6) honk(rnd(380, 470), 0.2, 0.035, 0.16); },
+  busHonk: () => { honk(175, 0.5, 0.045); noise(0.4, 0.06, 5000, 0.55, "highpass"); },
+  shield: () => { tone(1200, 600, 0.12, "triangle", 0.05); noise(0.06, 0.08, 3000, 0, "highpass"); },
+  buy: () => { tone(1568, 1568, 0.05, "square", 0.04); tone(2093, 2093, 0.05, "square", 0.04, 0.06); noise(0.15, 0.1, 6000, 0.1, "highpass"); [988, 1319].forEach((f, i) => tone(f, f, 0.12, "square", 0.04, 0.12 + i * 0.08)); },
+  over: () => { [392, 370, 349, 330].forEach((f, i) => tone(f, f * (i === 3 ? 0.5 : 1), i === 3 ? 0.8 : 0.22, "square", 0.05, i * 0.26)); },
+  fanfare: () => { [523, 659, 784, 1047, 784, 1047].forEach((f, i) => tone(f, f, i === 5 ? 0.5 : 0.12, "square", 0.05, 0.3 + i * (i < 4 ? 0.1 : 0.15))); },
+  click: () => tone(1200, 1200, 0.03, "square", 0.03),
 };
 
+// ---------- music: original chiptune in A minor, tarantella-flavoured. Lead square, triangle bass, noise drums.
+// "." = rest, "-" = hold the previous note. 8 eighth notes per bar, 16 bars: A (minor) then B (relative major).
+const LEAD = (
+  "A4 - C5 E5 A5 - E5 C5 | D5 - F5 A5 G5 F5 E5 D5 | E5 - G#4 B4 E5 - D5 C5 | B4 C5 D5 B4 E5 - - . |" +
+  "A4 - C5 E5 A5 - B5 C6 | B5 A5 G5 F5 E5 - D5 E5 | F5 E5 D5 C5 B4 - E5 G#5 | A5 - E5 - A4 - . . |" +
+  "C5 E5 G5 E5 C6 - G5 E5 | F5 A5 C6 A5 F5 - E5 D5 | G4 B4 D5 G5 F5 E5 D5 B4 | C5 - E5 - G5 - - . |" +
+  "A4 C5 E5 A5 G5 F5 E5 D5 | D5 F5 A5 F5 D5 - C5 B4 | E5 - B4 E5 G#5 - B5 G#5 | A5 - - - E5 - . ."
+).replace(/\|/g, " ").trim().split(/\s+/);
+const BASS = ["A2", "D3", "E2", "E2", "A2", "C3", "D3 E2", "A2", "C3", "F2", "G2", "C3", "A2", "D3", "E2", "A2"];
+const NOTE = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+const midi = (n) => 12 * (+n[n.length - 1] + 1) + NOTE[n[0]] + (n[1] === "#" ? 1 : 0);
+const hz = (m) => 440 * 2 ** ((m - 69) / 12);
+let musOn = false, musStep = 0, musNext = 0, musTimer = 0;
+function mVoice(f, t, dur, type, vol) {
+  const o = AC.createOscillator(), g = AC.createGain();
+  o.type = type; o.frequency.setValueAtTime(f, t);
+  g.gain.setValueAtTime(vol, t); g.gain.setValueAtTime(vol, t + dur * 0.7); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  o.connect(g).connect(musBus); o.start(t); o.stop(t + dur + 0.02);
+}
+function mDrum(k, t) {
+  if (k === "kick") {
+    const o = AC.createOscillator(), g = AC.createGain();
+    o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(40, t + 0.12);
+    g.gain.setValueAtTime(0.35, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.15);
+    o.connect(g).connect(musBus); o.start(t); o.stop(t + 0.17); return;
+  }
+  const s = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain(), d = k === "snare" ? 0.12 : 0.04;
+  f.type = k === "snare" ? "bandpass" : "highpass"; f.frequency.value = k === "snare" ? 1800 : 7000;
+  g.gain.setValueAtTime(k === "snare" ? 0.18 : 0.06, t); g.gain.exponentialRampToValueAtTime(0.001, t + d);
+  s.buffer = NB; s.connect(f).connect(g).connect(musBus); s.start(t, R0() * 0.5); s.stop(t + d + 0.02);
+}
+function musTick() {
+  if (!AC || !musOn) return;
+  // a little faster the further you drive
+  const sp = 60 / (144 + Math.min(36, meters / 120)) / 2;
+  while (musNext < AC.currentTime + 0.2) {
+    const t = musNext, i = musStep % LEAD.length, bar = (i / 8) | 0, st8 = i % 8;
+    if (!paused) {
+      const n = LEAD[i];
+      if (n !== "." && n !== "-") {
+        let len = 1; while (LEAD[(i + len) % LEAD.length] === "-") len++;
+        mVoice(hz(midi(n)), t, sp * len * 0.92, "square", 0.05);
+      }
+      const roots = BASS[bar].split(" "), r = midi(roots[st8 < 4 ? 0 : roots.length - 1]);
+      const bn = [r, null, r + 12, null, r, null, r + 12, r + 7][st8];
+      if (bn !== null) mVoice(hz(bn), t, sp * 0.9, "triangle", 0.16);
+      if (st8 % 4 === 0) mDrum("kick", t);
+      if (st8 % 4 === 2) mDrum("snare", t);
+      if (st8 % 2 === 1 || (bar % 4 === 3 && st8 >= 6)) mDrum("hat", t);
+      musStep++;
+    }
+    musNext += sp;
+  }
+}
+function startMusic() {
+  if (!AC || !musicOn()) return;
+  if (!musOn) { musOn = true; musStep = 0; musNext = AC.currentTime + 0.05; }
+  musBus.gain.cancelScheduledValues(AC.currentTime); musBus.gain.setValueAtTime(0.5, AC.currentTime);
+  if (!musTimer) musTimer = setInterval(musTick, 40);
+  musTick();
+}
+function stopMusic(fade = 0.4) {
+  musOn = false; clearInterval(musTimer); musTimer = 0;
+  if (AC) { const g = musBus.gain, n = AC.currentTime; g.cancelScheduledValues(n); g.setValueAtTime(g.value, n); g.linearRampToValueAtTime(0, n + fade); }
+}
+document.addEventListener("visibilitychange", () => { if (AC) { if (document.hidden) AC.suspend?.(); else if (st === "play" || st === "count") AC.resume?.(); } });
 
 // ---------- languages: Italian and English, switchable, remembered
 const TX = {
@@ -216,7 +328,7 @@ const TX = {
     c2: "<b>Trascina</b> il dito per andare avanti e indietro, fai <b>swipe su o giù</b> per cambiare corsia (o usa le frecce). Occhio alle ombre, alle buche e al traffico.",
     c3: "Tre cacche sul vetro e hai finito. Prendi una <b>spugna</b> per pulirne una, un <b>cornetto</b> vale +50.",
     go: "Guida", again: "Riprova", over: "Spiaccicato!", pause: "Pausa", resume: "Riprendi", fx: "Effetti:",
-    dist: "Distanza", dodged: "Schivate", on: "Audio: attivo", off: "Audio: spento", best: "Record: ", newBest: "Nuovo record!",
+    dist: "Distanza", dodged: "Schivate", a0: "Audio: tutto", a1: "Audio: effetti", a2: "Audio: spento", best: "Record: ", newBest: "Nuovo record!",
     splat: "SPIACC!", gogo: "VAI!", flock: "STORMO!", clean: "PULITO!", streak: "SCHIVATE",
     shop: "Negozio", back: "Indietro", buy: "Compra", maxed: "Al massimo", pick: "Scegli", using: "In uso", level: "Livello",
     upH: "Upgrade", carH: "Garage", coinsRow: "Monete", total: "Totale", wallet: "Monete: ", have: "Ne hai: ",
@@ -238,7 +350,7 @@ const TX = {
     c2: "<b>Drag</b> to move forward and back, <b>swipe up or down</b> to change lane (or use the arrow keys). Watch the shadows, the potholes and the traffic.",
     c3: "Three splats on the glass and you're done. Grab a <b>sponge</b> to clean one off, a <b>cornetto</b> for +50.",
     go: "Drive", again: "Drive again", over: "Splat!", pause: "Paused", resume: "Resume", fx: "Effects:",
-    dist: "Distance", dodged: "Dodged", on: "Sound: on", off: "Sound: off", best: "Best: ", newBest: "New best!",
+    dist: "Distance", dodged: "Dodged", a0: "Sound: all", a1: "Sound: effects", a2: "Sound: off", best: "Best: ", newBest: "New best!",
     splat: "SPLAT!", gogo: "GO!", flock: "FLOCK!", clean: "CLEAN!", streak: "DODGES",
     shop: "Shop", back: "Back", buy: "Buy", maxed: "Maxed out", pick: "Choose", using: "In use", level: "Level",
     upH: "Upgrades", carH: "Garage", coinsRow: "Coins", total: "Total", wallet: "Coins: ", have: "You have: ",
@@ -264,7 +376,7 @@ function applyLang() {
   for (const el of document.querySelectorAll("[data-t]")) el.innerHTML = L(el.dataset.t);
   for (const el of document.querySelectorAll("[data-ta]")) el.setAttribute("aria-label", L(el.dataset.ta));
   for (const el of document.querySelectorAll("[data-l]")) el.classList.toggle("on", el.dataset.l === lang);
-  for (const m of document.querySelectorAll(".mute")) m.textContent = muted ? L("off") : L("on");
+  for (const m of document.querySelectorAll(".mute")) m.textContent = L("a" + audioMode);
   $("t-best").textContent = best ? L("best") + best : "";
   if (st === "over") $("o-best").textContent = lastBest ? L("newBest") : L("best") + best;
   showWallet();
@@ -303,12 +415,12 @@ function renderShop() {
     const pips = "\u25A0".repeat(lv) + "\u25A1".repeat(u.cost.length - lv);
     list.append(row(L("n_" + u.id), L("d_" + u.id), L("level") + " " + pips, max ? L("maxed") : L("buy") + " \u00B7 " + cost, !max && SAVE.coins >= cost, () => {
       if (SAVE.up[u.id] >= u.cost.length || SAVE.coins < u.cost[SAVE.up[u.id]]) return;
-      SAVE.coins -= u.cost[SAVE.up[u.id]]; SAVE.up[u.id]++; store(); initAudio(); SND.pick(); renderShop();
+      SAVE.coins -= u.cost[SAVE.up[u.id]]; SAVE.up[u.id]++; store(); initAudio(); SND.buy(); renderShop();
     }));
   }
   list.append(row(L("n_umb"), L("d_umb"), L("have") + SAVE.umb + "/" + UMB_MAX, SAVE.umb >= UMB_MAX ? L("maxed") : L("buy") + " \u00B7 " + UMB_COST, SAVE.umb < UMB_MAX && SAVE.coins >= UMB_COST, () => {
     if (SAVE.umb >= UMB_MAX || SAVE.coins < UMB_COST) return;
-    SAVE.coins -= UMB_COST; SAVE.umb++; store(); initAudio(); SND.pick(); renderShop();
+    SAVE.coins -= UMB_COST; SAVE.umb++; store(); initAudio(); SND.buy(); renderShop();
   }));
   list.append(el("h3", "", L("carH")));
   for (const id of Object.keys(CARS)) {
@@ -343,14 +455,14 @@ function reset() {
   if (SAVE.umb > 0) { SAVE.umb--; store(); shieldHits = 3; shieldFx = createFx(SHIELD, { palette: PAL.bubble, seed: 4 }); }
 }
 function start() {
-  initAudio(); reset();
+  initAudio(); stopMusic(0.05); reset();
   $("title").hidden = true; $("over").hidden = true; $("shop").hidden = true;
   st = "count"; countT = 2.25;
   addFx(COUNT, { x: W / 2, y: Math.round(H * 0.4), palette: PAL.countBlue, word: L("gogo"), seed: 5 });
-  SND.beep(false); setTimeout(() => SND.beep(false), 730); setTimeout(() => SND.beep(false), 1460); setTimeout(() => { SND.beep(true); SND.horn(); }, 2200);
+  SND.beep(false); setTimeout(() => SND.beep(false), 730); setTimeout(() => SND.beep(false), 1460); setTimeout(() => { SND.beep(true); SND.horn(); if (st === "play" || st === "count") startMusic(); }, 2200);
 }
 function gameOver() {
-  st = "over";
+  st = "over"; stopMusic(0.2);
   const score = Math.floor(meters) + bonus, isBest = score > best;
   if (isBest) { best = score; try { localStorage.setItem("piccioni-best", String(best)); } catch (e) {} }
   $("o-score").textContent = score;
@@ -366,6 +478,7 @@ function gameOver() {
   $("o-best").textContent = isBest ? L("newBest") : L("best") + best;
   $("over").hidden = false;
   $("again").focus({ preventScroll: true });
+  if (isBest) SND.fanfare();
   if (isBest) addFx(CONFETTI, { x: W / 2, y: Math.round(H * 0.62), palette: PAL.roma, seed: (R0() * 99) | 0 });
 }
 function hit(p) {
@@ -375,7 +488,7 @@ function hit(p) {
     addFx(SPARK, { x: Math.round(p.x), y: Y.carTop - 8, palette: PAL.bubbleSpark, seed: (R0() * 99) | 0 });
     pops.push({ x: car.x, y: Y.carTop - 40, s: L("umbPop") + " " + shieldHits, t: 1, c: C.glassL });
     if (!shieldHits) { addFx(POOF, { x: Math.round(car.x), y: Y.carTop + 4, palette: PAL.soap, seed: 9 }); shieldFx = null; }
-    SND.plop(); return;
+    SND.shield(); return;
   }
   if (R0() < REPEL[SAVE.up.repel]) {
     addFx(SPARK, { x: Math.round(p.x), y: Y.carTop, palette: PAL.wax, seed: (R0() * 99) | 0 });
@@ -388,7 +501,7 @@ function hit(p) {
   addFx(POW, { x: Math.round(car.x), y: Y.carTop - 18, text: L("splat"), palette: PAL.poop, seed: (R0() * 99) | 0 });
   splatFx = mkSplat();
   SND.splat();
-  if (lives <= 0) { st = "dying"; dieT = 1.3; setTimeout(SND.over, 250); }
+  if (lives <= 0) { st = "dying"; dieT = 1.3; stopMusic(0.3); setTimeout(SND.over, 250); }
 }
 function mkSplat() {
   const x = rnd(50, W - 50), y = rnd(80, H - 190), blobs = [];
@@ -426,6 +539,7 @@ function updateObs(dt, playing) {
       // never block both lanes at once: if something in the other lane arrives at about the same time, share its lane
       for (const q of obs) if (q.lane !== lane && Math.abs((q.x - car.x) / relSpeed(q) - eta) < (k === "bus" || q.k === "bus" ? 1.8 : 1.1)) lane = q.lane;
       o.lane = lane; obs.push(o);
+      if (k === "bus" && R0() < 0.6) SND.busHonk(); else if (k === "car" && R0() < 0.35) SND.carHonk();
       obsT = rnd(1.6, 3) * Math.max(0.55, 1 - meters / 3000);
     }
   }
@@ -440,10 +554,10 @@ function crash(o) {
   lives--; inv = 1.2; shake = 8; streak = 0;
   const cc = curCar(); car.splats.push({ crack: 1, dx: rnd(-cc.hw * 0.5, cc.hw * 0.2) | 0, dy: -(rnd(cc.h * 0.55, cc.h * 0.8) | 0) });
   addFx(POW, { x: Math.round(car.x), y: Y.carTop - 18, text: o.k === "hole" ? L("hole") : L("crash"), seed: (R0() * 99) | 0 });
-  noise(0.3, 0.4, 300); tone(140, 50, 0.3, "square", 0.06);
-  if (lives <= 0) { st = "dying"; dieT = 1.3; setTimeout(SND.over, 250); }
+  if (o.k === "hole") SND.hole(); else { SND.crash(); if (R0() < 0.7) setTimeout(SND.carHonk, 200); }
+  if (lives <= 0) { st = "dying"; dieT = 1.3; stopMusic(0.3); setTimeout(SND.over, 250); }
 }
-function setLane(l) { if (car.lane !== l && (st === "play" || st === "count")) { car.lane = l; tone(300, 600, 0.08, "triangle", 0.04); } }
+function setLane(l) { if (car.lane !== l && (st === "play" || st === "count")) { car.lane = l; SND.lane(); } }
 
 // ---------- update
 function update(dt) {
@@ -471,7 +585,7 @@ function update(dt) {
 
   spawnT -= dt;
   if (spawnT <= 0) { spawnBird(false); spawnT = playing ? Math.max(0.42, 1.9 - meters * 0.001) * rnd(0.7, 1.3) : rnd(1.6, 3); }
-  if (playing && meters >= flockAt) { flockAt += 500; for (let i = 0; i < 6; i++) spawnBird(true); pops.push({ x: W / 2, y: 70, s: L("flock"), t: 1.8, c: C.gold, big: 1 }); }
+  if (playing && meters >= flockAt) { flockAt += 500; for (let i = 0; i < 6; i++) spawnBird(true); SND.coo(); pops.push({ x: W / 2, y: 70, s: L("flock"), t: 1.8, c: C.gold, big: 1 }); }
 
   for (const b of birds) {
     b.x += b.vx * dt; b.y = b.y0 + Math.sin(t * 3 + b.ph) * 3;
@@ -527,7 +641,7 @@ function update(dt) {
     if (playing && it.lane === carLane() && Math.abs(ix - car.x) < (it.k === "coin" ? curCar().hw : 20)) {
       it.dead = 1;
       if (it.k === "coin") {
-        runCoins++; tone(1320, 1760, 0.06, "square", 0.03);
+        runCoins++; SND.coin();
         if (fxs.filter((f) => f.fx.meta === BURST.meta).length < 2) addFx(BURST, { x: Math.round(ix), y: landY(it.lane) - 6, palette: PAL.gold, seed: runCoins });
         continue;
       }
@@ -535,13 +649,12 @@ function update(dt) {
         lives = Math.min(maxLives, lives + 1); car.splats.pop();
         addFx(POOF, { x: Math.round(car.x), y: Y.carTop + 6, palette: PAL.soap, seed: (R0() * 99) | 0 });
         addFx(BURST, { x: Math.round(car.x), y: Y.carTop, palette: PAL.soap, seed: 3 });
-        pops.push({ x: car.x, y: Y.carTop - 34, s: L("clean"), t: 1.2, c: C.glassL });
-      } else {
+        pops.push({ x: car.x, y: Y.carTop - 34, s: L("clean"), t: 1.2, c: C.glassL }); SND.sponge();
+      } else { SND.cornetto();
         bonus += 50; cornetti++;
         addFx(BURST, { x: Math.round(car.x), y: Y.carTop, palette: PAL.gold, seed: 7 });
         pops.push({ x: car.x, y: Y.carTop - 34, s: "+50", t: 1.2, c: C.gold });
       }
-      SND.pick();
     }
     if (ix < -20) it.dead = 1;
   }
@@ -873,6 +986,7 @@ addEventListener("keyup", (e) => {
   if ((e.key === "ArrowRight" || e.key === "d" || e.key === "D") && keyDir > 0) keyDir = 0;
 });
 function setPause(v) {
+  if (AC && musOn) musBus.gain.setTargetAtTime(v ? 0 : 0.5, AC.currentTime, 0.05);
   paused = v; $("pause").hidden = !v;
   if (v) $("resume").focus({ preventScroll: true }); else last = performance.now();
 }
@@ -884,7 +998,11 @@ $("s-back").addEventListener("click", closeShop);
 $("again").addEventListener("click", start);
 $("resume").addEventListener("click", () => setPause(false));
 for (const b of document.querySelectorAll(".mute")) b.addEventListener("click", () => {
-  muted = !muted;
+  audioMode = (audioMode + 1) % 3;
+  try { localStorage.setItem("piccioni-audio", String(audioMode)); } catch (e) {}
+  initAudio();
+  if (musicOn() && (st === "play" || st === "count")) startMusic(); else stopMusic(0.1);
+  SND.click();
   applyLang();
 });
 for (const b of document.querySelectorAll(".lang")) b.addEventListener("click", () => {
