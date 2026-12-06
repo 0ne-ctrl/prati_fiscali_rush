@@ -75,6 +75,8 @@ h1.name{font-size:clamp(24px,7.2vw,40px);text-align:center}
 .big{font:700 18px Silkscreen,ui-monospace,monospace;padding:14px 26px;min-height:54px;min-width:180px;background:var(--gold);color:#3a1408;border:0;border-radius:2px;box-shadow:0 5px 0 #a8551e,inset 0 -3px 0 #e8b84e;cursor:pointer}
 .big:active{transform:translateY(3px);box-shadow:0 2px 0 #a8551e,inset 0 -3px 0 #e8b84e}
 .mute{font:400 12px Silkscreen,ui-monospace,monospace;min-height:44px;padding:10px 16px;background:transparent;color:var(--ink);border:2px solid #e3a948;cursor:pointer}
+.zbtn{font:400 11px Silkscreen,ui-monospace,monospace;min-height:36px;padding:6px 8px;background:rgba(227,169,72,.18);color:var(--gold);border:2px solid #e3a948;cursor:pointer}
+.zbtn[hidden]{display:none}
 button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .score{font-size:clamp(40px,13vw,56px);line-height:1;color:var(--gold);font-weight:700;margin:0;text-shadow:3px 3px 0 #8a2c14}
 .small{font-size:11px;color:#ffe6b0;margin:0;opacity:.85}
@@ -110,7 +112,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
       </div>
       <button class="big" id="go" data-t="go"></button>
       <button class="big alt" id="shopbtn"><span data-t="shop"></span></button>
-      <button class="mute tutb" id="tutbtn" data-t="tutb"></button>
+      <div class="row"><button class="mute tutb" id="tutbtn" data-t="tutb"></button><button class="zbtn" id="zonebtn" hidden></button></div>
       <p class="wallet"><span class="coin"></span><span id="t-wallet"></span></p>
       <div class="row"><button class="mute"></button><button class="lang" aria-label="Lingua / Language"><span data-l="it">IT</span><span data-l="en">EN</span></button></div>
       <p class="small" id="t-best"></p>
