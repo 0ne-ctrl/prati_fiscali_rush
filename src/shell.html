@@ -62,6 +62,10 @@ h1.name{font-size:clamp(24px,7.2vw,40px);text-align:center}
 button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .score{font-size:clamp(40px,13vw,56px);line-height:1;color:var(--gold);font-weight:700;margin:0;text-shadow:3px 3px 0 #8a2c14}
 .small{font-size:11px;color:#ffe6b0;margin:0;opacity:.85}
+.tut{position:absolute;left:8px;right:8px;top:calc(5.5% + 4px);display:flex;gap:10px;align-items:center;background:rgba(43,20,16,.6);border:3px solid #e3a948;padding:10px 12px;font-size:12px;line-height:1.5;pointer-events:none;z-index:2}
+.tut[hidden]{display:none}.tut p{margin:0;flex:1}.tut b{color:var(--gold)}#tut-n{color:#ffe6b0;margin-right:4px}
+#tut-skip{pointer-events:auto;font:400 11px Silkscreen,ui-monospace,monospace;min-height:40px;padding:6px 10px;background:transparent;color:var(--ink);border:2px solid #e3a948;cursor:pointer;flex:none}
+.tutb{min-height:36px;padding:6px 14px}
 .credit{position:absolute;bottom:8px;left:0;right:0;font-size:10px;color:#ffe6b0;opacity:.75;margin:0}
 .credit a{color:inherit}
 @media (prefers-reduced-motion:reduce){.big:active{transform:none}}
@@ -71,6 +75,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 <div id="wrap">
   <div id="cab">
     <canvas id="cv" data-ta="aria"></canvas>
+    <div class="tut" id="tut" hidden><p><span id="tut-n"></span> <span id="tut-t"></span></p><button id="tut-skip" data-t="skip"></button></div>
     <div class="ov" id="title">
       <h1 class="name">Prati Fiscali<br>Rush</h1>
       <p class="where">Jonio &middot; Roma</p>
@@ -81,6 +86,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
       </div>
       <button class="big" id="go" data-t="go"></button>
       <button class="big alt" id="shopbtn"><span data-t="shop"></span></button>
+      <button class="mute tutb" id="tutbtn" data-t="tutb"></button>
       <p class="wallet"><span class="coin"></span><span id="t-wallet"></span></p>
       <div class="row"><button class="mute"></button><button class="lang" aria-label="Lingua / Language"><span data-l="it">IT</span><span data-l="en">EN</span></button></div>
       <p class="small" id="t-best"></p>

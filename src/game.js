@@ -355,6 +355,14 @@ const TX = {
     c1: "I piccioni di Montesacro hanno puntato la tua macchina appena lavata.",
     c2: "<b>Trascina</b> il dito per andare avanti e indietro, fai <b>swipe su o giù</b> per cambiare corsia (o usa le frecce). Occhio alle ombre, alle buche e al traffico.",
     c3: "Tre cacche sul vetro e hai finito. Prendi una <b>spugna</b> per pulirne una, un <b>cornetto</b> vale +50.",
+    tutb: "Tutorial", skip: "Salta", tdone: "Pronto? Ora si fa sul serio!",
+    t0: "<b>Trascina</b> il dito a destra e a sinistra per andare avanti e indietro.",
+    t1: "Fai <b>swipe in su</b> per passare alla corsia lontana.",
+    t2: "Ora <b>swipe in giù</b> per tornare nella corsia vicina.",
+    t3: "Arrivano i piccioni! Guarda l'<b>ombra</b> sulla strada: la cacca cade lì. Spostati e schivane <b>3</b>.",
+    t4: "Passa sulle <b>monete</b> per raccoglierle. La <b>spugna</b> pulisce una cacca dal vetro.",
+    t5: "<b>Buche</b> e <b>traffico</b> ti rompono il vetro: cambia corsia per evitarli.",
+    t6: "Al <b>semaforo rosso</b> ti fermi, ma i piccioni no. Con la <b>pioggia</b> la macchina scivola. Tre cacche sul vetro e hai finito!",
     go: "Guida", again: "Riprova", over: "Spiaccicato!", pause: "Pausa", resume: "Riprendi", fx: "Effetti:",
     dist: "Distanza", dodged: "Schivate", a0: "Audio: tutto", a1: "Audio: effetti", a2: "Audio: spento", best: "Record: ", newBest: "Nuovo record!",
     splat: "SPIACC!", gogo: "VAI!", flock: "STORMO!", clean: "PULITO!", streak: "SCHIVATE",
@@ -377,6 +385,14 @@ const TX = {
     c1: "The pigeons of Montesacro have spotted your freshly washed car.",
     c2: "<b>Drag</b> to move forward and back, <b>swipe up or down</b> to change lane (or use the arrow keys). Watch the shadows, the potholes and the traffic.",
     c3: "Three splats on the glass and you're done. Grab a <b>sponge</b> to clean one off, a <b>cornetto</b> for +50.",
+    tutb: "Tutorial", skip: "Skip", tdone: "Ready? Now it's for real!",
+    t0: "<b>Drag</b> your finger left and right to move forward and back.",
+    t1: "<b>Swipe up</b> to move to the far lane.",
+    t2: "Now <b>swipe down</b> to come back to the near lane.",
+    t3: "Here come the pigeons! Watch the <b>shadow</b> on the road: that's where it lands. Move and dodge <b>3</b>.",
+    t4: "Drive over <b>coins</b> to collect them. A <b>sponge</b> cleans one splat off the glass.",
+    t5: "<b>Potholes</b> and <b>traffic</b> crack your glass: change lane to avoid them.",
+    t6: "At a <b>red light</b> you stop, but the pigeons don't. In the <b>rain</b> the car slides. Three splats on the glass and you're done!",
     go: "Drive", again: "Drive again", over: "Splat!", pause: "Paused", resume: "Resume", fx: "Effects:",
     dist: "Distance", dodged: "Dodged", a0: "Sound: all", a1: "Sound: effects", a2: "Sound: off", best: "Best: ", newBest: "New best!",
     splat: "SPLAT!", gogo: "GO!", flock: "FLOCK!", clean: "CLEAN!", streak: "DODGES",
@@ -405,6 +421,7 @@ function applyLang() {
   for (const el of document.querySelectorAll("[data-ta]")) el.setAttribute("aria-label", L(el.dataset.ta));
   for (const el of document.querySelectorAll("[data-l]")) el.classList.toggle("on", el.dataset.l === lang);
   for (const m of document.querySelectorAll(".mute")) m.textContent = L("a" + audioMode);
+  tutShow();
   $("t-best").textContent = best ? L("best") + best : "";
   if (st === "over") $("o-best").textContent = lastBest ? L("newBest") : L("best") + best;
   showWallet();
@@ -473,6 +490,58 @@ function closeShop() {
 }
 let lastBest = false;
 
+// ---------- tutorial: shown on the very first drive, and from the menu. Nothing can end the run while it lasts.
+let tut = -1, tutT = 0, tutA = 0, tutX = 0, tutN = 0;
+let tutSeen = false; try { tutSeen = !!localStorage.getItem("piccioni-tut"); } catch (e) {}
+const TUT_STEPS = 7;
+function tutShow() {
+  const box = $("tut");
+  if (tut < 0) { box.hidden = true; return; }
+  box.hidden = false;
+  $("tut-n").textContent = Math.min(tut + 1, TUT_STEPS) + "/" + TUT_STEPS;
+  $("tut-t").innerHTML = tut >= TUT_STEPS ? L("tdone") : L("t" + tut);
+}
+function tutStep(n) {
+  tut = n; tutT = 0; tutA = 0; tutX = car.x; tutN = 0; tutShow();
+  if (n > 0) { SND.pick(); addFx(BURST, { x: W / 2, y: 120, palette: PAL.gold, seed: n }); }
+  if (n === 4) {
+    const ln = car.lane, x0 = scroll + W + 20;
+    for (let i = 0; i < 5; i++) items.push({ x: x0 + i * 16, k: "coin", ph: i, lane: ln });
+    items.push({ x: x0 + 150, k: "sponge", ph: 0, lane: 1 - ln });
+    tutN = runCoins;
+  }
+  if (n === 5) obs.push({ k: "hole", lane: car.lane, lf: car.lane, x: W + 40, hw: 9, hit: 0 });
+}
+function startTutorial() {
+  initAudio(); stopMusic(0.05); reset(); tod0 = 0;
+  $("title").hidden = true; $("over").hidden = true; $("shop").hidden = true;
+  st = "play"; speed = 60; startMusic();
+  tutStep(0);
+}
+function endTutorial() {
+  tut = -1; tutShow(); tutSeen = true;
+  try { localStorage.setItem("piccioni-tut", "1"); } catch (e) {}
+  start();
+}
+function tutUpdate(dt) {
+  tutT += dt;
+  if (tut === 0) { tutA += Math.abs(car.x - tutX); tutX = car.x; if (tutA > 70 && tutT > 1) tutStep(1); }
+  else if (tut === 1) { if (car.lane === 1 && tutT > 0.6) tutStep(2); }
+  else if (tut === 2) { if (car.lane === 0 && tutT > 0.6) { tutStep(3); tutN = dodged; } }
+  else if (tut === 3) {
+    tutA -= dt;
+    if (tutA <= 0 && birds.filter((b) => b.aim).length < 2) { spawnBird(false); const b = birds[birds.length - 1]; b.aim = true; b.dropT = 0.8; tutA = 2.4; }
+    if (dodged - tutN >= 3) tutStep(4);
+  }
+  else if (tut === 4) {
+    if (!items.length) { if (runCoins > tutN || tutT > 12) tutStep(5); else tutStep(4); }
+  }
+  else if (tut === 5) { if (!obs.length && tutT > 1) tutStep(6); }
+  else if (tut === 6) { if (tutT > 6) { tut = TUT_STEPS; tutT = 0; tutShow(); SND.combo(); } }
+  else if (tut >= TUT_STEPS && tutT > 2) endTutorial();
+  if (lives < 1) lives = 1;
+}
+
 // ---------- game flow
 function reset() {
   birds = []; poops = []; decals = []; items = []; fxs = []; pops = [];
@@ -484,6 +553,8 @@ function reset() {
   if (SAVE.umb > 0) { SAVE.umb--; store(); shieldHits = 3; shieldFx = createFx(SHIELD, { palette: PAL.bubble, seed: 4 }); }
 }
 function start() {
+  if (!tutSeen && tut < 0) { startTutorial(); return; }
+  tut = -1; tutShow();
   initAudio(); stopMusic(0.05); reset();
   $("title").hidden = true; $("over").hidden = true; $("shop").hidden = true;
   st = "count"; countT = 2.25;
@@ -530,6 +601,7 @@ function hit(p) {
   addFx(POW, { x: Math.round(car.x), y: Y.carTop - 18, text: L("splat"), palette: PAL.poop, seed: (R0() * 99) | 0 });
   splatFx = mkSplat();
   SND.splat();
+  if (lives <= 0 && tut >= 0) lives = 1;
   if (lives <= 0) { st = "dying"; dieT = 1.3; stopMusic(0.3); setTimeout(SND.over, 250); }
 }
 function mkSplat() {
@@ -606,6 +678,7 @@ function crash(o) {
   addFx(POW, { x: Math.round(car.x), y: Y.carTop - 18, text: o.k === "hole" ? L("hole") : L("crash"), seed: (R0() * 99) | 0 });
   if (o.k === "dp" || o.k === "moto" || o.k === "kick") pops.push({ x: car.x, y: Y.carTop - 44, s: L(o.k), t: 1.4, c: C.cream });
   if (o.k === "hole") SND.hole(); else if (o.k === "kick") SND.kick(); else { SND.crash(); if (o.k === "moto") SND.moto(); if (R0() < 0.7) setTimeout(SND.carHonk, 200); }
+  if (lives <= 0 && tut >= 0) lives = 1;
   if (lives <= 0) { st = "dying"; dieT = 1.3; stopMusic(0.3); setTimeout(SND.over, 250); }
 }
 function setLane(l) { if (car.lane !== l && (st === "play" || st === "count")) { car.lane = l; SND.lane(); } }
@@ -614,18 +687,23 @@ function setLane(l) { if (car.lane !== l && (st === "play" || st === "count")) {
 function update(dt) {
   t += dt;
   const playing = st === "play";
-  if (st === "play") {
+  if (st === "play" && tut >= 0) { speed = 60; tutUpdate(dt); }
+  else if (st === "play") {
     // traffic lights: brake to the stop line, wait for green
     let target = 90 + Math.min(120, meters * 0.09);
     const rl = redLight();
-    if (rl) { const d = rl.x - (car.x + curCar().hw + 12); target = Math.min(target, Math.max(0, d) * 2.4); }
+    if (rl) {
+      // brake to the stop line; once stopped the car stays put until green, so you can drive back and dodge freely
+      if (rl.stopped) target = 0;
+      else { const d = rl.x - (car.x + curCar().hw + 12); target = Math.min(target, Math.max(0, d) * 2.4); if (rl.ph === "red" && speed < 3) rl.stopped = true; }
+    }
     speed += (target - speed) * Math.min(1, dt * 3);
   }
   else if (st === "dying") { speed = Math.max(0, speed - 110 * dt); dieT -= dt; if (dieT <= 0) gameOver(); }
   else if (st === "count") { speed = 50; countT -= dt; if (countT <= 0) st = "play"; }
   else speed = st === "over" ? 0 : 40;
   scroll += speed * dt; car.wheel += speed * dt * 0.25;
-  if (playing) meters += (speed * dt) / 10;
+  if (playing && tut < 0) meters += (speed * dt) / 10;
 
   // weather and time of day
   if (playing && meters >= wxAt) {
@@ -663,6 +741,7 @@ function update(dt) {
   if (s !== seg) { if (seg && s === "VIALE JONIO") props.push({ x: scroll + W + 30, k: "metro" }); seg = s; }
 
   spawnT -= dt;
+  if (tut >= 0) spawnT = 1;
   if (spawnT <= 0) { spawnBird(false); spawnT = playing ? Math.max(0.42, 1.9 - meters * 0.001) * rnd(0.7, 1.3) * (1 + 0.25 * NIGHT) : rnd(1.6, 3); }
   if (playing && meters >= flockAt) { flockAt += 500; for (let i = 0; i < 6; i++) spawnBird(true); SND.coo(); pops.push({ x: W / 2, y: 70, s: L("flock"), t: 1.8, c: C.gold, big: 1 }); }
 
@@ -673,7 +752,7 @@ function update(dt) {
     if (st === "dying") continue;
     b.dropT -= dt;
     if (b.dropT <= 0 && b.x > 8 && b.x < W - 8) {
-      if (b.aim) {
+      if (b.aim && !(redLight() && redLight().stopped)) {
         const fall = Math.sqrt((2 * (Y.carTop - b.y)) / grav()), land = b.x + b.vx * 0.3 * fall;
         if (Math.abs(land - car.x) < 16 || ++b.tries > 25) drop(b); else b.dropT = 0.06;
       } else drop(b);
@@ -699,7 +778,7 @@ function update(dt) {
   poops = poops.filter((p) => !p.dead);
   decals = decals.filter((d) => d.x - scroll > -20);
 
-  if (playing) {
+  if (playing && tut < 0) {
     itemT -= dt; if (itemT <= 0) { spawnItem(); itemT = rnd(8, 14); }
     coinT -= dt;
     if (coinT <= 0) { const n = 3 + ((R0() * 4) | 0), x0 = scroll + W + 20; const ln = R0() < 0.5 ? 0 : 1; for (let i = 0; i < n; i++) items.push({ x: x0 + i * 16, k: "coin", ph: i, lane: ln }); coinT = rnd(2.5, 4.5); }
@@ -1260,6 +1339,9 @@ function setPause(v) {
 }
 document.addEventListener("visibilitychange", () => { if (document.hidden && (st === "play" || st === "count")) setPause(true); });
 $("go").addEventListener("click", start);
+$("tutbtn").addEventListener("click", startTutorial);
+$("tut-skip").addEventListener("click", (e) => { e.stopPropagation(); endTutorial(); });
+$("tut-skip").addEventListener("pointerdown", (e) => e.stopPropagation());
 $("shopbtn").addEventListener("click", () => openShop("title"));
 $("shopbtn2").addEventListener("click", () => openShop("over"));
 $("s-back").addEventListener("click", closeShop);
