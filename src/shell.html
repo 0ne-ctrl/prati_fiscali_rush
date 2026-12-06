@@ -84,6 +84,14 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .tutb{min-height:36px;padding:6px 14px}
 .credit{position:absolute;bottom:8px;left:0;right:0;font-size:10px;color:#ffe6b0;opacity:.75;margin:0}
 .credit a{color:inherit}
+#dbg-btn{position:absolute;left:4px;top:7%;z-index:3;width:36px;height:36px;padding:0;font-size:18px;line-height:1;background:rgba(43,20,16,.7);border:2px solid #e3a948;cursor:pointer}
+#dbg-btn[hidden]{display:none}
+#dbg{z-index:4}
+.dgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.dbtn{font:400 11px/1.25 Silkscreen,ui-monospace,monospace;min-height:42px;padding:4px;background:rgba(255,244,220,.07);color:var(--ink);border:2px solid #8a5a2a;cursor:pointer}
+.dbtn.on{background:#e3a948;color:#3a1408;border-color:#e3a948}
+.dbtn:active{background:#e3a948;color:#3a1408}
+.dhint{margin:0;font-size:10px;color:#ffe6b0;opacity:.8;text-align:left}
 @media (prefers-reduced-motion:reduce){.big:active{transform:none}}
 </style>
 </head>
@@ -133,6 +141,12 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
       <button class="big" id="resume" data-t="resume"></button>
       <div class="row"><button class="mute"></button></div>
     </div>
+    <div class="ov shop" id="dbg" hidden>
+      <div class="shop-h"><h2 data-t="dbgH"></h2></div>
+      <div class="list" id="dbg-list"></div>
+      <button class="big" id="dbg-close" data-t="dbgClose"></button>
+    </div>
+    <button id="dbg-btn" aria-label="Debug" hidden>&#x1F41E;</button>
   </div>
 </div>
 <script>

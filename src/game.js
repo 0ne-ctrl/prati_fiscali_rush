@@ -165,8 +165,8 @@ function gen() {
 const streetOf = (m) => (m % 1300 < 900 ? "VIA DEI PRATI FISCALI" : "VIALE JONIO");
 
 // ---------- spawning
-function spawnBird(fromFlock) {
-  const gull = meters > 350 && R0() < Math.min(0.3, meters / 3000);
+function spawnBird(fromFlock, forceGull) {
+  const gull = forceGull || meters > 350 && R0() < Math.min(0.3, meters / 3000);
   const dir = R0() < 0.5 ? 1 : -1, sp = rnd(34, 62) * (gull ? 0.8 : 1);
   const y0 = rnd(44, Math.max(80, H - 210));
   const b = {
@@ -382,6 +382,15 @@ const TX = {
     n_jeep: "Jeep nera 3 porte", d_jeep: "Alta e robusta, ruota di scorta dietro. +1 vetro, ma è più larga e sterza più piano.",
     n_micro: "Microcar", d_micro: "Piccolissima e scattante: le cacche la prendono di meno.",
     n_cabrio: "Cabrio", d_cabrio: "Scattante e alla moda: +50% monete. Niente tetto, però.",
+    dbgH: "Debug", dbgClose: "Chiudi",
+    dgCheat: "Trucchi", dgGod: "Invincibile", dgInfo: "Info a schermo", dgSpeed: "Velocità",
+    dgJump: "Salta avanti", dgEvents: "Forza un evento", dgEvHint: "Se non stai giocando parte una corsa.",
+    ev_wash: "Autolavaggio", ev_light: "Semaforo", ev_rain: "Pioggia sì/no", ev_day: "Giorno", ev_sunset: "Tramonto", ev_night: "Notte",
+    ev_bus: "Bus", ev_car: "Auto", ev_moto: "Motorino", ev_kick: "Monopattino", ev_dp: "Doppia fila", ev_hole: "Buca",
+    ev_flock: "Stormo", ev_gull: "Gabbiano", ev_splat: "Cacca sul vetro", ev_sponge: "Spugna", ev_cornetto: "Cornetto", ev_coins: "Monete", ev_umb: "Ombrello", ev_tut: "Tutorial",
+    dgSave: "Salvataggio", sv_unlock: "Sblocca tutto", sv_wipe: "Azzera upgrade e auto", sv_tut: "Rivedi tutorial", sv_best: "Azzera record", sv_all: "Azzera tutto",
+    sv_allQ: "Cancellare monete, upgrade, auto, record e tutorial su questo dispositivo?", dgOff: "Spegni menu debug",
+    i_light: "SEMAFORO", i_wash: "LAVAGGIO", i_wx: "METEO", i_flock: "STORMO", i_god: "INVINCIBILE",
   },
   en: {
     aria: "Game screen: a red car on a Roman street, pigeons overhead",
@@ -412,6 +421,15 @@ const TX = {
     n_jeep: "Black 3-door 4x4", d_jeep: "Tall and tough, spare wheel on the back. +1 windscreen, but wider and slower to steer.",
     n_micro: "Microcar", d_micro: "Tiny and nippy: droppings hit it less.",
     n_cabrio: "Convertible", d_cabrio: "Nippy and stylish: +50% coins. No roof, though.",
+    dbgH: "Debug", dbgClose: "Close",
+    dgCheat: "Cheats", dgGod: "Invincible", dgInfo: "On-screen info", dgSpeed: "Speed",
+    dgJump: "Jump ahead", dgEvents: "Force an event", dgEvHint: "If you're not playing, a run starts.",
+    ev_wash: "Car wash", ev_light: "Traffic light", ev_rain: "Rain on/off", ev_day: "Day", ev_sunset: "Sunset", ev_night: "Night",
+    ev_bus: "Bus", ev_car: "Car", ev_moto: "Scooter", ev_kick: "E-scooter", ev_dp: "Double parked", ev_hole: "Pothole",
+    ev_flock: "Flock", ev_gull: "Seagull", ev_splat: "Splat on glass", ev_sponge: "Sponge", ev_cornetto: "Cornetto", ev_coins: "Coins", ev_umb: "Umbrella", ev_tut: "Tutorial",
+    dgSave: "Save data", sv_unlock: "Unlock everything", sv_wipe: "Reset upgrades and cars", sv_tut: "Show tutorial again", sv_best: "Reset best", sv_all: "Reset everything",
+    sv_allQ: "Delete coins, upgrades, cars, best score and tutorial on this device?", dgOff: "Turn debug menu off",
+    i_light: "LIGHT", i_wash: "WASH", i_wx: "WEATHER", i_flock: "FLOCK", i_god: "INVINCIBLE",
   },
 };
 let lang = "it";
@@ -429,6 +447,7 @@ function applyLang() {
   if (st === "over") $("o-best").textContent = lastBest ? L("newBest") : L("best") + best;
   showWallet();
   if (!$("shop").hidden) renderShop();
+  if (!$("dbg").hidden) dbgRender();
 }
 function showWallet() {
   $("t-wallet").textContent = L("wallet") + SAVE.coins;
@@ -604,7 +623,7 @@ function hit(p) {
   addFx(POW, { x: Math.round(car.x), y: Y.carTop - 18, text: L("splat"), palette: PAL.poop, seed: (R0() * 99) | 0 });
   splatFx = mkSplat();
   SND.splat();
-  if (lives <= 0 && tut >= 0) lives = 1;
+  if (lives <= 0 && (tut >= 0 || DBG.god)) lives = 1;
   if (lives <= 0) { st = "dying"; dieT = 1.3; stopMusic(0.3); setTimeout(SND.over, 250); }
 }
 function mkSplat() {
@@ -633,6 +652,7 @@ function drawBus(p, cx, by, a) {
 }
 const FIXED = { hole: 1, dp: 1, kick: 1, light: 1, wash: 1 };
 const relSpeed = (o) => (FIXED[o.k] ? speed : o.k === "moto" ? speed * 0.3 : speed * 0.5);
+const mkObs = (k, lane) => ({ k, lane, lf: lane, x: W + (k === "bus" ? 60 : 40), hw: k === "hole" || k === "kick" ? 9 : k === "moto" ? 8 : k === "bus" ? 44 : 20, hit: 0, model: pick(TRAFFIC.filter((m) => m !== SAVE.car)), col: pick(PARKC), sw: rnd(0.8, 1.6), rc: pick(SCOOT) });
 const redLight = () => obs.find((o) => o.k === "light" && (o.ph === "yellow" || o.ph === "red"));
 function updateObs(dt, playing) {
   if (playing && meters > 120) {
@@ -657,7 +677,7 @@ function updateObs(dt, playing) {
       const r = R0(), late = meters > 250;
       const k = r < 0.32 ? "hole" : r < 0.55 ? "car" : r < 0.68 ? "bus" : !late ? "car" : r < 0.8 ? "moto" : r < 0.9 ? "dp" : "kick";
       let lane = k === "dp" ? 1 : R0() < 0.5 ? 0 : 1;
-      const o = { k, lane, lf: lane, x: W + (k === "bus" ? 60 : 40), hw: k === "hole" || k === "kick" ? 9 : k === "moto" ? 8 : k === "bus" ? 44 : 20, hit: 0, model: pick(TRAFFIC.filter((m) => m !== SAVE.car)), col: pick(PARKC), sw: rnd(0.8, 1.6), rc: pick(SCOOT) };
+      const o = mkObs(k, lane);
       const eta = (o.x - car.x) / relSpeed(o);
       // never block both lanes at once: if something in the other lane arrives at about the same time, share its lane
       for (const q of obs) if (q.lane !== lane && Math.abs((q.x - car.x) / relSpeed(q) - eta) < (k === "bus" || q.k === "bus" ? 1.8 : 1.1)) lane = q.lane;
@@ -721,7 +741,7 @@ function crash(o) {
   addFx(POW, { x: Math.round(car.x), y: Y.carTop - 18, text: o.k === "hole" ? L("hole") : L("crash"), seed: (R0() * 99) | 0 });
   if (o.k === "dp" || o.k === "moto" || o.k === "kick") pops.push({ x: car.x, y: Y.carTop - 44, s: L(o.k), t: 1.4, c: C.cream });
   if (o.k === "hole") SND.hole(); else if (o.k === "kick") SND.kick(); else { SND.crash(); if (o.k === "moto") SND.moto(); if (R0() < 0.7) setTimeout(SND.carHonk, 200); }
-  if (lives <= 0 && tut >= 0) lives = 1;
+  if (lives <= 0 && (tut >= 0 || DBG.god)) lives = 1;
   if (lives <= 0) { st = "dying"; dieT = 1.3; stopMusic(0.3); setTimeout(SND.over, 250); }
 }
 function setLane(l) { if (car.lane !== l && (st === "play" || st === "count")) { car.lane = l; SND.lane(); } }
@@ -1382,6 +1402,7 @@ function drawHud() {
   R(x0 - 1, 25, w + 2, 11, C.plaqueB); R(x0, 26, w, 9, C.plaque);
   p.text(name, W / 2, 28, C.plaqueT, { align: "center" });
   if (streak >= 3 && st === "play") p.text(L("streak") + " " + streak, W / 2, 40, C.cream, { align: "center", shadow: C.ink });
+  if (DBG.on && DBG.info) dbgInfo(p);
   for (const q of pops) p.text(q.s, q.x, q.y, q.c, { font: q.big ? "big" : "mini", scale: q.big ? 2 : 1, align: "center", outline: C.ink, a: clamp(q.t * 2, 0, 1) });
 }
 
@@ -1413,11 +1434,139 @@ function draw() {
   ctx.drawImage(off, sx, sy, W * K, H * K);
 }
 
+// ---------- debug menu, for testing: hidden from players. Turn it on with ?debug in the address
+// (?debug=0 turns it off) or with 7 quick taps on the title; it then stays on in this browser.
+const DBG = { on: false, god: false, info: false, ts: 1 };
+try { Object.assign(DBG, JSON.parse(localStorage.getItem("piccioni-debug") || "{}")); } catch (e) {}
+try { const q = new URLSearchParams(location.search).get("debug"); if (q !== null) DBG.on = q !== "0"; } catch (e) {}
+if (!DBG.on) Object.assign(DBG, { god: false, info: false, ts: 1 });
+const dbgStore = () => { try { localStorage.setItem("piccioni-debug", JSON.stringify(DBG)); } catch (e) {} };
+dbgStore();
+let fpsAcc = 0, fpsN = 0, fps = 60;
+function dbgFps(dt) { fpsAcc += dt; fpsN++; if (fpsAcc >= 0.5) { fps = Math.round(fpsN / fpsAcc); fpsAcc = 0; fpsN = 0; } }
+function dbgInfo(p) {
+  const m = (v) => Math.max(0, Math.round(v - meters)) + "M";
+  const lines = [
+    fps + " FPS  V " + Math.round(speed) + "  X" + DBG.ts + (DBG.god ? "  " + L("i_god") : ""),
+    L("i_light") + " " + m(lightAt) + "  " + L("i_wash") + " " + m(washAt),
+    L("i_wx") + " " + m(wxAt) + "  " + L("i_flock") + " " + m(flockAt),
+  ];
+  lines.forEach((s, i) => p.text(s, 28, 46 + i * 8, C.cream, { font: "mini", outline: C.ink }));
+}
+let dbgResume = false;
+function dbgShowBtn() { $("dbg-btn").hidden = !DBG.on || !$("dbg").hidden; }
+function dbgOpen() {
+  dbgResume = (st === "play" || st === "count") && !paused;
+  if (dbgResume) setPause(true);
+  $("pause").hidden = true; $("dbg").hidden = false; dbgShowBtn();
+  dbgRender(); $("dbg-close").focus({ preventScroll: true });
+}
+function dbgClose() {
+  $("dbg").hidden = true; dbgShowBtn();
+  if (paused) { if (dbgResume) setPause(false); else $("pause").hidden = false; }
+}
+// forced events need a run: start one straight away (no tutorial, no countdown) if none is going
+function dbgRun() {
+  if (st === "count") { st = "play"; return; }
+  if (st === "play" || st === "dying") { if (st === "dying") { st = "play"; lives = 1; startMusic(); } return; }
+  initAudio(); tut = -1; tutShow(); reset();
+  $("title").hidden = true; $("over").hidden = true; $("shop").hidden = true;
+  st = "play"; speed = 90; startMusic(); last = performance.now();
+}
+function dbgTod(ph) { tod0 = (((ph - meters / TOD_LEN) % 1) + 1) % 1; }
+function dbgJump(d) {
+  meters += d; tod0 = (((tod0 - d / TOD_LEN) % 1) + 1) % 1;
+  flockAt = Math.max(flockAt, meters + 100); wxAt = Math.max(wxAt, meters + 60);
+  lightAt = Math.max(lightAt, meters + 60); washAt = Math.max(washAt, meters + 60);
+}
+const DBG_EV = {
+  wash: () => {
+    obs = obs.filter((o) => o.k !== "light" && o.k !== "wash");
+    obs.push({ k: "wash", lane: car.lane, lf: car.lane, x: W + WASH_L + 30, hw: WASH_L, hit: 0 });
+    washAt = meters + rnd(900, 1300); pops.push({ x: W / 2, y: 80, s: L("washPop"), t: 1.8, c: h("#a8dcf4"), big: 1 }); SND.ding();
+  },
+  light: () => {
+    obs = obs.filter((o) => o.k !== "light" && o.k !== "wash");
+    obs.push({ k: "light", lane: -1, x: W + 30, hw: 0, hit: 1, ph: "green", pt: 0, hold: 2.6 });
+    lightAt = meters + rnd(650, 1000);
+  },
+  rain: () => { rainOn = !rainOn; wxAt = meters + 500; if (rainOn) pops.push({ x: W / 2, y: 70, s: L("rain"), t: 1.8, c: h("#bcd8ff"), big: 1 }); },
+  day: () => dbgTod(0.15), sunset: () => dbgTod(0.43), night: () => dbgTod(0.66),
+  flock: () => { flockAt = meters; },
+  gull: () => { spawnBird(false, true); const b = birds[birds.length - 1]; b.aim = true; b.dropT = 0.7; },
+  splat: () => {
+    if (lives <= 1) return;
+    lives--; const cc = curCar(); car.splats.push({ dx: rnd(-cc.hw * 0.6, cc.hw * 0.3) | 0, dy: -(rnd(cc.h * 0.5, cc.h * 0.85) | 0) }); SND.splat();
+  },
+  sponge: () => items.push({ x: scroll + W + 20, k: "sponge", ph: 0, lane: car.lane }),
+  cornetto: () => items.push({ x: scroll + W + 20, k: "cornetto", ph: 0, lane: car.lane }),
+  coins: () => { for (let i = 0; i < 6; i++) items.push({ x: scroll + W + 20 + i * 16, k: "coin", ph: i, lane: car.lane }); },
+  umb: () => { shieldHits = 3; shieldFx = createFx(SHIELD, { palette: PAL.bubble, seed: 4 }); SND.shield(); },
+};
+for (const k of ["bus", "car", "moto", "kick", "dp", "hole"]) DBG_EV[k] = () => {
+  const o = mkObs(k, k === "dp" ? 1 : car.lane); obs.push(o);
+  if (k === "moto") SND.moto(); else if (k === "bus") SND.busHonk(); else if (k === "car") SND.carHonk();
+};
+function dbgEvent(k) {
+  initAudio(); dbgClose(); if (paused) setPause(false);
+  if (k === "tut") { startTutorial(); return; }
+  dbgRun(); DBG_EV[k]();
+}
+const SAVE0 = () => ({ coins: 0, up: { repel: 0, wipers: 0, glass: 0, magnet: 0, piggy: 0 }, umb: 0, cars: ["red", "jeep"], car: "red" });
+function dbgSave(k) {
+  if (k === "c100" || k === "c1000") SAVE.coins += k === "c100" ? 100 : 1000;
+  else if (k === "unlock") { for (const u of UPG) SAVE.up[u.id] = u.cost.length; SAVE.umb = UMB_MAX; SAVE.cars = Object.keys(CARS); }
+  else if (k === "wipe") { const s = SAVE0(); SAVE.up = s.up; SAVE.umb = 0; SAVE.cars = s.cars; SAVE.car = "red"; }
+  else if (k === "tut") { tutSeen = false; try { localStorage.removeItem("piccioni-tut"); } catch (e) {} }
+  else if (k === "best") { best = 0; try { localStorage.removeItem("piccioni-best"); } catch (e) {} }
+  else if (k === "all") {
+    if (!confirm(L("sv_allQ"))) return;
+    Object.assign(SAVE, SAVE0()); best = 0; tutSeen = false;
+    try { for (const n of ["piccioni-save", "piccioni-best", "piccioni-tut"]) localStorage.removeItem(n); } catch (e) {}
+  }
+  store(); initAudio(); SND.buy(); applyLang(); dbgRender();
+}
+function dbgRender() {
+  const list = $("dbg-list"), top = list.scrollTop; list.textContent = "";
+  const grid = (title, btns, hint, cols) => {
+    list.append(el("h3", "", title));
+    if (hint) list.append(el("p", "dhint", hint));
+    const g = el("div", "dgrid"); if (cols) g.style.gridTemplateColumns = "repeat(" + cols + ",minmax(0,1fr))";
+    for (const [text, fn, on] of btns) { const b = el("button", "dbtn" + (on ? " on" : ""), text); b.addEventListener("click", fn); g.append(b); }
+    list.append(g);
+  };
+  const tog = (key) => () => { DBG[key] = !DBG[key]; dbgStore(); SND.click(); dbgRender(); };
+  grid(L("dgCheat"), [[L("dgGod"), tog("god"), DBG.god], [L("dgInfo"), tog("info"), DBG.info]]);
+  grid(L("dgSpeed"), [0.5, 1, 2, 4].map((v) => [String(v).replace(".", lang === "it" ? "," : ".") + "x", () => { DBG.ts = v; dbgStore(); SND.click(); dbgRender(); }, DBG.ts === v]), "", 4);
+  grid(L("dgJump"), [250, 1000].map((d) => ["+" + d + " m", () => { dbgClose(); dbgRun(); dbgJump(d); SND.pick(); }]));
+  grid(L("dgEvents"), ["wash", "light", "rain", "day", "sunset", "night", "bus", "car", "moto", "kick", "dp", "hole", "flock", "gull", "splat", "sponge", "cornetto", "coins", "umb", "tut"].map((k) => [L("ev_" + k), () => dbgEvent(k)]), L("dgEvHint"));
+  grid(L("dgSave") + " · " + SAVE.coins, [["+100", () => dbgSave("c100")], ["+1000", () => dbgSave("c1000")], [L("sv_unlock"), () => dbgSave("unlock")], [L("sv_wipe"), () => dbgSave("wipe")], [L("sv_tut"), () => dbgSave("tut")], [L("sv_best"), () => dbgSave("best")], [L("sv_all"), () => dbgSave("all")]]);
+  grid("", [[L("dgOff"), () => { DBG.on = false; DBG.god = false; DBG.info = false; DBG.ts = 1; dbgStore(); dbgClose(); }]]);
+  list.scrollTop = top;
+}
+// 7 quick taps on the title turn the menu on and open it
+let titleTaps = 0, titleTapT = 0;
+document.querySelector("#title h1").addEventListener("pointerdown", () => {
+  const n = performance.now(); titleTaps = n - titleTapT < 600 ? titleTaps + 1 : 1; titleTapT = n;
+  if (titleTaps >= 7) { titleTaps = 0; DBG.on = true; dbgStore(); initAudio(); SND.combo(); dbgOpen(); }
+});
+$("dbg-btn").addEventListener("pointerdown", (e) => e.stopPropagation());
+$("dbg-btn").addEventListener("click", (e) => { e.stopPropagation(); dbgOpen(); });
+$("dbg-close").addEventListener("click", dbgClose);
+// keep taps in the panel away from the steering (which captures the pointer during a run)
+$("dbg").addEventListener("pointerdown", (e) => e.stopPropagation());
+dbgShowBtn();
+
 // ---------- loop and input
 let last = performance.now();
 function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
-  if (!paused) update(dt);
+  dbgFps(dt);
+  // debug speed: several normal-sized steps per frame, so nothing passes through anything at 4x
+  if (!paused) {
+    if (DBG.ts === 1) update(dt);
+    else { let left = dt * DBG.ts; while (left > 1e-6) { const s = Math.min(left, 0.025); update(s); left -= s; } }
+  }
   draw();
   requestAnimationFrame(frame);
 }
