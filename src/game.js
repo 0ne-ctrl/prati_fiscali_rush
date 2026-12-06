@@ -114,24 +114,24 @@ const SAVE = { coins: 0, up: { repel: 0, wipers: 0, glass: 0, magnet: 0, piggy: 
 try { const s = JSON.parse(localStorage.getItem("piccioni-save") || "null"); if (s) { Object.assign(SAVE, s); SAVE.up = Object.assign({ repel: 0, wipers: 0, glass: 0, magnet: 0, piggy: 0 }, s.up); } } catch (e) {}
 const store = () => { try { localStorage.setItem("piccioni-save", JSON.stringify(SAVE)); } catch (e) {} };
 const UPG = [
-  { id: "repel", cost: [60, 150, 320] },
-  { id: "wipers", cost: [80, 190, 380] },
-  { id: "glass", cost: [150, 400] },
-  { id: "magnet", cost: [50, 120, 260] },
-  { id: "piggy", cost: [120, 300] },
+  { id: "repel", cost: [60, 160, 360] },
+  { id: "wipers", cost: [80, 200, 420] },
+  { id: "glass", cost: [180, 480] },
+  { id: "magnet", cost: [50, 130, 300] },
+  { id: "piggy", cost: [150, 420] },
 ];
 const REPEL = [0, 0.2, 0.35, 0.5], WIPE = [0, 45, 32, 20], MAGNET = [0, 32, 56, 84], PIGGY = [1, 1.5, 2];
-const UMB_COST = 40, UMB_MAX = 5;
+const UMB_COST = 50, UMB_MAX = 5;
 // ---------- the cars: hw is half the width that droppings hit, h the height of the roof
 const CARS = {
   red: { cost: 0, hw: 19, h: 26, steer: 1, lives: 0, coins: 1, draw: drawRed },
   jeep: { cost: 0, hw: 21, h: 31, steer: 0.85, lives: 1, coins: 1, draw: drawJeep },
-  micro: { cost: 250, hw: 14, h: 28, steer: 1.25, lives: 0, coins: 1, draw: drawMicro },
-  cabrio: { cost: 400, hw: 18, h: 23, steer: 1.15, lives: 0, coins: 1.5, draw: drawCabrio },
+  micro: { cost: 350, hw: 14, h: 28, steer: 1.25, lives: 0, coins: 1, draw: drawMicro },
+  cabrio: { cost: 650, hw: 18, h: 23, steer: 1.15, lives: 0, coins: 1.5, draw: drawCabrio },
   // two-wheelers: narrow and quick to steer, but no glass, so one splat fewer (on the rider's helmet)
-  scoot: { cost: 200, hw: 11, h: 38, steer: 1.9, lives: -1, coins: 1, bike: 1, draw: drawScoot },
-  maxi: { cost: 350, hw: 13, h: 37, steer: 1.6, lives: -1, coins: 1.25, bike: 1, draw: drawMaxi },
-  guzzi: { cost: 600, hw: 13, h: 38, steer: 1.75, lives: -1, coins: 1, bike: 1, offroad: 1, draw: drawGuzzi },
+  scoot: { cost: 300, hw: 11, h: 38, steer: 1.9, lives: -1, coins: 1, bike: 1, draw: drawScoot },
+  maxi: { cost: 500, hw: 13, h: 37, steer: 1.6, lives: -1, coins: 1.25, bike: 1, draw: drawMaxi },
+  guzzi: { cost: 850, hw: 13, h: 38, steer: 1.75, lives: -1, coins: 1, bike: 1, offroad: 1, draw: drawGuzzi },
 };
 if (!CARS[SAVE.car]) SAVE.car = "red";
 const curCar = () => CARS[SAVE.car];
@@ -485,6 +485,7 @@ const TX = {
     c1: "I piccioni di Montesacro hanno puntato la tua macchina appena lavata.",
     c2: "<b>Trascina</b> il dito per andare avanti e indietro, fai <b>swipe su o giù</b> per cambiare corsia (o usa le frecce). Occhio alle ombre, alle buche e al traffico.",
     c3: "Tre cacche sul vetro e hai finito. Prendi una <b>spugna</b> per pulirne una, un <b>maritozzo</b> vale +50 e una pausa caffè.",
+    dsRun: "Partita", dsRoad: "Strada, boss ed eventi", dsSound: "Suoni", dsSave: "Salvataggi e progressi", sv_old: "Salvataggio vecchio",
     tutb: "Tutorial", skip: "Salta", tdone: "Pronto? Ora si fa sul serio!",
     opts: "Opzioni", menu: "Menu", o_sound: "Suono e vibrazione", o_lang: "Lingua", o_help: "Aiuto",
     o_helpHint: "Rifai il tutorial guidato quando vuoi. Le regole complete sono anche nella schermata iniziale della prima partita.",
@@ -539,6 +540,7 @@ const TX = {
     c1: "The pigeons of Montesacro have spotted your freshly washed car.",
     c2: "<b>Drag</b> to move forward and back, <b>swipe up or down</b> to change lane (or use the arrow keys). Watch the shadows, the potholes and the traffic.",
     c3: "Three splats on the glass and you're done. Grab a <b>sponge</b> to clean one off, a <b>maritozzo</b> for +50 and a coffee break.",
+    dsRun: "Run", dsRoad: "Road, bosses and events", dsSound: "Sounds", dsSave: "Saves and progress", sv_old: "Old save",
     tutb: "Tutorial", skip: "Skip", tdone: "Ready? Now it's for real!",
     opts: "Options", menu: "Menu", o_sound: "Sound and vibration", o_lang: "Language", o_help: "Help",
     o_helpHint: "Replay the guided tutorial whenever you like. The full rules are also on the first home screen you see.",
@@ -614,6 +616,10 @@ function showWallet() {
   $("s-coins").textContent = SAVE.coins;
 }
 // ---------- the shop: upgrades, umbrellas and the garage
+// ECONOMY (rebalanced when missions, trophies, passengers, bosses and the workshop arrived): a normal 1 km run earns
+// about 60-80 coins (coins on the road + 1 per 25 m, times piggy bank, vehicle and difficulty); daily missions add up
+// to 200 a day, trophies about 3,000 once; passengers 16-28 each, bosses 12-20. Prices went up a little to match.
+// Saves keep what was already bought.
 function carPreview(id) {
   const keep = F, c = document.createElement("canvas");
   F = createFrame(70, 46);
@@ -778,7 +784,7 @@ function gameOver() {
   showWallet();
   lastBest = isBest;
   $("o-best").textContent = isBest ? L("newBest") : L("best") + best;
-  CU.runOver({ s: score, m: Math.floor(meters), d: dodged, best: isBest });
+  CU.runOver({ s: score, m: Math.floor(meters), d: dodged, best: isBest, df: diff, px: paxDone });
   $("over").hidden = false;
   $("again").focus({ preventScroll: true });
   if (isBest) SND.fanfare();
@@ -1800,11 +1806,11 @@ function showDiff() {
 // Fares go into the run's coins (so the car's, the piggy bank's and the difficulty's multipliers apply) and the
 // score gets five points per coin.
 const PAX_T = {
-  nonna: { fare: 30, d: [350, 550], hair: "#c8c8d4", shirt: "#8a5aa8", legs: "#4a3a5a", skin: 0, hm: "#c8a8e0", splat: 1.3, turbo: -0.2, wash: 0.35,
+  nonna: { fare: 20, d: [350, 550], hair: "#c8c8d4", shirt: "#8a5aa8", legs: "#4a3a5a", skin: 0, hm: "#c8a8e0", splat: 1.3, turbo: -0.2, wash: 0.35,
     dest: ["PIAZZA SEMPIONE", "MERCATO TRIONFALE", "SAN GIOVANNI", "PIAZZA VITTORIO", "VIA COLA DI RIENZO"] },
-  turista: { fare: 40, d: [500, 750], hair: "#f4ecd0", shirt: "#ff8a3a", legs: "#c8b890", skin: 0, hm: "#f4f4f0", splat: 1, turbo: 0.1, wash: 0.15, hat: 1,
+  turista: { fare: 28, d: [500, 750], hair: "#f4ecd0", shirt: "#ff8a3a", legs: "#c8b890", skin: 0, hm: "#f4f4f0", splat: 1, turbo: 0.1, wash: 0.15, hat: 1,
     dest: ["FONTANA DI TREVI", "PANTHEON", "COLOSSEO", "PIAZZA NAVONA", "SAN PIETRO", "BOCCA DELLA VERITA'"] },
-  tifoso: { fare: 25, d: [300, 480], hair: "#3a2418", shirt: "#a8202a", legs: "#2a2a34", skin: 1, hm: "#f0b020", splat: 0.8, turbo: 0.35, wash: 0.1, scarf: 1,
+  tifoso: { fare: 16, d: [300, 480], hair: "#3a2418", shirt: "#a8202a", legs: "#2a2a34", skin: 1, hm: "#f0b020", splat: 0.8, turbo: 0.35, wash: 0.1, scarf: 1,
     dest: ["STADIO OLIMPICO", "PONTE MILVIO", "CURVA SUD", "TESTACCIO"] },
 };
 const PAX_IDS = Object.keys(PAX_T);
@@ -1836,7 +1842,7 @@ function paxLeave(reason) {
   pax = { st: "none" }; paxAt = meters + rnd(300, 500); SND.paxOff();
 }
 function paxDeliver() {
-  const clean = !pax.hurt && !pax.miss, fare = paxFare() + (clean ? 10 : 0);
+  const clean = !pax.hurt && !pax.miss, fare = paxFare() + (clean ? 6 : 0);
   runCoins += fare; bonus += fare * 5; paxDone++;
   addFx(BURST, { x: Math.round(car.x - 6), y: Y.carTop, palette: PAL.gold, seed: 31 });
   pops.push({ x: W / 2, y: 76, s: L("px_thx_" + pax.type), t: 2, c: h("#a8ffb0"), big: 1 }, { x: car.x, y: Y.carTop - 30, s: "+" + fare + (clean ? " " + L("px_tip") : ""), t: 1.8, c: C.gold });
@@ -3128,6 +3134,15 @@ function dbgSave(k) {
   else if (k === "wipe") { const s = SAVE0(); SAVE.up = s.up; SAVE.umb = 0; SAVE.cars = s.cars; SAVE.car = "red"; SAVE.zone = 0; SAVE.start = 0; }
   else if (k === "tut") { tutSeen = false; try { localStorage.removeItem("piccioni-tut"); } catch (e) {} }
   else if (k === "best") { best = 0; try { localStorage.removeItem("piccioni-best"); } catch (e) {} }
+  else if (k === "old") {
+    // a save as the live game wrote it before this update (coins, upgrades, cars, zones, no new keys): reload with it
+    try {
+      for (const n of ["piccioni-progress", "piccioni-custom", "piccioni-records", "piccioni-diff", "piccioni-vibra"]) localStorage.removeItem(n);
+      localStorage.setItem("piccioni-save", JSON.stringify({ coins: 640, up: { repel: 1, wipers: 2, glass: 1, magnet: 0, piggy: 1 }, umb: 2, cars: ["red", "jeep", "micro", "scoot"], car: "micro", zone: 2, start: 1 }));
+      localStorage.setItem("piccioni-best", "2150"); localStorage.setItem("piccioni-tut", "1");
+    } catch (e) {}
+    location.reload(); return;
+  }
   else if (k === "all") {
     // no confirm() (blocked in some frames): the first tap arms the button, a second tap within 3 s wipes
     if (performance.now() - allArm > 3000) { allArm = performance.now(); SND.click(); dbgRender(); return; }
@@ -3147,15 +3162,22 @@ function dbgRender() {
     list.append(g);
   };
   const tog = (key) => () => { DBG[key] = !DBG[key]; dbgStore(); SND.click(); dbgRender(); };
+  // grouped: the run, what happens on the road, sound, saves and progress
+  const sect = (k) => list.append(el("h2", "dsect", L(k)));
+  sect("dsRun");
   grid(L("dgCheat"), [[L("dgGod"), tog("god"), DBG.god], [L("dgInfo"), tog("info"), DBG.info]]);
   grid(L("dgSpeed"), [0.5, 1, 2, 4].map((v) => [String(v).replace(".", lang === "it" ? "," : ".") + "x", () => { DBG.ts = v; dbgStore(); SND.click(); dbgRender(); }, DBG.ts === v]), "", 4);
   grid(L("dgJump"), [250, 1000].map((d) => ["+" + d + " m", () => { dbgClose(); dbgRun(); dbgJump(d); SND.pick(); }]));
   grid(L("dgZone"), ZONES.map((z, i) => [L("zn" + i), () => dbgZone(i), zoneCur === i && (st === "play" || st === "dying")]), L("dgZoneHint"), 2);
-  dbgPaxGrids(grid);
+  grid(L("dgDiff"), DIFF_IDS.map((d) => [L("df_" + d), () => { setDiff(d); SND.click(); dbgRender(); }, diff === d]), L("dgDiffHint"), 3);
+  sect("dsRoad");
   grid(L("dgEvents"), ["wash", "light", "rain", "day", "sunset", "night", "bus", "car", "moto", "kick", "dp", "hole", "flock", "gull", "splat", "sponge", "cornetto", "coins", "scudo", "turbo", "umb", "tut"].map((k) => [L("ev_" + k), () => dbgEvent(k)]), L("dgEvHint"));
   actDbgGrid(grid);
+  grid(L("dgPax"), [["any", "ev_pax"], ["nonna", "pxn_nonna"], ["turista", "pxn_turista"], ["tifoso", "pxn_tifoso"], ["dest", "ev_paxDest"]].map(([k, l]) => [L(l), () => dbgPax(k)]), L("dgPaxHint"));
+  sect("dsSound");
   grid(ENG.L("dgEng"), ENG.ids().map((id) => [L("n_" + id) || ENG.L(id), () => { initAudio(); ENG.demo(id); }]), ENG.L("dgEngHint"), 2);
-  grid(L("dgSave") + " · " + SAVE.coins, [["+100", () => dbgSave("c100")], ["+1000", () => dbgSave("c1000")], [L("sv_unlock"), () => dbgSave("unlock")], [L("sv_wipe"), () => dbgSave("wipe")], [L("sv_tut"), () => dbgSave("tut")], [L("sv_best"), () => dbgSave("best")], [performance.now() - allArm < 3000 ? L("sv_allQ") : L("sv_all"), () => dbgSave("all"), performance.now() - allArm < 3000]]);
+  sect("dsSave");
+  grid(L("dgSave") + " · " + SAVE.coins, [["+100", () => dbgSave("c100")], ["+1000", () => dbgSave("c1000")], [L("sv_unlock"), () => dbgSave("unlock")], [L("sv_wipe"), () => dbgSave("wipe")], [L("sv_tut"), () => dbgSave("tut")], [L("sv_best"), () => dbgSave("best")], [L("sv_old"), () => dbgSave("old")], [performance.now() - allArm < 3000 ? L("sv_allQ") : L("sv_all"), () => dbgSave("all"), performance.now() - allArm < 3000]]);
   PROG.dbg(grid);
   CU.dbg(grid);
   grid("", [[L("dgOff"), () => { DBG.on = false; DBG.god = false; DBG.info = false; DBG.ts = 1; dbgStore(); dbgClose(); }]]);

@@ -12,29 +12,29 @@ export function custom(G) {
   // paint: [main, dark, light]; "def" keeps each vehicle's own colours (the black 4x4, the red and white enduro bike...)
   const PAINT = {
     def: { cost: 0 },
-    white: { cost: 60, c: ["#eeeeea", "#b4b4b0", "#ffffff"] },
-    black: { cost: 60, c: ["#1c1d22", "#0b0b0e", "#464a55"] },
-    red: { cost: 60, c: ["#c8312f", "#8a1f1d", "#ec5a4a"] },
-    blue: { cost: 60, c: ["#2a5aa8", "#183a72", "#5a8ad8"] },
-    green: { cost: 60, c: ["#2f6e3e", "#1c4626", "#5a9a5a"] },
-    yellow: { cost: 60, c: ["#f2c230", "#c8961a", "#ffe27a"] },
-    silver: { cost: 90, c: ["#a8acb4", "#6e727a", "#dde0e6"] },
-    orange: { cost: 80, c: ["#e8702a", "#a84a18", "#ffa060"] },
-    pink: { cost: 80, c: ["#f08ab0", "#b85a80", "#ffc0d8"] },
-    purple: { cost: 80, c: ["#7a4ab0", "#4e2a78", "#a880d8"] },
-    gold: { cost: 300, c: ["#d4a020", "#8a6210", "#ffe070"] },
+    white: { cost: 80, c: ["#eeeeea", "#b4b4b0", "#ffffff"] },
+    black: { cost: 80, c: ["#1c1d22", "#0b0b0e", "#464a55"] },
+    red: { cost: 80, c: ["#c8312f", "#8a1f1d", "#ec5a4a"] },
+    blue: { cost: 80, c: ["#2a5aa8", "#183a72", "#5a8ad8"] },
+    green: { cost: 80, c: ["#2f6e3e", "#1c4626", "#5a9a5a"] },
+    yellow: { cost: 80, c: ["#f2c230", "#c8961a", "#ffe27a"] },
+    silver: { cost: 120, c: ["#a8acb4", "#6e727a", "#dde0e6"] },
+    orange: { cost: 100, c: ["#e8702a", "#a84a18", "#ffa060"] },
+    pink: { cost: 100, c: ["#f08ab0", "#b85a80", "#ffc0d8"] },
+    purple: { cost: 100, c: ["#7a4ab0", "#4e2a78", "#a880d8"] },
+    gold: { cost: 400, c: ["#d4a020", "#8a6210", "#ffe070"] },
   };
-  const STICKER = { none: { cost: 0 }, stripes: { cost: 40 }, heart: { cost: 40 }, tri: { cost: 50 }, checks: { cost: 60 }, flames: { cost: 80 }, spqr: { cost: 80 }, pigeons: { cost: 100 } };
+  const STICKER = { none: { cost: 0 }, stripes: { cost: 50 }, heart: { cost: 50 }, tri: { cost: 70 }, checks: { cost: 80 }, flames: { cost: 100 }, spqr: { cost: 100 }, pigeons: { cost: 150 } };
   // helmets: rider gear, shared by every two-wheeler. "def" keeps each bike's own helmet (the enduro's all-red one)
   const HELMET = {
     def: { cost: 0 },
-    red: { cost: 40, hm: "#d8302a", hmD: "#9a1c18" },
-    white: { cost: 40, hm: "#f0f0ec", hmD: "#b8bcc2" },
-    black: { cost: 50, hm: "#2a2a30", hmD: "#141418" },
-    yellow: { cost: 50, hm: "#f0c030", hmD: "#a8841a" },
-    blue: { cost: 50, hm: "#2a5aa8", hmD: "#183a72" },
-    tri: { cost: 120, hm: "#f4f4f0", hmD: "#c4c6c8" },
-    gold: { cost: 250, hm: "#e8b830", hmD: "#9a7214", visor: "#5a3a10" },
+    red: { cost: 60, hm: "#d8302a", hmD: "#9a1c18" },
+    white: { cost: 60, hm: "#f0f0ec", hmD: "#b8bcc2" },
+    black: { cost: 70, hm: "#2a2a30", hmD: "#141418" },
+    yellow: { cost: 70, hm: "#f0c030", hmD: "#a8841a" },
+    blue: { cost: 70, hm: "#2a5aa8", hmD: "#183a72" },
+    tri: { cost: 160, hm: "#f4f4f0", hmD: "#c4c6c8" },
+    gold: { cost: 320, hm: "#e8b830", hmD: "#9a7214", visor: "#5a3a10" },
   };
   // each vehicle's own body colours [main, dark, light] (as drawn in game.js) and where stickers go: [x, y, w, h] from (cx, by)
   const BODY = {
@@ -56,7 +56,7 @@ export function custom(G) {
     cp_silver: "Argento", cp_orange: "Arancio", cp_pink: "Rosa", cp_purple: "Viola", cp_gold: "Oro",
     cs_none: "Nessuno", cs_stripes: "Strisce", cs_heart: "Cuore", cs_tri: "Tricolore", cs_checks: "Scacchi", cs_flames: "Fiamme", cs_spqr: "SPQR", cs_pigeons: "Piccioni",
     ch_def: "Di serie", ch_red: "Rosso", ch_white: "Bianco", ch_black: "Nero opaco", ch_yellow: "Giallo", ch_blue: "Blu", ch_tri: "Tricolore", ch_gold: "Oro",
-    cu_recs: "Record", cu_top: "Migliori corse", cu_byCar: "Per mezzo", cu_byZone: "Per zona di partenza",
+    cu_recs: "Record", cu_top: "Migliori corse", cu_byCar: "Per mezzo", cu_byZone: "Per zona di partenza", cu_byDiff: "Per difficoltà", cu_recDiff: "Record in modalità {d}!",
     cu_none: "Nessuna corsa ancora: vai a guidare!", cu_noRun: "Nessuna corsa", cu_locked: "Zona non ancora raggiunta", cu_abs: "Record assoluto",
     cu_from: "da ", cu_pts: "punti",
     cu_share: "Condividi", cu_shareHint: "Tieni premuto sull'immagine per salvarla, oppure:", cu_shareLink: "Condividi link", cu_save: "Salva immagine", cu_copy: "Copia testo", cu_copied: "Copiato!",
@@ -73,7 +73,7 @@ export function custom(G) {
     cp_silver: "Silver", cp_orange: "Orange", cp_pink: "Pink", cp_purple: "Purple", cp_gold: "Gold",
     cs_none: "None", cs_stripes: "Stripes", cs_heart: "Heart", cs_tri: "Tricolour", cs_checks: "Checkers", cs_flames: "Flames", cs_spqr: "SPQR", cs_pigeons: "Pigeons",
     ch_def: "Stock", ch_red: "Red", ch_white: "White", ch_black: "Matte black", ch_yellow: "Yellow", ch_blue: "Blue", ch_tri: "Tricolour", ch_gold: "Gold",
-    cu_recs: "Records", cu_top: "Best runs", cu_byCar: "By vehicle", cu_byZone: "By starting zone",
+    cu_recs: "Records", cu_top: "Best runs", cu_byCar: "By vehicle", cu_byZone: "By starting zone", cu_byDiff: "By difficulty", cu_recDiff: "Best in {d} mode!",
     cu_none: "No runs yet: go for a drive!", cu_noRun: "No runs yet", cu_locked: "Zone not reached yet", cu_abs: "All-time best",
     cu_from: "from ", cu_pts: "points",
     cu_share: "Share", cu_shareHint: "Long-press the picture to save it, or:", cu_shareLink: "Share link", cu_save: "Save picture", cu_copy: "Copy text", cu_copied: "Copied!",
@@ -88,7 +88,7 @@ export function custom(G) {
   const CS0 = () => ({ own: { paint: ["def"], sticker: ["none"], helmet: ["def"] }, look: {}, helmet: "def" });
   let CS = CS0();
   try { const s = JSON.parse(localStorage.getItem("piccioni-custom") || "null"); if (s) { CS = Object.assign(CS0(), s); CS.own = Object.assign(CS0().own, s.own); } } catch (e) {}
-  const RC0 = () => ({ top: [], car: {}, zone: {} });
+  const RC0 = () => ({ top: [], car: {}, zone: {}, diff: {} });
   let RC = RC0();
   try { const s = JSON.parse(localStorage.getItem("piccioni-records") || "null"); if (s) RC = Object.assign(RC0(), s); } catch (e) {}
   const saveCS = () => { try { localStorage.setItem("piccioni-custom", JSON.stringify(CS)); } catch (e) {} };
@@ -343,14 +343,16 @@ export function custom(G) {
   // ---------- records: best runs, best per vehicle and per starting zone, on this device
   let lastRun = null;
   function runOver(r) {
-    const run = { s: r.s, m: r.m, d: r.d, c: G.SAVE.car, z: G.startZone(), t: Date.now() };
+    const run = { s: r.s, m: r.m, d: r.d, c: G.SAVE.car, z: G.startZone(), t: Date.now(), df: r.df || "normal", px: r.px || 0 };
     // only beating an earlier score is news (the first run with a vehicle or from a zone sets the mark quietly)
     const pc = RC.car[run.c], pz = RC.zone[run.z];
     if (!pc || run.s > pc.s) RC.car[run.c] = { s: run.s, m: run.m, t: run.t };
     if (!pz || run.s > pz.s) RC.zone[run.z] = { s: run.s, m: run.m, t: run.t };
+    const pd = RC.diff[run.df];
+    if (!pd || run.s > pd.s) RC.diff[run.df] = { s: run.s, m: run.m, t: run.t };
     RC.top.push(run); RC.top.sort((a, b) => b.s - a.s || a.t - b.t); RC.top = RC.top.slice(0, 10);
     saveRC();
-    lastRun = { ...run, best: r.best, rank: RC.top.indexOf(run) + 1, carRec: !!pc && run.s > pc.s, zoneRec: !!pz && run.s > pz.s, snap: snapshot() };
+    lastRun = { ...run, best: r.best, rank: RC.top.indexOf(run) + 1, carRec: !!pc && run.s > pc.s, zoneRec: !!pz && run.s > pz.s, diffRec: !!pd && run.s > pd.s && run.df !== "normal", snap: snapshot() };
     recText();
     buildCard();
   }
@@ -360,6 +362,7 @@ export function custom(G) {
     if (!r.best) {
       if (r.carRec) bits.push(L("cu_recCar"));
       else if (r.zoneRec) bits.push(fmt("cu_recZone", { z: L("zn" + r.z) }));
+      else if (r.diffRec) bits.push(fmt("cu_recDiff", { d: L("df_" + r.df) }));
       else if (r.rank > 1 && r.rank <= 10 && RC.top.length > 2) bits.push(fmt("cu_recTop", { n: r.rank }));
     }
     oRec.textContent = bits.join(" · ");
@@ -377,7 +380,7 @@ export function custom(G) {
     };
     list.append(el("h3", "", L("cu_top")));
     if (!RC.top.length) list.append(el("p", "cu-empty", L("cu_none")));
-    RC.top.forEach((x, i) => list.append(row(i + 1 + ".", L("n_" + x.c), x.m + " m · " + L("cu_from") + L("zn" + x.z) + " · " + date(x.t), String(x.s), null, lastRun && x.t === lastRun.t)));
+    RC.top.forEach((x, i) => list.append(row(i + 1 + ".", L("n_" + x.c), x.m + " m · " + L("cu_from") + L("zn" + x.z) + (x.df && x.df !== "normal" ? " · " + L("df_" + x.df) : "") + " · " + date(x.t), String(x.s), null, lastRun && x.t === lastRun.t)));
     list.append(el("h3", "", L("cu_byCar")));
     for (const id of Object.keys(CARS)) {
       const r = RC.car[id];
@@ -388,6 +391,12 @@ export function custom(G) {
       const r = RC.zone[i], open = i <= (G.SAVE.zone | 0);
       list.append(row("", L("zn" + i), r ? r.m + " m · " + date(r.t) : open ? L("cu_noRun") : L("cu_locked"), r ? String(r.s) : "–", null, lastRun && r && r.t === lastRun.t));
     });
+    recDiff(list, row);
+  }
+  // continued in recRender: one line per difficulty
+  function recDiff(list, row) {
+    list.append(el("h3", "", L("cu_byDiff")));
+    for (const d of ["easy", "normal", "roman"]) { const r = RC.diff[d]; list.append(row("", L("df_" + d), r ? r.m + " m · " + date(r.t) : L("cu_noRun"), r ? String(r.s) : "–", null, lastRun && r && r.t === lastRun.t)); }
   }
   function openRecs(src) { G.initAudio(); G.SND.click(); openPanel(recP, src); $("rec-list").scrollTop = 0; recRender(); }
   $("recbtn").addEventListener("click", () => openRecs("title"));
@@ -420,7 +429,7 @@ export function custom(G) {
     p.text(String(r.s), CW / 2, 243, gold, { font: "big", scale: 3, align: "center", outline: ink });
     p.text(L("cu_cardPts"), CW / 2, 270, h("#ffe6b0"), { align: "center" });
     p.text(r.m + " M - " + r.d + " " + L("cu_cardDodged"), CW / 2, 282, cream, { align: "center" });
-    p.text((L("n_" + r.c) + " - " + L("cu_cardFrom") + L("zn" + r.z)).toUpperCase(), CW / 2, 292, cream, { align: "center" });
+    p.text((L("n_" + r.c) + " - " + L("cu_cardFrom") + L("zn" + r.z) + (r.df && r.df !== "normal" ? " - " + L("df_" + r.df) : "")).toUpperCase(), CW / 2, 292, cream, { align: "center" });
     p.text(L("cu_cardBeat"), CW / 2, 308, gold, { font: "big", align: "center", shadow: h("#8a2c14") });
     p.text("0NE-CTRL.GITHUB.IO/PRATI_FISCALI_RUSH", CW / 2, 328, h("#ffe6b0"), { align: "center" });
     const img = new ImageData(CW, CH); G.composite(f, img.data, null); G.F = keep;
