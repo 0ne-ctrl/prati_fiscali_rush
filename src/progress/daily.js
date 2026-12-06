@@ -30,13 +30,15 @@ export const hashStr = (str) => {
 export function pickDailyMissions(date, zonesOpen, avoid = []) {
   const r = rng(hashStr("pfr-" + date));
   const pool = MISSIONS.filter((m) => !m.zone || zonesOpen > 0),
-    list = [];
+    list = [],
+    measured = new Set(); // what the missions picked so far measure (dodge and dodgeR both count droppings dodged)
   for (let tier = 0; tier < 3; tier++) {
-    const opts = pool.filter((m) => !list.some((x) => x.id === m.id || x.key === m.key) && !avoid.includes(m.id));
+    const opts = pool.filter((m) => !measured.has(m.key) && !avoid.includes(m.id));
     const m = opts[(r() * opts.length) | 0];
     const it = { id: m.id, tier, done: false };
     if (m.zone) it.z = 1 + ((r() * zonesOpen) | 0);
     list.push(it);
+    measured.add(m.key);
   }
   return list;
 }

@@ -79,9 +79,12 @@ export function drawJeep(p, cx, by, a) {
   fill(cx + 21, by - 14, 2, 1, S);
   fill(cx - 23, by - 18, 2, 4, COL.tail);
   p.glow(cx + 25, by - 16, 8, COL.head, 0.25);
-  p.circle(cx - 26, by - 21, 6.5, BD);
-  p.circle(cx - 26, by - 21, 4.5, PL);
-  p.circle(cx - 26, by - 21, 2, S);
+  // spare wheel on the tailgate, seen edge-on like the rest of the car: the tyre's tread, not its face
+  fill(cx - 24, by - 23, 2, 4, S); // bracket
+  fill(cx - 28, by - 27, 4, 12, BD);
+  fill(cx - 27, by - 28, 2, 14, BD);
+  fill(cx - 28, by - 25, 1, 8, PL); // light catching the tread
+  for (let ty = by - 26; ty < by - 15; ty += 3) fill(cx - 27, ty, 3, 1, PL); // tread blocks
   for (const wx of [cx - 13, cx + 13]) {
     fill(wx - 8, by - 12, 16, 3, PL);
     fill(wx - 9, by - 10, 2, 3, PL);

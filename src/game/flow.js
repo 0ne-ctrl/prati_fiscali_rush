@@ -131,6 +131,9 @@ export function goToTitle() {
   turbo.t = 0;
   shield.t = 0;
   shield.fx = null;
+  // (an umbrella with charges left at game over would otherwise keep its bubble around the car on the home screen)
+  umbrella.hits = 0;
+  umbrella.fx = null;
   player.x = player.tx = W / 2;
   player.lane = 0;
   player.lf = 0;
