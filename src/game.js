@@ -652,19 +652,24 @@ function drawBus(p, cx, by, a) {
 }
 const FIXED = { hole: 1, dp: 1, kick: 1, light: 1, wash: 1 };
 const relSpeed = (o) => (FIXED[o.k] ? speed : o.k === "moto" ? speed * 0.3 : speed * 0.5);
-const mkObs = (k, lane) => ({ k, lane, lf: lane, x: W + (k === "bus" ? 60 : 40), hw: k === "hole" || k === "kick" ? 9 : k === "moto" ? 8 : k === "bus" ? 44 : 20, hit: 0, model: pick(TRAFFIC.filter((m) => m !== SAVE.car)), col: pick(PARKC), sw: rnd(0.8, 1.6), rc: pick(SCOOT) });
+const mkObs = (k, lane) => ({ k, lane, lf: lane, x: W + (k === "bus" ? 60 : 40), hw: k === "hole" || k === "kick" ? 9 : k === "moto" ? 8 : k === "bus" ? 44 : 20, hit: 0, model: pick(TRAFFIC.filter((m) => m !== SAVE.car)), col: pick(PARKC), sw: rnd(0.8, 1.6), rc: pick(SCOOT), home: lane });
+// arrival time of an obstacle, safe at any speed (also when stopped at a light)
+const etaOf = (o, x = o.x) => (x - car.x) / ((FIXED[o.k] ? 1 : o.k === "moto" ? 0.3 : 0.5) * Math.max(speed, 60));
 const redLight = () => obs.find((o) => o.k === "light" && (o.ph === "yellow" || o.ph === "red"));
 function updateObs(dt, playing) {
   if (playing && meters > 120) {
-    obsT -= dt;
+    // obstacles come per distance driven, not per second: slowing down (or waiting at a light) doesn't bunch them up
+    obsT -= dt * clamp(speed / (90 + Math.min(120, meters * 0.09)), 0.1, 1);
+    // keep the road clear for a stretch before a traffic light and until you are past it, so there is always room to dodge
+    const lightNear = meters >= lightAt - 45 || obs.some((o) => o.k === "light" && o.x > car.x - 40);
     if (meters >= lightAt && !obs.some((o) => o.k === "light" || o.k === "wash")) {
       obs.push({ k: "light", lane: -1, x: W + 30, hw: 0, hit: 1, ph: "green", pt: 0, hold: 2.6 });
       lightAt = meters + rnd(650, 1000);
     }
     // the car wash: rare, in one lane, announced before it comes on screen; never with a traffic light about
-    if (meters >= washAt && !obs.some((o) => o.k === "light" || o.k === "wash")) {
-      const x = W + WASH_L + speed * 1.2, eta = (x - car.x) / speed;
-      const free = [0, 1].filter((l) => !obs.some((q) => q.lane === l && Math.abs((q.x - car.x) / relSpeed(q) - eta) < 1.8));
+    if (meters >= washAt && !lightNear && !obs.some((o) => o.k === "wash")) {
+      const x = W + WASH_L + speed * 1.2, eta = etaOf({ k: "wash" }, x);
+      const free = [0, 1].filter((l) => !obs.some((q) => (q.home ?? q.lane) === l && Math.abs(etaOf(q) - eta) < 1.8));
       if (free.length) {
         const lane = pick(free);
         obs.push({ k: "wash", lane, lf: lane, x, hw: WASH_L, hit: 0 });
@@ -672,19 +677,19 @@ function updateObs(dt, playing) {
         pops.push({ x: W / 2, y: 80, s: L("washPop"), t: 1.8, c: h("#a8dcf4"), big: 1 }); SND.ding();
       } else washAt = meters + 20;
     }
-    if (obsT <= 0 && redLight()) obsT = 0.5;
+    if (obsT <= 0 && lightNear) obsT = 0.5;
     if (obsT <= 0) {
       const r = R0(), late = meters > 250;
       const k = r < 0.32 ? "hole" : r < 0.55 ? "car" : r < 0.68 ? "bus" : !late ? "car" : r < 0.8 ? "moto" : r < 0.9 ? "dp" : "kick";
       let lane = k === "dp" ? 1 : R0() < 0.5 ? 0 : 1;
       const o = mkObs(k, lane);
-      const eta = (o.x - car.x) / relSpeed(o);
+      const eta = etaOf(o);
       // never block both lanes at once: if something in the other lane arrives at about the same time, share its lane
-      for (const q of obs) if (q.lane !== lane && Math.abs((q.x - car.x) / relSpeed(q) - eta) < (k === "bus" || q.k === "bus" ? 1.8 : 1.1)) lane = q.lane;
+      for (const q of obs) if ((q.home ?? q.lane) !== lane && Math.abs(etaOf(q) - eta) < (k === "bus" || q.k === "bus" ? 1.8 : 1.1)) lane = q.home ?? q.lane;
       // keep the car wash's lane clear: anything arriving with it goes in the other lane
       const w = obs.find((q) => q.k === "wash" && q.x + WASH_L > car.x);
-      if (w && Math.abs((w.x - car.x) / speed - eta) < (k === "bus" ? 2.2 : 1.6)) lane = 1 - w.lane;
-      o.lane = o.lf = lane;
+      if (w && Math.abs(etaOf(w) - eta) < (k === "bus" ? 2.2 : 1.6)) lane = 1 - w.lane;
+      o.lane = o.lf = o.home = lane;
       if (k !== "dp" || lane === 1) obs.push(o);
       if (k === "moto") SND.moto();
       if (k === "bus" && R0() < 0.6) SND.busHonk(); else if (k === "car" && R0() < 0.35) SND.carHonk();
@@ -694,8 +699,10 @@ function updateObs(dt, playing) {
   for (const o of obs) {
     o.x -= relSpeed(o) * dt;
     if (o.k === "moto") {
-      // weaves between the lanes, blinking first; it stops weaving when it is right in front of you
-      if (o.x > car.x + 50) { o.sw -= dt; if (o.sw <= 0) { o.lane = 1 - o.lane; o.sw = rnd(1.1, 2); } }
+      // weaves between the lanes, blinking first, then settles in the lane it was given when it spawned (so the
+      // "never block both lanes" rule holds); it never cuts in beside something in the other lane
+      if (o.x > car.x + 110) { o.sw -= dt; if (o.sw <= 0) { o.sw = rnd(1.1, 2); if (!obs.some((q) => q !== o && q.k !== "light" && q.lane !== o.lane && Math.abs(q.x - o.x) < q.hw + 70)) o.lane = 1 - o.lane; } }
+      else o.lane = o.home;
       o.lf += (o.lane - o.lf) * Math.min(1, dt * 6);
     }
     if (o.k === "light") updateLight(o, dt);
@@ -1284,7 +1291,7 @@ function drawObs(lane) {
     const x = Math.round(o.x), gy = o.k === "moto" ? Math.round(laneBase(0) + (laneBase(1) - laneBase(0)) * o.lf) : laneBase(lane);
     if (o.k === "moto") {
       drawVespa(p, x, gy, o.rc, false, [o.col[0], o.col[1]]);
-      if (o.sw < 0.5 && o.x > car.x + 50 && Math.floor(t * 8) % 2) R(x + 9, gy - 12, 2, 2, h("#ffa020"));
+      if (o.sw < 0.5 && o.x > car.x + 110 && Math.floor(t * 8) % 2) R(x + 9, gy - 12, 2, 2, h("#ffa020"));
       continue;
     }
     if (o.k === "wash") { drawWashBack(p, o, x, gy); continue; }
