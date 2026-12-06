@@ -978,7 +978,7 @@ function startTurbo() {
   addFx(BURST, { x: Math.round(car.x), y: Y.carTop, palette: PAL.turbo, seed: 22 });
   pops.push({ x: W / 2, y: 80, s: L("turboPop"), t: 1.6, c: h("#ffa830"), big: 1 });
   pops.push({ x: W / 2, y: 98, s: L("turboSub"), t: 1.6, c: C.cream });
-  SND.turbo(); PROG.ev("turbo");
+  SND.turbo(); PROG.ev("turbo"); buzz("pick");
 }
 function endTurbo() {
   turboT = 0; turboSound(false);
@@ -1717,7 +1717,7 @@ function update(dt) {
         if (!scudoFx) scudoFx = createFx(SHIELD, { radius: 31, seed: 6 });
         addFx(BURST, { x: Math.round(car.x), y: Y.carTop, palette: PAL.gold, seed: 13 });
         addFx(SPARK, { x: Math.round(car.x), y: Y.carTop - 6, palette: PAL.gold, seed: 14 });
-        pops.push({ x: W / 2, y: 80, s: L("scudoPop"), t: 1.6, c: C.gold, big: 1 }); SND.scudo(); PROG.ev("scudo");
+        pops.push({ x: W / 2, y: 80, s: L("scudoPop"), t: 1.6, c: C.gold, big: 1 }); SND.scudo(); PROG.ev("scudo"); buzz("pick");
       } else if (actPick(it)) {
       } else { SND.cornetto();
         bonus += 50; cornetti++; actCaffe();
@@ -1837,6 +1837,7 @@ function paxDeliver() {
   runCoins += fare; bonus += fare * 5; paxDone++;
   addFx(BURST, { x: Math.round(car.x - 6), y: Y.carTop, palette: PAL.gold, seed: 31 });
   pops.push({ x: W / 2, y: 76, s: L("px_thx_" + pax.type), t: 2, c: h("#a8ffb0"), big: 1 }, { x: car.x, y: Y.carTop - 30, s: "+" + fare + (clean ? " " + L("px_tip") : ""), t: 1.8, c: C.gold });
+  PROG.ev("pax", 1, { fare }); buzz("pick");
   pax = { st: "none" }; paxAt = meters + rnd(300, 550); SND.paxPay();
 }
 // a splat or a knock while carrying someone: they like it less, and say so
@@ -1867,15 +1868,20 @@ function paxLane(lane, eta, k) {
   return Math.abs(e - eta) < (k === "bus" ? 2 : 1.5) ? 0 : lane;
 }
 // no stop next to a traffic light or the car wash
-const paxBlocked = () => obs.some((o) => (o.k === "light" || o.k === "wash") && o.x > car.x - 60) || meters >= lightAt - 60 || meters >= washAt - 40;
+// no new stop while a boss is on or about to come, or during the market (stalls fill the far lane)
+const paxBossSoon = () => { const [zi, r] = zoneAt(meters); return r >= ZONES[zi].len - BOSS_LEAD - 220; };
+const paxBlocked = () => !!boss || paxBossSoon() || (ev && ev.k === "market") || obs.some((o) => (o.k === "light" || o.k === "wash") && o.x > car.x - 60) || meters >= lightAt - 60 || meters >= washAt - 40;
 function paxUpdate(dt, playing) {
   if (tut >= 0) return;
   if (!playing) return;
   if (pax.st === "none" && meters >= paxAt) {
     if (paxBlocked()) paxAt = meters + 40; else paxSpawnStop();
   }
+  // a waiting passenger gives up when a boss arrives (the stop would sit under the attacks)
+  if (pax.st === "wait" && boss) { pax = { st: "none" }; paxAt = meters + rnd(300, 450); }
   if (pax.st === "ride") {
     pax.left -= meters - pax.m0; pax.m0 = meters;
+    if (boss && !pax.box) pax.left = Math.max(pax.left, 40); // the destination waits until the boss has gone
     if (!pax.box && pax.left <= 26) {
       if (obs.some((o) => (o.k === "light" || o.k === "wash") && o.x > W - 40)) pax.left = 26;
       else pax.box = { wx: scroll + W + STOP_L + 30, k: "drop" };
@@ -3243,10 +3249,10 @@ initDevice();
 // ---------- player progress (daily missions, trophies, statistics): see progress.js
 const PROG = makeProgress({
   lang: () => lang,
-  state: () => ({ st, tut, meters, dodged, runCoins, cornetti, streak, lives, maxLives, score: Math.floor(meters) + bonus, zone: zoneCur, car: SAVE.car, night: NIGHT, rain }),
+  state: () => ({ st, tut, meters, dodged, runCoins, cornetti, streak, lives, maxLives, score: Math.floor(meters) + bonus, zone: zoneCur, car: SAVE.car, night: NIGHT, rain, diff }),
   addCoins: (n) => { SAVE.coins += n; store(); showWallet(); if (st === "over") $("o-wallet").textContent = SAVE.coins; },
   toast: (s, c, big) => pops.push({ x: W / 2, y: big ? 118 : 124, s, t: 2.4, c: h(c) }),
-  celebrate: (big) => { addFx(BURST, { x: W / 2, y: 120, palette: PAL.gold, seed: (R0() * 99) | 0 }); if (big) SND.fanfare(); else SND.combo(); },
+  celebrate: (big) => { addFx(BURST, { x: W / 2, y: 120, palette: PAL.gold, seed: (R0() * 99) | 0 }); if (big) SND.fanfare(); else SND.combo(); buzz(big ? "big" : "pick"); },
   snd: (k) => { initAudio(); SND[k](); },
   zoneName: (i) => L("zn" + i), zoneCount: ZONES.length, reached: () => SAVE.zone | 0,
   allCars: () => Object.keys(CARS).every((id) => SAVE.cars.includes(id)),
@@ -3254,6 +3260,11 @@ const PROG = makeProgress({
   carName: (id) => (CARS[id] ? L("n_" + id) : id), best: () => best,
   refresh: () => showWallet(), dbgRefresh: () => dbgRender(),
 });
+// ---------- how the features talk to each other: bosses, events and power-ups feed the missions, trophies and
+// statistics, and the phone buzzes on the big moments
+document.addEventListener("pfr:boss", (e) => { const d = e.detail || {}; if (d.ph === "win") { PROG.ev("boss", 1, d); buzz("big"); } else if (d.ph === "start") buzz("crash"); });
+document.addEventListener("pfr:event", (e) => { const d = e.detail || {}; if (d.ph === "end") PROG.ev("events"); });
+document.addEventListener("pfr:power", (e) => { const d = e.detail || {}; PROG.ev(d.k); buzz("pick"); });
 // the workshop, records and sharing (custom.js)
 const CU = custom({
   W, R, h, el, $, L, TX, C, CARS, SAVE, ZONES, store, createFrame, composite, painterFor, SND, initAudio, showWallet, renderShop, startZone, dbgRender, dbgShowBtn,

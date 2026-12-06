@@ -20,10 +20,11 @@ const TXP = {
     tier0: "Facile", tier1: "Media", tier2: "Difficile",
     m_dodge: "Schiva {n} cacche", m_dodgeR: "Schiva {n} cacche", m_dist: "Percorri {n}", m_distR: "Percorri {n}",
     m_coins: "Raccogli {n} monete", m_noHole: "Percorri {n} senza buche", m_clean: "Percorri {n} senza danni",
-    m_zones: "Entra in {n} zone nuove", m_streak: "Fai una serie di {n} schivate", m_corn: "Mangia {n} cornetti",
-    m_wash: "Passa all'autolavaggio {n} volte", m_power: "Prendi {n} power-up (scudo o turbo)", m_red: "Fermati a {n} semafori rossi",
+    m_zones: "Entra in {n} zone nuove", m_streak: "Fai una serie di {n} schivate", m_corn: "Mangia {n} maritozzi",
+    m_wash: "Passa all'autolavaggio {n} volte", m_power: "Prendi {n} power-up", m_red: "Fermati a {n} semafori rossi",
     m_rain: "Guida {n} sotto la pioggia", m_night: "Guida {n} di notte", m_score: "Fai {n} punti", m_sponge: "Usa {n} spugne",
     m_zoneM: "Guida {n} a {z}",
+    m_pax: "Porta a destinazione {n} passeggeri", m_boss: "Sconfiggi {n} boss", m_bossR: "Sconfiggi {n} boss", m_event: "Arriva alla fine di {n} eventi",
     tHead: "Trofei", tCount: "{a} trofei su {b}", tReward: "Premio: {n} monete", tLocked: "Da sbloccare",
     tierB: "Bronzo", tierS: "Argento", tierG: "Oro", tierX: "Speciale", next: "Prossimo: {n}",
     t_dodge: "Schivatore", td_dodge: "Cacche schivate in tutto",
@@ -32,11 +33,11 @@ const TXP = {
     t_score: "Campione", td_score: "Punti in una sola corsa",
     t_streak: "Riflessi da gatto", td_streak: "Schivate di fila senza prenderne una",
     t_coins: "Tesoretto", td_coins: "Monete raccolte per strada",
-    t_corn: "Colazione al bar", td_corn: "Cornetti mangiati",
+    t_corn: "Colazione al bar", td_corn: "Maritozzi mangiati",
     t_runs: "Abituale", td_runs: "Corse giocate",
     t_clean: "Intoccabile", td_clean: "Metri senza danni in una corsa",
     t_wash: "Sempre lucida", td_wash: "Passaggi all'autolavaggio",
-    t_power: "Potenziato", td_power: "Power-up presi (scudo e turbo)",
+    t_power: "Potenziato", td_power: "Power-up presi",
     t_red: "Cittadino modello", td_red: "Semafori rossi rispettati",
     t_jump: "Saltabuche", td_jump: "Buche saltate",
     t_night: "Nottambulo", td_night: "Distanza guidata di notte",
@@ -48,9 +49,15 @@ const TXP = {
     t_maxup: "Officina", td_maxup: "Tutti gli upgrade al massimo",
     t_lastglass: "All'ultimo vetro", td_lastglass: "Percorri 500 m con un solo vetro (o casco) rimasto",
     t_polish: "Splendente", td_polish: "Entra all'autolavaggio già pulito 5 volte",
+    t_pax: "Tassista abusivo", td_pax: "Passeggeri portati a destinazione",
+    t_boss: "Ammazzaboss", td_boss: "Boss sconfitti",
+    t_events: "Ne ho viste tante", td_events: "Eventi speciali superati (derby, sciopero, mercato)",
+    t_bossP: "Senza un graffio", td_bossP: "Sconfiggi un boss senza farti colpire",
+    t_emperor: "Abbasso l'Imperatore", td_emperor: "Sconfiggi tutti e quattro i boss almeno una volta",
+    t_roman: "Romano vero", td_roman: "Percorri 1500 m in una corsa in modalità Romano vero",
     sHead: "Statistiche", s_runs: "Corse", s_time: "Tempo alla guida", s_m: "Distanza totale", s_bestM: "Corsa più lunga",
     s_best: "Record di punti", s_dodged: "Cacche schivate", s_splat: "Cacche prese", s_crash: "Incidenti", s_hole: "Buche prese",
-    s_jump: "Buche saltate", s_streak: "Serie migliore", s_coins: "Monete raccolte", s_earned: "Monete guadagnate", s_corn: "Cornetti",
+    s_jump: "Buche saltate", s_streak: "Serie migliore", s_coins: "Monete raccolte", s_earned: "Monete guadagnate", s_corn: "Maritozzi", s_pax: "Passeggeri portati", s_fare: "Incassi dai passeggeri", s_boss: "Boss sconfitti", s_bossP: "Boss senza un graffio", s_events: "Eventi superati",
     s_sponge: "Spugne", s_wash: "Autolavaggi", s_power: "Power-up", s_red: "Semafori rossi", s_night: "Di notte", s_rain: "Sotto la pioggia",
     s_favZ: "Zona preferita", s_favC: "Mezzo preferito", s_missions: "Missioni completate", s_troph: "Trofei", s_streakD: "Giorni di fila (record)",
     s_avg: "Media per corsa", s_zones: "Distanza per zona", none: "Nessuna",
@@ -70,10 +77,11 @@ const TXP = {
     tier0: "Easy", tier1: "Medium", tier2: "Hard",
     m_dodge: "Dodge {n} droppings", m_dodgeR: "Dodge {n} droppings", m_dist: "Drive {n}", m_distR: "Drive {n}",
     m_coins: "Collect {n} coins", m_noHole: "Drive {n} without a pothole", m_clean: "Drive {n} without damage",
-    m_zones: "Enter {n} new zones", m_streak: "Dodge {n} in a row", m_corn: "Eat {n} cornetti",
-    m_wash: "Go through the car wash {n} times", m_power: "Pick up {n} power-ups (shield or turbo)", m_red: "Stop at {n} red lights",
+    m_zones: "Enter {n} new zones", m_streak: "Dodge {n} in a row", m_corn: "Eat {n} maritozzi",
+    m_wash: "Go through the car wash {n} times", m_power: "Pick up {n} power-ups", m_red: "Stop at {n} red lights",
     m_rain: "Drive {n} in the rain", m_night: "Drive {n} at night", m_score: "Score {n} points", m_sponge: "Use {n} sponges",
     m_zoneM: "Drive {n} in {z}",
+    m_pax: "Drop off {n} passengers", m_boss: "Beat {n} bosses", m_bossR: "Beat {n} bosses", m_event: "Reach the end of {n} events",
     tHead: "Trophies", tCount: "{a} of {b} trophies", tReward: "Reward: {n} coins", tLocked: "Locked",
     tierB: "Bronze", tierS: "Silver", tierG: "Gold", tierX: "Special", next: "Next: {n}",
     t_dodge: "Dodger", td_dodge: "Droppings dodged in total",
@@ -82,11 +90,11 @@ const TXP = {
     t_score: "Champion", td_score: "Points in a single run",
     t_streak: "Cat-like reflexes", td_streak: "Dodges in a row without a splat",
     t_coins: "Nest egg", td_coins: "Coins collected on the road",
-    t_corn: "Breakfast at the bar", td_corn: "Cornetti eaten",
+    t_corn: "Breakfast at the bar", td_corn: "Maritozzi eaten",
     t_runs: "Regular", td_runs: "Runs played",
     t_clean: "Untouchable", td_clean: "Metres without damage in one run",
     t_wash: "Always shiny", td_wash: "Trips through the car wash",
-    t_power: "Powered up", td_power: "Power-ups picked up (shield and turbo)",
+    t_power: "Powered up", td_power: "Power-ups picked up",
     t_red: "Model citizen", td_red: "Red lights respected",
     t_jump: "Pothole jumper", td_jump: "Potholes jumped",
     t_night: "Night owl", td_night: "Distance driven at night",
@@ -98,9 +106,15 @@ const TXP = {
     t_maxup: "Workshop", td_maxup: "Every upgrade maxed out",
     t_lastglass: "Down to the last glass", td_lastglass: "Drive 500 m with only one windscreen (or helmet) left",
     t_polish: "Sparkling", td_polish: "Drive into the car wash already clean 5 times",
+    t_pax: "Unlicensed cabbie", td_pax: "Passengers dropped off",
+    t_boss: "Boss slayer", td_boss: "Bosses beaten",
+    t_events: "Seen it all", td_events: "Special events survived (derby, strike, market)",
+    t_bossP: "Not a scratch", td_bossP: "Beat a boss without being hit",
+    t_emperor: "Down with the Emperor", td_emperor: "Beat all four bosses at least once",
+    t_roman: "Real Roman", td_roman: "Drive 1500 m in one run in Real Roman mode",
     sHead: "Stats", s_runs: "Runs", s_time: "Time driving", s_m: "Total distance", s_bestM: "Longest run",
     s_best: "Best score", s_dodged: "Droppings dodged", s_splat: "Droppings taken", s_crash: "Crashes", s_hole: "Potholes hit",
-    s_jump: "Potholes jumped", s_streak: "Best streak", s_coins: "Coins collected", s_earned: "Coins earned", s_corn: "Cornetti",
+    s_jump: "Potholes jumped", s_streak: "Best streak", s_coins: "Coins collected", s_earned: "Coins earned", s_corn: "Maritozzi", s_pax: "Passengers carried", s_fare: "Fares collected", s_boss: "Bosses beaten", s_bossP: "Flawless bosses", s_events: "Events survived",
     s_sponge: "Sponges", s_wash: "Car washes", s_power: "Power-ups", s_red: "Red lights", s_night: "At night", s_rain: "In the rain",
     s_favZ: "Favourite zone", s_favC: "Favourite vehicle", s_missions: "Missions completed", s_troph: "Trophies", s_streakD: "Days in a row (best)",
     s_avg: "Average per run", s_zones: "Distance per zone", none: "None",
@@ -135,8 +149,13 @@ const MISSIONS = [
   { id: "sponge", scope: "day", key: "sponge", n: [2, 4, 7] },
   // drive in a zone you have already reached (only offered once it is unlocked as a start)
   { id: "zoneM", scope: "day", key: "z", n: [300, 700, 1200], fmt: "m", zone: true },
+  { id: "pax", scope: "day", key: "pax", n: [1, 3, 5] },
+  { id: "boss", scope: "day", key: "boss", n: [1, 2, 4] },
+  { id: "bossR", scope: "run", key: "bossRun", n: [1, 2, 3] },
+  { id: "event", scope: "day", key: "events", n: [1, 2, 3] },
 ];
-const M_REWARD = [30, 60, 120], M_ALL = 100;
+// rewards: rebalanced with the rest of the economy (a normal 1 km run earns about 60-80 coins)
+const M_REWARD = [20, 40, 80], M_ALL = 60;
 
 // ---------- trophies: tiers (bronze, silver, gold) or one special medal. val(): the number it measures.
 const TROPHIES = [
@@ -150,7 +169,10 @@ const TROPHIES = [
   { id: "runs", n: [10, 50, 200], val: (P) => P.s.runs },
   { id: "clean", n: [500, 1000, 2000], fmt: "m", val: (P) => P.s.bestClean },
   { id: "wash", n: [3, 15, 50], val: (P) => P.s.wash + P.s.polish },
-  { id: "power", n: [5, 30, 100], val: (P) => P.s.scudo + P.s.turbo },
+  { id: "power", n: [5, 30, 100], val: (P) => P.s.power },
+  { id: "pax", n: [5, 25, 100], val: (P) => P.s.pax },
+  { id: "boss", n: [1, 10, 40], val: (P) => P.s.boss },
+  { id: "events", n: [3, 15, 50], val: (P) => P.s.events },
   { id: "red", n: [10, 50, 150], val: (P) => P.s.red },
   { id: "jump", n: [10, 50, 200], val: (P) => P.s.jump },
   { id: "night", n: [1000, 5000, 20000], fmt: "m", val: (P) => P.s.nightM },
@@ -162,13 +184,17 @@ const TROPHIES = [
   { id: "maxup", n: [1], val: (P, A) => (A.allUpgrades() ? 1 : 0), special: 1 },
   { id: "lastglass", n: [500], fmt: "m", val: (P) => P.s.bestLast, special: 1 },
   { id: "polish", n: [5], val: (P) => P.s.polish, special: 1 },
+  { id: "bossP", n: [1], val: (P) => P.s.bossP, special: 1 },
+  { id: "emperor", n: [4], val: (P) => Object.keys(P.s.bossIds || {}).length, special: 1 },
+  { id: "roman", n: [1500], fmt: "m", val: (P) => P.s.bestRoman, special: 1 },
 ];
-const T_REWARD = [25, 60, 150], T_SPECIAL = 100;
+const T_REWARD = [15, 40, 100], T_SPECIAL = 75;
 
 const STAT0 = () => ({
   runs: 0, time: 0, m: 0, bestM: 0, best: 0, dodged: 0, splat: 0, crash: 0, hole: 0, jump: 0, streak: 0, coins: 0, earned: 0,
   corn: 0, sponge: 0, wash: 0, polish: 0, scudo: 0, turbo: 0, red: 0, nightM: 0, rainM: 0, umb: 0, repel: 0,
   bestClean: 0, bestLast: 0, bestZones: 0, missions: 0, zoneM: {}, carM: {},
+  power: 0, pax: 0, fare: 0, boss: 0, bossP: 0, bossIds: {}, events: 0, bestRoman: 0, horn: 0, roof: 0, magnet: 0, caffe: 0,
 });
 const DAY0 = (date) => ({ date, list: [], c: {}, best: {}, swapped: false, all: false });
 
@@ -205,7 +231,7 @@ export function makeProgress(A) {
   const P = { v: 1, s: STAT0(), tr: {}, day: null, ds: { cur: 0, best: 0, last: "" }, shift: 0, unseen: 0 };
   try {
     const o = JSON.parse(localStorage.getItem(KEY) || "null");
-    if (o) { Object.assign(P, o); P.s = Object.assign(STAT0(), o.s); P.ds = Object.assign({ cur: 0, best: 0, last: "" }, o.ds); P.tr = o.tr || {}; }
+    if (o) { Object.assign(P, o); P.s = Object.assign(STAT0(), o.s); if (o.s && o.s.power === undefined) P.s.power = (o.s.scudo || 0) + (o.s.turbo || 0); P.ds = Object.assign({ cur: 0, best: 0, last: "" }, o.ds); P.tr = o.tr || {}; }
   } catch (e) {}
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(P)); } catch (e) {} };
   const T = (k, v) => { let s = TXP[A.lang()][k] ?? k; if (v) for (const n in v) s = s.split("{" + n + "}").join(v[n]); return s; };
@@ -259,16 +285,18 @@ export function makeProgress(A) {
   function runStart() {
     checkDay();
     const S = A.state();
-    run = { m: 0, dodged: 0, coins: 0, corn: 0, streakMax: 0, cleanM: 0, cleanMax: 0, holeM: 0, holeFree: 0, lastM: 0, zone: 0, score: 0, started: false };
+    run = { bossRun: 0, m: 0, dodged: 0, coins: 0, corn: 0, streakMax: 0, cleanM: 0, cleanMax: 0, holeM: 0, holeFree: 0, lastM: 0, zone: 0, score: 0, started: false };
     last = { meters: S.meters, dodged: S.dodged, coins: S.runCoins, corn: S.cornetti };
     earnedRun = [];
   }
-  function ev(k) {
+  function ev(k, n = 1, extra) {
     if (!run || !counting()) return;
     if (k === "splat" || k === "crash" || k === "hole") { run.cleanM = 0; if (k === "hole") run.holeM = 0; }
     if (k === "zone") { run.zone++; P.s.bestZones = Math.max(P.s.bestZones, run.zone); }
-    if (k === "scudo" || k === "turbo") add("power");
-    add(k);
+    if (["scudo", "turbo", "horn", "roof", "magnet"].includes(k)) add("power");
+    if (k === "boss") { run.bossRun++; if (extra && extra.perfect) add("bossP"); if (extra && extra.id) P.s.bossIds[extra.id] = 1; }
+    if (k === "pax" && extra) add("fare", extra.fare || 0);
+    add(k, n);
     // driving in clean (a polish) is a car wash too, for the day's car wash mission
     if (k === "polish" && P.day) P.day.c.wash = (P.day.c.wash || 0) + 1;
     check();
@@ -290,6 +318,7 @@ export function makeProgress(A) {
         run.lastM = S.lives === 1 && S.maxLives > 1 ? run.lastM + dm : 0;
         add("m", dm); add("dodged", dd); add("coins", dc); add("corn", dco);
         P.s.time += dt;
+        if (S.diff === "roman") P.s.bestRoman = Math.max(P.s.bestRoman, run.m);
         if (S.night > 0.6) add("nightM", dm);
         if (S.rain > 0.7) add("rainM", dm);
         const zid = "z" + S.zone; P.s.zoneM[S.zone] = (P.s.zoneM[S.zone] || 0) + dm; if (P.day) P.day.c[zid] = (P.day.c[zid] || 0) + dm;
@@ -445,7 +474,7 @@ export function makeProgress(A) {
       ["s_best", num(Math.max(s.best, A.best()))], ["s_favZ", favourite(s.zoneM, (k) => A.zoneName(+k))], ["s_favC", favourite(s.carM, A.carName)],
       ["s_dodged", num(s.dodged)], ["s_splat", num(s.splat)], ["s_streak", num(s.streak)], ["s_crash", num(s.crash)], ["s_hole", num(s.hole)], ["s_jump", num(s.jump)],
       ["s_coins", num(s.coins)], ["s_earned", num(s.earned)], ["s_corn", num(s.corn)], ["s_sponge", num(s.sponge)], ["s_wash", num(s.wash + s.polish)],
-      ["s_power", num(s.scudo + s.turbo)], ["s_red", num(s.red)], ["s_night", dist(s.nightM)], ["s_rain", dist(s.rainM)],
+      ["s_power", num(s.power)], ["s_pax", num(s.pax)], ["s_fare", num(s.fare)], ["s_boss", num(s.boss)], ["s_bossP", num(s.bossP)], ["s_events", num(s.events)], ["s_red", num(s.red)], ["s_night", dist(s.nightM)], ["s_rain", dist(s.rainM)],
       ["s_missions", num(s.missions)], ["s_troph", num(TROPHIES.reduce((a, t) => a + (P.tr[t.id] || 0), 0))], ["s_streakD", num(P.ds.best)],
     ];
     list.append(el("h3", "", T("sHead")));
