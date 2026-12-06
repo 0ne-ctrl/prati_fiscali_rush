@@ -521,7 +521,7 @@ function drawBus(p, cx, by, a) {
   for (let x = cx - 43 + 12; x < cx + 37; x += 13) R(x, by - 31, 2, 11, RD);
   R(cx - 41, by - 30, 4, 1, GH); R(cx - 15, by - 30, 4, 1, GH); R(cx + 11, by - 30, 4, 1, GH);
   R(cx + 39, by - 32, 6, 18, GL); R(cx + 40, by - 31, 2, 3, GH);
-  R(cx + 18, by - 35, 22, 4, h("#141414")); p.text("63", cx + 29, by - 35, h("#ffb020"), { align: "center" });
+  R(cx + 18, by - 35, 22, 4, h("#141414")); p.text("80", cx + 29, by - 35, h("#ffb020"), { align: "center" });
   R(cx - 8, by - 20, 9, 14, GL); R(cx - 4, by - 20, 1, 14, RK); R(cx + 26, by - 20, 9, 14, GL); R(cx + 30, by - 20, 1, 14, RK);
   R(cx - 46, by - 9, 92, 3, RK); R(cx - 46, by - 15, 92, 1, RK);
   R(cx + 44, by - 12, 3, 4, C.head); R(cx - 47, by - 13, 2, 5, C.tail); p.glow(cx + 48, by - 10, 8, C.head, 0.25);
