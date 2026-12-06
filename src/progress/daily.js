@@ -2,7 +2,7 @@
 import { MISSIONS } from "./catalogue.js";
 
 // a small seeded random, so a date always gives the same missions
-function rng(seed) {
+export function rng(seed) {
   let s = seed >>> 0 || 1;
   return () => {
     s ^= s << 13;
@@ -13,7 +13,7 @@ function rng(seed) {
     return s / 4294967296;
   };
 }
-const hashStr = (str) => {
+export const hashStr = (str) => {
   let x = 2166136261;
   for (const ch of str) {
     x ^= ch.charCodeAt(0);

@@ -16,7 +16,7 @@ import {
   normaliseProgress,
 } from "./catalogue.js";
 import { medal } from "./medal.js";
-import { pickDailyMissions } from "./daily.js";
+import { hashStr, pickDailyMissions, rng } from "./daily.js";
 import { KEYS, forget, readJson, writeJson } from "../core/storage.js";
 
 const $ = (id) => document.getElementById(id);
