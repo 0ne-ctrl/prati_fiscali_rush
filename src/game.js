@@ -116,6 +116,10 @@ const CARS = {
   jeep: { cost: 0, hw: 21, h: 31, steer: 0.85, lives: 1, coins: 1, draw: drawJeep },
   micro: { cost: 250, hw: 14, h: 28, steer: 1.25, lives: 0, coins: 1, draw: drawMicro },
   cabrio: { cost: 400, hw: 18, h: 23, steer: 1.15, lives: 0, coins: 1.5, draw: drawCabrio },
+  // two-wheelers: narrow and quick to steer, but no glass, so one splat fewer (on the rider's helmet)
+  scoot: { cost: 200, hw: 11, h: 38, steer: 1.9, lives: -1, coins: 1, bike: 1, draw: drawScoot },
+  maxi: { cost: 350, hw: 13, h: 37, steer: 1.6, lives: -1, coins: 1.25, bike: 1, draw: drawMaxi },
+  guzzi: { cost: 600, hw: 13, h: 38, steer: 1.75, lives: -1, coins: 1, bike: 1, offroad: 1, draw: drawGuzzi },
 };
 if (!CARS[SAVE.car]) SAVE.car = "red";
 const curCar = () => CARS[SAVE.car];
@@ -128,7 +132,7 @@ let dodged = 0, streak = 0, cornetti = 0, splatFx = null, dieT = 0, countT = 0, 
 let birds = [], poops = [], decals = [], items = [], bldgs = [], far = [], props = [], trees = [], tLast = 30, fxs = [], pops = [];
 let spawnT = 0.5, itemT = 10, bLast = -20, fLast = -30, pLast = 0, seg = "", keyDir = 0, flockAt = 400;
 let tod0 = 0, rain = 0, rainOn = false, wxAt = 400, washT = 7, washAt = 600, shineT = 0, lightAt = 350, todName = "day", NIGHT = 0, SUNSET = 0;
-const car = { x: W / 2, tx: W / 2, splats: [], wheel: 0, lane: 0, lf: 0 };
+const car = { x: W / 2, tx: W / 2, splats: [], wheel: 0, lane: 0, lf: 0, hop: 0 };
 let obs = [], obsT = 5;
 try { best = +localStorage.getItem("piccioni-best") || 0; } catch (e) {}
 
@@ -382,6 +386,10 @@ const TX = {
     n_jeep: "Jeep nera 3 porte", d_jeep: "Alta e robusta, ruota di scorta dietro. +1 vetro, ma è più larga e sterza più piano.",
     n_micro: "Microcar", d_micro: "Piccolissima e scattante: le cacche la prendono di meno.",
     n_cabrio: "Cabrio", d_cabrio: "Scattante e alla moda: +50% monete. Niente tetto, però.",
+    n_scoot: "Scooter a ruote alte", d_scoot: "Agilissimo: cambia corsia in un lampo ed è un bersaglio piccolo. Però niente vetro: le cacche finiscono sul casco, e ne regge una in meno.",
+    n_maxi: "Maxiscooter", d_maxi: "Comodo e svelto, e col bauletto porti a casa +25% monete. Delicato: regge una cacca in meno.",
+    n_guzzi: "Moto V85 TT rosso Fuji", d_guzzi: "Enduro agile e scattante: salta le buche senza farsi niente (+20). Delicata: regge una cacca in meno.",
+    jump: "SALTO! +20",
     dbgH: "Debug", dbgClose: "Chiudi",
     dgCheat: "Trucchi", dgGod: "Invincibile", dgInfo: "Info a schermo", dgSpeed: "Velocità",
     dgJump: "Salta avanti", dgEvents: "Forza un evento", dgEvHint: "Se non stai giocando parte una corsa.",
@@ -421,6 +429,10 @@ const TX = {
     n_jeep: "Black 3-door 4x4", d_jeep: "Tall and tough, spare wheel on the back. +1 windscreen, but wider and slower to steer.",
     n_micro: "Microcar", d_micro: "Tiny and nippy: droppings hit it less.",
     n_cabrio: "Convertible", d_cabrio: "Nippy and stylish: +50% coins. No roof, though.",
+    n_scoot: "High-wheel scooter", d_scoot: "Super agile: changes lane in a flash and makes a small target. No glass though: droppings land on your helmet, and it takes one fewer.",
+    n_maxi: "Maxi-scooter", d_maxi: "Comfy and quick, and the top box brings home +25% coins. Fragile: takes one fewer splat.",
+    n_guzzi: "V85 TT bike, Fuji red", d_guzzi: "Agile, nippy adventure bike: jumps potholes without a scratch (+20). Fragile: takes one fewer splat.",
+    jump: "JUMP! +20",
     dbgH: "Debug", dbgClose: "Close",
     dgCheat: "Cheats", dgGod: "Invincible", dgInfo: "On-screen info", dgSpeed: "Speed",
     dgJump: "Jump ahead", dgEvents: "Force an event", dgEvHint: "If you're not playing, a run starts.",
@@ -570,7 +582,7 @@ function reset() {
   maxLives = 3 + SAVE.up.glass + curCar().lives;
   tod0 = pick([0, 0, 0.3, 0.52]); rainOn = false; wxAt = rnd(250, 650); washT = 7; lightAt = rnd(300, 450); todName = ""; washAt = rnd(450, 700); shineT = 0;
   meters = 0; bonus = 0; lives = maxLives; inv = 0; dodged = 0; streak = 0; cornetti = 0; splatFx = null; runCoins = 0;
-  car.splats = []; car.x = car.tx = W / 2; car.lane = 0; car.lf = 0; obs = []; obsT = 5; spawnT = 2.4; itemT = 9; flockAt = 400; seg = ""; coinT = 3.5;
+  car.splats = []; car.x = car.tx = W / 2; car.lane = 0; car.lf = 0; car.hop = 0; obs = []; obsT = 5; spawnT = 2.4; itemT = 9; flockAt = 400; seg = ""; coinT = 3.5;
   wipeT = WIPE[SAVE.up.wipers]; shieldHits = 0; shieldFx = null;
   if (SAVE.umb > 0) { SAVE.umb--; store(); shieldHits = 3; shieldFx = createFx(SHIELD, { palette: PAL.bubble, seed: 4 }); }
 }
@@ -707,7 +719,7 @@ function updateObs(dt, playing) {
     }
     if (o.k === "light") updateLight(o, dt);
     if (o.k === "wash") { if (playing) updateWash(o); continue; }
-    if (playing && !o.hit && Math.round(o.lf ?? o.lane) === carLane() && Math.abs(o.x - car.x) < curCar().hw + o.hw - 4) { o.hit = 1; crash(o); }
+    if (playing && !o.hit && Math.round(o.lf ?? o.lane) === carLane() && Math.abs(o.x - car.x) < curCar().hw + o.hw - 4) { o.hit = 1; if (o.k === "hole" && curCar().offroad) jump(); else crash(o); }
   }
   obs = obs.filter((o) => o.x > -80);
 }
@@ -740,6 +752,11 @@ function updateLight(o, dt) {
   if (o.ph === "green" && o.x < car.x + 190 && st === "play") { o.ph = "yellow"; o.pt = 0.8; }
   else if (o.ph === "yellow") { o.pt -= dt; if (o.pt <= 0) { o.ph = "red"; SND.brake(); pops.push({ x: W / 2, y: 80, s: L("red"), t: 1.6, c: h("#ff5a4a"), big: 1 }); } }
   else if (o.ph === "red" && speed < 3) { o.hold -= dt; if (o.hold <= 0) { o.ph = "go"; SND.beep(true); pops.push({ x: W / 2, y: 80, s: L("green"), t: 1.2, c: h("#5aff7a"), big: 1 }); } }
+}
+// the adventure bike hops over potholes: no damage, a little bonus
+function jump() {
+  car.hop = 0.5; bonus += 20; SND.lane();
+  pops.push({ x: car.x, y: Y.carTop - 12, s: L("jump"), t: 1.2, c: C.gold });
 }
 function crash(o) {
   if (inv > 0) return;
@@ -803,6 +820,7 @@ function update(dt) {
     car.x += (car.tx - car.x) * Math.min(1, dt * 12 * grip);
   }
   car.lf += (car.lane - car.lf) * Math.min(1, dt * 14 * grip);
+  if (car.hop > 0) car.hop = Math.max(0, car.hop - dt);
   if (Math.abs(car.lane - car.lf) < 0.01) car.lf = car.lane;
   updateObs(dt, playing);
   gen();
@@ -1205,7 +1223,9 @@ function drawMarkers() {
 }
 function drawCar() {
   if (inv > 0 && Math.floor(t * 20) % 2 && st !== "dying") return;
-  const p = P(), cx = Math.round(car.x), by = Y.car + (st === "play" && Math.floor(t * 8) % 4 === 0 ? -1 : 0);
+  const p = P(), cx = Math.round(car.x), hop = car.hop > 0 ? Math.round(Math.sin((car.hop / 0.5) * Math.PI) * 7) : 0;
+  const by = Y.car - hop + (st === "play" && !hop && Math.floor(t * 8) % 4 === 0 ? -1 : 0);
+  if (hop) p.rect(cx - curCar().hw - 6, Y.car - 1, curCar().hw * 2 + 12, 3, C.shadow, 0.4);
   curCar().draw(p, cx, by, car.wheel);
   for (const s of car.splats) {
     if (s.crack) { const x = cx + s.dx, y = by + s.dy; for (let i = 0; i < 5; i++) { R(x + i, y + i, 1, 1, C.ink); R(x - i, y + (i >> 1), 1, 1, C.ink); R(x + (i >> 1), y - i, 1, 1, C.ink); } continue; }
@@ -1283,6 +1303,102 @@ function drawCabrio(p, cx, by, a) {
   R(cx + 1, by - 12, 4, 1, T2); R(cx - 1, by - 14, 1, 8, T2);
   R(cx + 20, by - 12, 3, 3, C.head); R(cx - 23, by - 12, 2, 3, C.tail); p.glow(cx + 24, by - 11, 7, C.head, 0.25);
   for (const wx of [cx - 13, cx + 13]) { R(wx - 6, by - 8, 12, 3, T2); wheel(p, wx, by - 3, 4.5, a); }
+}
+// ---------- two-wheelers: a rider in full gear, drawn with the painter's beams; the player's bikes face right
+function rider(p, o) {
+  const [hx, hy] = o.hip, [kx, ky] = o.knee, [fx, fy] = o.foot, [sx, sy] = o.sh, [bx, by] = o.hand, [ex, ey] = o.head;
+  p.poly([[hx - 3, hy], [hx + 3, hy], [sx + 3, sy], [sx - 3, sy]], o.jk); p.beam(hx - 3, hy - 1, sx - 3, sy + 1, 1, o.jkD);
+  R(ex - 1, ey + 3, 3, sy - ey - 2, o.jkD);
+  p.beam(hx, hy, kx, ky, 3, o.pt); p.beam(kx, ky, fx, fy - 1, 2.6, o.pt);
+  R(fx - 1, fy - 2, 4, 2, C.ink);
+  if (o.stripe) p.beam(hx + 1, hy - 4, sx + 1, sy + 3, 1, o.stripe);
+  p.beam(sx + 1, sy + 1, bx, by, 2, o.jkD); R(bx - 1, by - 1, 2, 2, C.ink);
+  p.circle(ex, ey, 4.2, o.hm);
+  if (o.hmD) R(ex - 4, ey, 2, 3, o.hmD);
+  R(ex, ey - 1, 5, o.full ? 2 : 3, o.visor); R(ex + 3, ey - 1, 1, 1, C.glassL);
+  if (o.full) R(ex + 1, ey + 1, 3, 2, o.hm);
+  if (o.peak) { R(ex - 2, ey - 5, 7, 1, o.peak); R(ex + 4, ey - 4, 2, 1, o.peak); }
+}
+// spoked wheel with a chunky tyre
+function spokeWheel(p, wx, wy, r, a, rim, knobs) {
+  p.circle(wx, wy, r, C.tire); p.circle(wx, wy, r - 1.5, rim); p.circle(wx, wy, r - 2.2, h("#2e2c34"));
+  for (let k = 0; k < 3; k++) { const q = a + (k * Math.PI) / 3, l = r - 2.4; p.line(wx - Math.cos(q) * l, wy - Math.sin(q) * l, wx + Math.cos(q) * l, wy + Math.sin(q) * l, h("#7a7e86")); }
+  p.circle(wx, wy, 1.2, C.hub);
+  if (knobs) for (let k = 0; k < 10; k++) { const q = a * 0.6 + (k * Math.PI) / 5; R(Math.round(wx + Math.cos(q) * (r + 0.4)), Math.round(wy + Math.sin(q) * (r + 0.4)), 1, 1, C.tire); }
+}
+// a mint high-wheel scooter, the Roman classic
+function drawScoot(p, cx, by, a) {
+  const M1 = h("#8fd6bc"), M2 = h("#4f9a80"), M3 = h("#d2f4e6"), GR = h("#4a4d54"), BK = h("#1e1e24");
+  p.rect(cx - 20, by - 1, 40, 3, C.shadow, 0.5);
+  spokeWheel(p, cx - 12, by - 5, 5, a, C.hub, false); spokeWheel(p, cx + 13, by - 5, 5, a, C.hub, false);
+  R(cx - 15, by - 11, 12, 4, GR); R(cx - 14, by - 8, 6, 1, h("#2c2e34"));
+  R(cx - 18, by - 16, 15, 5, M1); R(cx - 17, by - 17, 13, 1, M1); R(cx - 18, by - 12, 15, 1, M2); R(cx - 16, by - 15, 9, 1, M3);
+  R(cx - 20, by - 15, 2, 2, C.tail); R(cx - 21, by - 19, 5, 1, GR);
+  R(cx - 17, by - 20, 14, 3, BK); R(cx - 16, by - 21, 11, 1, BK);
+  R(cx - 4, by - 10, 12, 3, M1); R(cx - 4, by - 7, 12, 1, M2);
+  R(cx + 7, by - 22, 4, 15, M1); R(cx + 10, by - 21, 3, 10, M1); R(cx + 7, by - 22, 1, 15, M3); R(cx + 12, by - 15, 1, 4, M2);
+  p.beam(cx + 11, by - 13, cx + 13, by - 5, 1.6, C.hub);
+  R(cx + 9, by - 12, 9, 2, M1); R(cx + 9, by - 10, 9, 1, M2);
+  R(cx + 8, by - 27, 3, 6, M2); R(cx + 6, by - 28, 9, 3, M1); R(cx + 6, by - 28, 9, 1, M3);
+  R(cx + 14, by - 27, 2, 2, C.head); p.glow(cx + 16, by - 26, 6, C.head, 0.25);
+  R(cx + 8, by - 32, 1, 4, C.pole); R(cx + 7, by - 33, 3, 1, C.pole);
+  rider(p, { hip: [cx - 9, by - 20], knee: [cx - 1, by - 21], foot: [cx + 2, by - 9], sh: [cx - 7, by - 31], hand: [cx + 8, by - 28], head: [cx - 6, by - 35],
+    jk: h("#3a5a8a"), jkD: h("#263e62"), pt: h("#2a2a34"), hm: h("#d8302a"), hmD: h("#9a1c18"), visor: h("#2a3a4a"), full: false });
+}
+// a dark blue maxi-scooter with a tall screen and a top box
+function drawMaxi(p, cx, by, a) {
+  const B1 = h("#3a4c72"), B2 = h("#222e48"), B3 = h("#7088b4"), BK = h("#1a1a20"), BK2 = h("#2e2e36"), GR = h("#4a4d54");
+  p.rect(cx - 22, by - 1, 44, 3, C.shadow, 0.5);
+  wheel(p, cx - 14, by - 5, 5, a, h("#c8ccd2")); wheel(p, cx + 14, by - 5, 5, a, h("#c8ccd2"));
+  R(cx - 16, by - 10, 13, 4, GR);
+  R(cx - 20, by - 16, 17, 6, B1); R(cx - 19, by - 17, 15, 1, B3); R(cx - 12, by - 11, 13, 3, B2); R(cx - 18, by - 12, 14, 1, B2);
+  R(cx - 21, by - 15, 2, 2, C.tail);
+  R(cx - 2, by - 11, 10, 3, B1); R(cx - 2, by - 8, 10, 1, B2);
+  p.poly([[cx + 6, by - 23], [cx + 11, by - 21], [cx + 19, by - 12], [cx + 18, by - 9], [cx + 7, by - 9]], B1);
+  R(cx + 7, by - 22, 1, 13, B3); R(cx + 10, by - 12, 8, 1, B3);
+  R(cx + 15, by - 15, 3, 2, C.head); p.glow(cx + 19, by - 14, 7, C.head, 0.25);
+  R(cx + 11, by - 9, 7, 2, B2);
+  p.poly([[cx + 7, by - 23], [cx + 11, by - 23], [cx + 7, by - 32], [cx + 5, by - 32]], C.glass, 0.6); p.line(cx + 11, by - 23, cx + 7, by - 32, C.glassL, 0.8);
+  R(cx - 18, by - 20, 15, 3, BK); R(cx - 15, by - 22, 4, 2, BK);
+  R(cx - 23, by - 26, 8, 7, BK2); R(cx - 23, by - 27, 7, 1, h("#44444e")); R(cx - 23, by - 22, 1, 2, C.tail); R(cx - 20, by - 24, 3, 1, h("#5a5a64"));
+  R(cx + 3, by - 26, 5, 2, BK2);
+  rider(p, { hip: [cx - 8, by - 20], knee: [cx, by - 20], foot: [cx + 4, by - 10], sh: [cx - 7, by - 31], hand: [cx + 6, by - 26], head: [cx - 6, by - 35],
+    jk: h("#2c2c34"), jkD: h("#18181e"), pt: h("#3a4250"), hm: h("#f0f0ec"), hmD: h("#b8bcc2"), visor: h("#1a2430"), full: true, stripe: h("#e0b020") });
+}
+// a tall adventure bike in red, white and black, "V85" on the tank (a resemblance, no maker's badge)
+function drawGuzzi(p, cx, by, a) {
+  const RD = h("#d6282a"), RK = h("#8e1416"), WH = h("#f4f4f0"), WG = h("#c4c6c8"), BK = h("#1a1a1e"), BK2 = h("#303036"), SV = h("#b4b8be"), SVL = h("#e4e8ec");
+  p.rect(cx - 23, by - 1, 46, 4, C.shadow, 0.5);
+  spokeWheel(p, cx - 15, by - 6, 6, a, SV, true); spokeWheel(p, cx + 16, by - 6, 6.4, a, SV, true);
+  p.beam(cx - 4, by - 9, cx - 15, by - 6, 2.2, BK);
+  // silver rear subframe and rack, red tail, tail light
+  p.beam(cx - 6, by - 12, cx - 19, by - 19, 1.4, SV); R(cx - 23, by - 21, 11, 1, SV); R(cx - 23, by - 20, 1, 2, SV);
+  R(cx - 21, by - 19, 3, 2, C.tail);
+  // exhaust
+  p.beam(cx - 4, by - 7, cx - 10, by - 12, 1.6, SV);
+  R(cx - 22, by - 16, 12, 4, SV); R(cx - 22, by - 16, 12, 1, SVL); R(cx - 23, by - 15, 1, 2, BK); R(cx - 17, by - 16, 1, 4, BK); R(cx - 14, by - 16, 1, 4, BK);
+  // engine: black finned cylinder, silver sump guard, header pipe, red frame tubes
+  R(cx - 5, by - 14, 13, 9, BK2); R(cx + 1, by - 14, 6, 6, h("#3e3e46"));
+  for (let i = 0; i < 3; i++) R(cx + 1, by - 13 + i * 2, 6, 1, BK);
+  p.beam(cx + 8, by - 13, cx + 8, by - 6, 1.6, SV);
+  R(cx - 1, by - 6, 10, 2, SV); R(cx, by - 4, 7, 1, WG);
+  p.beam(cx + 11, by - 19, cx + 7, by - 9, 1.4, RD); p.beam(cx - 3, by - 14, cx - 5, by - 8, 1.4, RD);
+  R(cx - 6, by - 11, 3, 4, SV);
+  // red side panel and seat
+  R(cx - 12, by - 16, 12, 3, RD); R(cx - 12, by - 13, 9, 1, RK); R(cx - 9, by - 15, 3, 1, BK);
+  R(cx - 20, by - 20, 9, 2, BK); R(cx - 11, by - 19, 9, 2, BK); R(cx - 3, by - 21, 2, 2, BK);
+  // tank: black top, red band, white with V85
+  R(cx - 2, by - 23, 14, 1, BK); R(cx - 2, by - 22, 14, 2, RD); R(cx - 1, by - 21, 3, 1, BK);
+  R(cx - 2, by - 20, 14, 6, WH); R(cx - 2, by - 14, 14, 1, WG);
+  p.text("V85", cx + 1, by - 20, BK);
+  // fork, beak mudguard, headlight, screen, bars and mirror
+  p.beam(cx + 12, by - 20, cx + 16, by - 6, 2, SV); R(cx + 11, by - 21, 3, 2, BK2);
+  p.poly([[cx + 12, by - 19], [cx + 21, by - 17], [cx + 21, by - 15], [cx + 12, by - 15]], RD); R(cx + 13, by - 15, 8, 1, WH); R(cx + 20, by - 17, 2, 2, BK);
+  R(cx + 12, by - 23, 3, 4, BK2); R(cx + 14, by - 22, 1, 2, C.head); p.glow(cx + 16, by - 21, 7, C.head, 0.25);
+  p.poly([[cx + 11, by - 23], [cx + 14, by - 23], [cx + 12, by - 30], [cx + 10, by - 30]], h("#5a6470"), 0.85);
+  R(cx + 4, by - 25, 6, 1, BK); R(cx + 4, by - 26, 3, 2, BK2); R(cx + 5, by - 29, 1, 3, BK); R(cx + 4, by - 30, 3, 2, BK);
+  rider(p, { hip: [cx - 8, by - 20], knee: [cx - 2, by - 19], foot: [cx - 3, by - 8], sh: [cx - 6, by - 31], hand: [cx + 5, by - 25], head: [cx - 4, by - 35],
+    jk: h("#6a6e78"), jkD: h("#464a54"), pt: h("#26262c"), hm: WH, hmD: h("#b8bcc2"), visor: h("#1a2430"), full: true, peak: RD, stripe: RD });
 }
 function drawObs(lane) {
   const p = P();
@@ -1392,6 +1508,15 @@ function drawSplatFx() {
   }
   p.circle(s.x, s.y, 6, C.pooD, a * 0.6);
 }
+// a life on two wheels: a clean helmet, or one with a dropping on it
+function hudHelmet(p, x, ok) {
+  const c = ok ? h("#f0f0ec") : C.poo;
+  p.circle(x + 6, 9, 6, C.ink); R(x, 9, 13, 6, C.ink);
+  p.circle(x + 6, 9, 5, c); R(x + 1, 9, 11, 5, c); R(x + 1, 13, 3, 1, C.ink);
+  R(x + 6, 8, 5, 3, ok ? h("#2a3a4a") : C.pooD); R(x + 6, 7, 5, 1, C.ink);
+  if (ok) { R(x + 9, 8, 1, 1, C.glassL); R(x + 5, 4, 2, 4, h("#d6282a")); R(x + 2, 6, 2, 1, C.white); }
+  else { R(x + 3, 4, 5, 2, C.pooD); R(x + 4, 6, 3, 1, C.poo); R(x + 4, 7, 1, 3, C.poo); }
+}
 function drawHud() {
   const p = P();
   R(0, 0, W, 20, C.hud); R(0, 20, W, 1, h("#5a2a1a"));
@@ -1402,6 +1527,7 @@ function drawHud() {
   p.circle(W - 15 - maxLives * 14, 9, 3, C.gold); R(W - 16 - maxLives * 14, 8, 1, 1, h("#fff6c4"));
   for (let i = 0; i < maxLives; i++) {
     const x = W - 16 - i * 14;
+    if (curCar().bike) { hudHelmet(p, x, i < lives); continue; }
     R(x, 4, 12, 11, C.ink); R(x + 1, 5, 10, 9, i < lives ? C.glass : C.poo);
     if (i < lives) R(x + 2, 6, 3, 1, C.glassL); else { R(x + 4, 8, 4, 3, C.pooD); R(x + 5, 11, 1, 2, C.poo); }
   }
