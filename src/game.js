@@ -120,7 +120,7 @@ const coinFx = createFx(COIN, { seed: 3 });
 // ---------- state
 let st = "title", t = 0, scroll = 0, speed = 40, meters = 0, bonus = 0, lives = 3, inv = 0, shake = 0;
 let dodged = 0, streak = 0, cornetti = 0, splatFx = null, dieT = 0, countT = 0, paused = false, best = 0;
-let birds = [], poops = [], decals = [], items = [], bldgs = [], far = [], props = [], fxs = [], pops = [];
+let birds = [], poops = [], decals = [], items = [], bldgs = [], far = [], props = [], trees = [], tLast = 30, fxs = [], pops = [];
 let spawnT = 0.5, itemT = 10, bLast = -20, fLast = -30, pLast = 0, seg = "", keyDir = 0, flockAt = 400;
 const car = { x: W / 2, tx: W / 2, splats: [], wheel: 0, lane: 0, lf: 0 };
 let obs = [], obsT = 5;
@@ -148,6 +148,13 @@ function gen() {
     props.push({ x: pLast, k, c: pick(SCOOT) }); pLast += rnd(34, 74);
   }
   props = props.filter((p) => p.x > scroll - 60);
+  const ts = scroll * TREE_PAR;
+  while (tLast < ts + W + 80) {
+    const k = R0() < 0.6 ? "pine" : "plane";
+    trees.push({ x: tLast, k, top: rnd(22, 64) | 0, lean: k === "pine" ? rnd(-14, 14) : rnd(-3, 3), rw: k === "pine" ? rnd(30, 46) : rnd(20, 28), fork: R0() < 0.5, s: (R0() * 999) | 0 });
+    tLast += rnd(85, 160) | 0;
+  }
+  trees = trees.filter((t) => t.x > ts - 80);
 }
 const streetOf = (m) => (m % 1300 < 900 ? "VIA DEI PRATI FISCALI" : "VIALE JONIO");
 
@@ -670,6 +677,57 @@ function update(dt) {
 const grav = () => 150 + Math.min(130, meters * 0.09);
 
 // ---------- draw
+// very tall Roman trees on the pavement, between the houses and the road: umbrella pines and plane trees
+const TREE_PAR = 0.78;
+const TC = Object.fromEntries(Object.entries({
+  bark: "#4a3426", barkL: "#7a5a40", pD: "#1c3622", pM: "#28492c", pL: "#3a6636", pH: "#5a8a48",
+  plD: "#33592a", plM: "#4a7a34", plL: "#6a9a44", plH: "#8ab85a", plB: "#8a8670", plC: "#c8c0a0", plK: "#5e5a48",
+}).map(([k, v]) => [k, h(v)]));
+function drawTrees() {
+  const p = P(), ts = scroll * TREE_PAR, base = Y.base + 9;
+  for (const t of trees) {
+    const x = Math.round(t.x - ts);
+    if (x < -70 || x > W + 70) continue;
+    const top = t.top, len = base - top, cx = x + Math.round(t.lean), sd = t.s;
+    p.ellipse(x + 1, base, 9, 2, C.shadow, 0.35);
+    if (t.k === "pine") {
+      // a slim trunk curving up to a flat umbrella crown
+      const cy = top + 8;
+      for (let y = cy + 4; y <= base; y++) {
+        const u = (base - y) / len, xo = Math.round(x + t.lean * u ** 1.6);
+        R(xo - 1, y, 4, 1, TC.bark); R(xo - 1, y, 1, 1, TC.barkL);
+      }
+      const bx = cx, by = cy + 6;
+      p.line(bx, by, cx - t.rw * 0.55, cy + 2, TC.bark); p.line(bx, by, cx + t.rw * 0.5, cy + 1, TC.bark);
+      if (t.fork) p.line(bx, by + 4, cx - t.rw * 0.2, cy, TC.bark);
+      // the crown: a row of lumpy clumps, dark underneath, lit on top
+      const n = 7, cl = [];
+      for (let i = 0; i < n; i++) {
+        const u = i / (n - 1) * 2 - 1, j = ((sd * 13 + i * 71) % 7) - 3;
+        cl.push([cx + u * t.rw * 0.82, cy + Math.abs(u) * 3 + j * 0.6, t.rw * (0.3 + ((sd + i * 17) % 5) * 0.02)]);
+      }
+      cl.push([cx - t.rw * 0.3, cy - 5, t.rw * 0.32], [cx + t.rw * 0.25, cy - 6, t.rw * 0.3], [cx, cy - 8, t.rw * 0.26]);
+      for (const [qx, qy, r] of cl) p.ellipse(qx, qy + 2, r, 6, TC.pD);
+      for (const [qx, qy, r] of cl) p.ellipse(qx - 1, qy - 1, r * 0.8, 4.5, TC.pM);
+      for (const [qx, qy, r] of cl) p.ellipse(qx - 3, qy - 3, r * 0.45, 2, TC.pL);
+      for (let i = 0; i < 14; i++) { const k = (sd * 7 + i * 37) % 100 / 100, q = (sd + i * 13) % 9; R(cx - t.rw * 0.9 + k * t.rw * 1.8, cy - 9 + q, 1, 1, q < 4 ? TC.pH : TC.pD); }
+    } else {
+      // a plane tree: straight mottled trunk and a tall round crown
+      const cy = top + 26;
+      for (let y = cy + 10; y <= base; y++) {
+        const xo = Math.round(x + t.lean * (base - y) / len);
+        R(xo - 2, y, 5, 1, TC.plB);
+        const k = (y * 7 + sd) % 23; if (k < 5) R(xo - 2 + (k % 3), y, 2, 1, TC.plC); else if (k < 8) R(xo + (k % 2), y, 2, 1, TC.plK);
+      }
+      p.line(cx, cy + 14, cx - 12, cy, TC.plK); p.line(cx, cy + 12, cx + 11, cy - 4, TC.plK);
+      const blobs = [[0, -18, 1], [-0.7, -6, 0.85], [0.7, -8, 0.85], [-0.4, 8, 0.9], [0.5, 6, 0.9], [0, -2, 1]];
+      for (const [bx, by, r] of blobs) p.circle(cx + bx * t.rw, cy + by, t.rw * 0.62 * r, TC.plD);
+      for (const [bx, by, r] of blobs) p.circle(cx + bx * t.rw - 2, cy + by - 2, t.rw * 0.48 * r, TC.plM);
+      for (const [bx, by, r] of blobs.slice(0, 3)) p.circle(cx + bx * t.rw - 4, cy + by - 5, t.rw * 0.24 * r, TC.plL);
+      for (let i = 0; i < 10; i++) { const a = (sd + i * 47) % 100 / 100, b = (sd * 3 + i * 29) % 100 / 100; R(cx - t.rw + a * t.rw * 1.6, cy - 30 + b * 40, 2, 2, TC.plH); }
+    }
+  }
+}
 function drawSky() {
   const top = Y.base, n = SKY.length;
   for (let i = 0; i < n; i++) R(0, Math.floor((i * top) / n), W, Math.ceil(top / n) + 1, SKY[i]);
@@ -934,7 +992,7 @@ function draw() {
   drawSky(); drawFar();
   const bs = scroll * 0.55;
   for (const b of bldgs) drawB(b, bs);
-  drawRoad(); drawProps(); drawDecals();
+  drawRoad(); drawTrees(); drawProps(); drawDecals();
   for (const f of fxs) if (f.layer === "world") f.fx.draw(F);
   drawMarkers();
   for (const l of [1, 0]) { drawItems(l); drawObs(l); if (carLane() === l) drawCar(); }
