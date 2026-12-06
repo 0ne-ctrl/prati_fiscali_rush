@@ -16,6 +16,7 @@ import * as SHIELD from "/home/user/patch-gg/pixelfx/src/fx/holy/divine-shield.j
 import * as SPARK from "/home/user/patch-gg/pixelfx/src/fx/impacts/hit-spark.js";
 import * as ZAP from "/home/user/patch-gg/pixelfx/src/fx/lightning/zap-hit.js";
 import { buzz, deviceLang, initDevice } from "./device.js";
+import { makeProgress } from "./progress.js";
 
 const $ = (id) => document.getElementById(id);
 const cv = $("cv"), ctx = cv.getContext("2d"), cab = $("cab");
@@ -592,6 +593,7 @@ function applyLang() {
   showWallet(); showZone(); deviceLang(lang);
   if (!$("shop").hidden) renderShop();
   if (!$("dbg").hidden) dbgRender();
+  PROG.lang();
 }
 function showWallet() {
   $("t-wallet").textContent = L("wallet") + SAVE.coins;
@@ -719,6 +721,7 @@ function reset() {
   wipeT = WIPE[SAVE.up.wipers]; shieldHits = 0; shieldFx = null; scudoT = 0; scudoFx = null; scudoAt = rnd(350, 600);
   turboT = 0; turboM = 0; turboGain = 0; turboAt = rnd(550, 850);
   if (SAVE.umb > 0) { SAVE.umb--; store(); shieldHits = 3; shieldFx = createFx(SHIELD, { palette: PAL.bubble, seed: 4 }); }
+  PROG.runStart();
 }
 function start() {
   if (!tutSeen && tut < 0) { startTutorial(); return; }
@@ -739,6 +742,7 @@ function gameOver() {
   $("o-c").textContent = cornetti;
   const earned = Math.round((runCoins + Math.floor(meters / 25)) * PIGGY[SAVE.up.piggy] * curCar().coins);
   SAVE.coins += earned; store();
+  PROG.runEnd({ score, earned });
   $("o-coins").textContent = "+" + earned;
   $("o-wallet").textContent = SAVE.coins;
   showWallet();
@@ -770,15 +774,15 @@ function hit(p) {
     addFx(SPARK, { x: Math.round(p.x), y: Y.carTop - 8, palette: PAL.bubbleSpark, seed: (R0() * 99) | 0 });
     pops.push({ x: car.x, y: Y.carTop - 40, s: L("umbPop") + " " + shieldHits, t: 1, c: C.glassL });
     if (!shieldHits) { addFx(POOF, { x: Math.round(car.x), y: Y.carTop + 4, palette: PAL.soap, seed: 9 }); shieldFx = null; }
-    SND.shield(); return;
+    SND.shield(); PROG.ev("umb"); return;
   }
   if (R0() < REPEL[SAVE.up.repel]) {
     addFx(SPARK, { x: Math.round(p.x), y: Y.carTop, palette: PAL.wax, seed: (R0() * 99) | 0 });
     pops.push({ x: car.x, y: Y.carTop - 34, s: L("repelled"), t: 1, c: C.gold });
     decals.push({ x: p.x + scroll + (p.x < car.x ? -24 : 24), y: landY(carLane()) + 2, big: p.big });
-    SND.pick(); return;
+    SND.pick(); PROG.ev("repel"); return;
   }
-  lives--; inv = 1.1; shake = 6; streak = 0;
+  lives--; inv = 1.1; shake = 6; streak = 0; PROG.ev("splat");
   const cc = curCar(); car.splats.push({ dx: rnd(-cc.hw * 0.6, cc.hw * 0.3) | 0, dy: -(rnd(cc.h * 0.5, cc.h * 0.85) | 0), big: p.big });
   addFx(POW, { x: Math.round(car.x), y: Y.carTop - 18, text: L("splat"), palette: PAL.poop, seed: (R0() * 99) | 0 });
   splatFx = mkSplat();
@@ -885,7 +889,7 @@ function updateWash(o) {
     pops.push({ x: car.x, y: Y.carTop - 40, s: n ? L("washClean") : "+100", t: 1.5, c: n ? C.glassL : C.gold });
     addFx(POOF, { x: Math.round(car.x), y: Y.carTop + 6, palette: PAL.soap, seed: (R0() * 99) | 0 });
     for (const dx of [-14, 14]) addFx(SPLASH, { x: Math.round(car.x + dx), y: Math.round(laneBase(o.lane)), palette: PAL.bubble, stone: false, seed: (R0() * 999) | 0 });
-    SND.wash();
+    SND.wash(); PROG.ev(n ? "wash" : "polish");
   }
   if (o.hit === 1 && o.x + WASH_L < car.x - curCar().hw + 6) {
     o.hit = 2; shineT = 2.4;
@@ -904,7 +908,7 @@ function updateLight(o, dt) {
 }
 // the adventure bike hops over potholes: no damage, a little bonus
 function jump() {
-  car.hop = 0.5; bonus += 20; SND.lane();
+  car.hop = 0.5; bonus += 20; SND.lane(); PROG.ev("jump");
   pops.push({ x: car.x, y: Y.carTop - 12, s: L("jump"), t: 1.2, c: C.gold });
 }
 function crash(o) {
@@ -925,7 +929,7 @@ function crash(o) {
     pops.push({ x: car.x, y: Y.carTop - 44, s: L("screech"), t: 1.3, c: h("#ff8a2a") });
     SND.brake(); SND.bonk(); return;
   }
-  lives--; inv = 1.2; shake = 8; streak = 0;
+  lives--; inv = 1.2; shake = 8; streak = 0; PROG.ev(o.k === "hole" ? "hole" : "crash");
   const cc = curCar(); car.splats.push({ crack: 1, dx: rnd(-cc.hw * 0.5, cc.hw * 0.2) | 0, dy: -(rnd(cc.h * 0.55, cc.h * 0.8) | 0) });
   addFx(POW, { x: Math.round(car.x), y: Y.carTop - 18, text: o.k === "hole" ? L("hole") : L("crash"), seed: (R0() * 99) | 0 });
   if (o.k === "dp" || o.k === "moto" || o.k === "kick") pops.push({ x: car.x, y: Y.carTop - 44, s: L(o.k), t: 1.4, c: C.cream });
@@ -944,7 +948,7 @@ function startTurbo() {
   addFx(BURST, { x: Math.round(car.x), y: Y.carTop, palette: PAL.turbo, seed: 22 });
   pops.push({ x: W / 2, y: 80, s: L("turboPop"), t: 1.6, c: h("#ffa830"), big: 1 });
   pops.push({ x: W / 2, y: 98, s: L("turboSub"), t: 1.6, c: C.cream });
-  SND.turbo();
+  SND.turbo(); PROG.ev("turbo");
 }
 function endTurbo() {
   turboT = 0; turboSound(false);
@@ -966,7 +970,7 @@ function update(dt) {
     if (rl) {
       // brake to the stop line; once stopped the car stays put until green, so you can drive back and dodge freely
       if (rl.stopped) target = 0;
-      else { const d = rl.x - (car.x + curCar().hw + 12); target = Math.min(target, Math.max(0, d) * 2.4); if (rl.ph === "red" && speed < 3) rl.stopped = true; }
+      else { const d = rl.x - (car.x + curCar().hw + 12); target = Math.min(target, Math.max(0, d) * 2.4); if (rl.ph === "red" && speed < 3) { rl.stopped = true; PROG.ev("red"); } }
     }
     speed += (target - speed) * Math.min(1, dt * 3);
   }
@@ -1017,7 +1021,7 @@ function update(dt) {
     // a new zone comes into view on the right; its name, its birds, and it becomes a starting point
     zonePrev = zoneCur; zoneCur = zi; zoneEdge = scroll + W + 10;
     if (playing && tut < 0) {
-      zoneBanner(zi);
+      zoneBanner(zi); PROG.ev("zone");
     }
   }
 
@@ -1119,7 +1123,7 @@ function update(dt) {
         lives = Math.min(maxLives, lives + 1); car.splats.pop();
         addFx(POOF, { x: Math.round(car.x), y: Y.carTop + 6, palette: PAL.soap, seed: (R0() * 99) | 0 });
         addFx(BURST, { x: Math.round(car.x), y: Y.carTop, palette: PAL.soap, seed: 3 });
-        pops.push({ x: car.x, y: Y.carTop - 34, s: L("clean"), t: 1.2, c: C.glassL }); SND.sponge();
+        pops.push({ x: car.x, y: Y.carTop - 34, s: L("clean"), t: 1.2, c: C.glassL }); SND.sponge(); PROG.ev("sponge");
       } else if (it.k === "turbo") {
         startTurbo();
       } else if (it.k === "scudo") {
@@ -1127,7 +1131,7 @@ function update(dt) {
         if (!scudoFx) scudoFx = createFx(SHIELD, { radius: 31, seed: 6 });
         addFx(BURST, { x: Math.round(car.x), y: Y.carTop, palette: PAL.gold, seed: 13 });
         addFx(SPARK, { x: Math.round(car.x), y: Y.carTop - 6, palette: PAL.gold, seed: 14 });
-        pops.push({ x: W / 2, y: 80, s: L("scudoPop"), t: 1.6, c: C.gold, big: 1 }); SND.scudo();
+        pops.push({ x: W / 2, y: 80, s: L("scudoPop"), t: 1.6, c: C.gold, big: 1 }); SND.scudo(); PROG.ev("scudo");
       } else { SND.cornetto();
         bonus += 50; cornetti++;
         addFx(BURST, { x: Math.round(car.x), y: Y.carTop, palette: PAL.gold, seed: 7 });
@@ -1145,6 +1149,7 @@ function update(dt) {
   shineT = Math.max(0, shineT - dt);
   inv = Math.max(0, inv - dt); shake = Math.max(0, shake - dt * 18);
   if (splatFx) { splatFx.age += dt; splatFx.a -= dt * 0.9; if (splatFx.a <= 0) splatFx = null; }
+  PROG.tick(dt);
 }
 function zoneBanner(zi) {
   const id = ZONES[zi].id;
@@ -2254,7 +2259,7 @@ function dbgSave(k) {
     // no confirm() (blocked in some frames): the first tap arms the button, a second tap within 3 s wipes
     if (performance.now() - allArm > 3000) { allArm = performance.now(); SND.click(); dbgRender(); return; }
     allArm = 0;
-    Object.assign(SAVE, SAVE0()); best = 0; tutSeen = false;
+    Object.assign(SAVE, SAVE0()); best = 0; tutSeen = false; PROG.reset();
     try { for (const n of ["piccioni-save", "piccioni-best", "piccioni-tut"]) localStorage.removeItem(n); } catch (e) {}
   }
   store(); initAudio(); SND.buy(); applyLang(); dbgRender();
@@ -2275,6 +2280,7 @@ function dbgRender() {
   grid(L("dgZone"), ZONES.map((z, i) => [L("zn" + i), () => dbgZone(i), zoneCur === i && (st === "play" || st === "dying")]), L("dgZoneHint"), 2);
   grid(L("dgEvents"), ["wash", "light", "rain", "day", "sunset", "night", "bus", "car", "moto", "kick", "dp", "hole", "flock", "gull", "splat", "sponge", "cornetto", "coins", "scudo", "turbo", "umb", "tut"].map((k) => [L("ev_" + k), () => dbgEvent(k)]), L("dgEvHint"));
   grid(L("dgSave") + " · " + SAVE.coins, [["+100", () => dbgSave("c100")], ["+1000", () => dbgSave("c1000")], [L("sv_unlock"), () => dbgSave("unlock")], [L("sv_wipe"), () => dbgSave("wipe")], [L("sv_tut"), () => dbgSave("tut")], [L("sv_best"), () => dbgSave("best")], [performance.now() - allArm < 3000 ? L("sv_allQ") : L("sv_all"), () => dbgSave("all"), performance.now() - allArm < 3000]]);
+  PROG.dbg(grid);
   grid("", [[L("dgOff"), () => { DBG.on = false; DBG.god = false; DBG.info = false; DBG.ts = 1; dbgStore(); dbgClose(); }]]);
   list.scrollTop = top;
 }
@@ -2361,6 +2367,20 @@ for (const b of document.querySelectorAll(".lang")) b.addEventListener("click", 
   applyLang();
 });
 initDevice();
+// ---------- player progress (daily missions, trophies, statistics): see progress.js
+const PROG = makeProgress({
+  lang: () => lang,
+  state: () => ({ st, tut, meters, dodged, runCoins, cornetti, streak, lives, maxLives, score: Math.floor(meters) + bonus, zone: zoneCur, car: SAVE.car, night: NIGHT, rain }),
+  addCoins: (n) => { SAVE.coins += n; store(); showWallet(); if (st === "over") $("o-wallet").textContent = SAVE.coins; },
+  toast: (s, c, big) => pops.push({ x: W / 2, y: big ? 118 : 124, s, t: 2.4, c: h(c) }),
+  celebrate: (big) => { addFx(BURST, { x: W / 2, y: 120, palette: PAL.gold, seed: (R0() * 99) | 0 }); if (big) SND.fanfare(); else SND.combo(); },
+  snd: (k) => { initAudio(); SND[k](); },
+  zoneName: (i) => L("zn" + i), zoneCount: ZONES.length, reached: () => SAVE.zone | 0,
+  allCars: () => Object.keys(CARS).every((id) => SAVE.cars.includes(id)),
+  allUpgrades: () => UPG.every((u) => SAVE.up[u.id] >= u.cost.length),
+  carName: (id) => (CARS[id] ? L("n_" + id) : id), best: () => best,
+  refresh: () => showWallet(), dbgRefresh: () => dbgRender(),
+});
 applyLang();
 addEventListener("resize", resize);
 resize();

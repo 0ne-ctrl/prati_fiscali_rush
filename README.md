@@ -12,6 +12,7 @@ A pixel-art phone game (portrait): drive through Rome, from Jonio to Via dei Pra
 - `src/game.js`, `src/shell.html` – sorgenti; `game.js` importa pixelfx e viene impacchettato con esbuild dentro `shell.html` per creare `index.html` / sources, bundled with esbuild into `index.html`.
 - `src/device.js` – vibrazione (`buzz()`), installazione e aggiornamenti / vibration, install and updates.
 - `manifest.webmanifest`, `sw.js`, `icons/` – gioco installabile e giocabile offline; le icone si rigenerano con `python3 tools/make-icons.py icons` / installable, offline web app; icons rebuilt with that script.
+- `src/progress.js` – missioni giornaliere, trofei e statistiche (salvati in `piccioni-progress`) / daily missions, trophies and stats.
 - Suoni e musica chiptune generati con Web Audio, nessun file audio / sound and chiptune music made with Web Audio, no audio files.
 - I salvataggi (monete, potenziamenti, auto, lingua, audio) restano nel `localStorage` del browser / saves live in the browser's localStorage.
 
