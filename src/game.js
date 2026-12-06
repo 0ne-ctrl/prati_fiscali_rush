@@ -271,7 +271,7 @@ function spawnBird(fromFlock, forceGull, forceStar) {
 }
 function schedule(b) {
   const playing = st === "play";
-  b.aim = playing && R0() < Math.min(0.8, 0.2 + meters / 1800);
+  b.aim = playing && R0() < Math.min(0.8, 0.2 + meters / 1800) * DF().aim;
   b.dropT = rnd(0.9, 2.2) * (b.gull ? 1.3 : b.star ? 0.8 : 1); b.tries = 0;
 }
 function drop(b) {
@@ -590,7 +590,7 @@ function applyLang() {
   tutShow();
   $("t-best").textContent = best ? L("best") + best : "";
   if (st === "over") $("o-best").textContent = lastBest ? L("newBest") : L("best") + best;
-  showWallet(); showZone(); deviceLang(lang);
+  showWallet(); showZone(); deviceLang(lang); showDiff();
   if (!$("shop").hidden) renderShop();
   if (!$("dbg").hidden) dbgRender();
   PROG.lang();
@@ -713,13 +713,14 @@ function tutUpdate(dt) {
 // ---------- game flow
 function reset() {
   birds = []; poops = []; decals = []; items = []; fxs = []; pops = [];
-  maxLives = 3 + SAVE.up.glass + curCar().lives;
+  maxLives = 3 + SAVE.up.glass + curCar().lives + DF().lives;
   tod0 = pick([0, 0, 0.3, 0.52]); rainOn = false; wxAt = rnd(250, 650); washT = 7; lightAt = rnd(300, 450); todName = ""; washAt = rnd(450, 700); shineT = 0;
   meters = 0; bonus = 0; lives = maxLives; inv = 0; dodged = 0; streak = 0; cornetti = 0; splatFx = null; runCoins = 0;
   car.splats = []; car.x = car.tx = W / 2; car.lane = 0; car.lf = 0; car.hop = 0; obs = []; obsT = 5; spawnT = 2.4; itemT = 9; flockAt = 400; seg = ""; coinT = 3.5;
   zoneOff = zoneStart(startZone()); zoneCur = zoneIdx(0); regenWorld();
   wipeT = WIPE[SAVE.up.wipers]; shieldHits = 0; shieldFx = null; scudoT = 0; scudoFx = null; scudoAt = rnd(350, 600);
   turboT = 0; turboM = 0; turboGain = 0; turboAt = rnd(550, 850);
+  paxReset();
   if (SAVE.umb > 0) { SAVE.umb--; store(); shieldHits = 3; shieldFx = createFx(SHIELD, { palette: PAL.bubble, seed: 4 }); }
   PROG.runStart();
 }
@@ -734,13 +735,14 @@ function start() {
 }
 function gameOver() {
   st = "over"; stopMusic(0.2); scudoT = 0; scudoFx = null; turboT = 0; turboSound(false);
+  paxOver();
   const score = Math.floor(meters) + bonus, isBest = score > best;
   if (isBest) { best = score; try { localStorage.setItem("piccioni-best", String(best)); } catch (e) {} }
   $("o-score").textContent = score;
   $("o-m").textContent = Math.floor(meters) + " m";
   $("o-d").textContent = dodged;
   $("o-c").textContent = cornetti;
-  const earned = Math.round((runCoins + Math.floor(meters / 25)) * PIGGY[SAVE.up.piggy] * curCar().coins);
+  const earned = Math.round((runCoins + Math.floor(meters / 25)) * PIGGY[SAVE.up.piggy] * curCar().coins * DF().coins);
   SAVE.coins += earned; store();
   PROG.runEnd({ score, earned });
   $("o-coins").textContent = "+" + earned;
@@ -782,7 +784,7 @@ function hit(p) {
     decals.push({ x: p.x + scroll + (p.x < car.x ? -24 : 24), y: landY(carLane()) + 2, big: p.big });
     SND.pick(); PROG.ev("repel"); return;
   }
-  lives--; inv = 1.1; shake = 6; streak = 0; PROG.ev("splat");
+  lives--; inv = 1.1; shake = 6; streak = 0; PROG.ev("splat"); paxHurt("splat");
   const cc = curCar(); car.splats.push({ dx: rnd(-cc.hw * 0.6, cc.hw * 0.3) | 0, dy: -(rnd(cc.h * 0.5, cc.h * 0.85) | 0), big: p.big });
   addFx(POW, { x: Math.round(car.x), y: Y.carTop - 18, text: L("splat"), palette: PAL.poop, seed: (R0() * 99) | 0 });
   splatFx = mkSplat();
@@ -854,11 +856,12 @@ function updateObs(dt, playing) {
       // keep the car wash's lane clear: anything arriving with it goes in the other lane
       const w = obs.find((q) => q.k === "wash" && q.x + WASH_L > car.x);
       if (w && Math.abs(etaOf(w) - eta) < (k === "bus" ? 2.2 : 1.6)) lane = 1 - w.lane;
+      lane = paxLane(lane, eta, k);
       o.lane = o.lf = o.home = lane;
       if (k !== "dp" || lane === 1) obs.push(o);
       if (k === "moto") SND.moto();
       if (k === "bus" && R0() < 0.6) SND.busHonk(); else if (k === "car" && R0() < 0.35) SND.carHonk();
-      obsT = rnd(1.6, 3) * Math.max(0.55, 1 - meters / 3000);
+      obsT = rnd(1.6, 3) * Math.max(0.55, 1 - meters / 3000) * DF().obs;
     }
   }
   for (const o of obs) {
@@ -884,7 +887,7 @@ function updateWash(o) {
   if (inside && !o.hit) {
     o.hit = 1;
     const n = car.splats.length;
-    car.splats = []; lives = maxLives;
+    car.splats = []; lives = maxLives; paxEvent("wash");
     if (!n) bonus += 100;
     pops.push({ x: car.x, y: Y.carTop - 40, s: n ? L("washClean") : "+100", t: 1.5, c: n ? C.glassL : C.gold });
     addFx(POOF, { x: Math.round(car.x), y: Y.carTop + 6, palette: PAL.soap, seed: (R0() * 99) | 0 });
@@ -929,7 +932,7 @@ function crash(o) {
     pops.push({ x: car.x, y: Y.carTop - 44, s: L("screech"), t: 1.3, c: h("#ff8a2a") });
     SND.brake(); SND.bonk(); return;
   }
-  lives--; inv = 1.2; shake = 8; streak = 0; PROG.ev(o.k === "hole" ? "hole" : "crash");
+  lives--; inv = 1.2; shake = 8; streak = 0; PROG.ev(o.k === "hole" ? "hole" : "crash"); paxHurt("crash");
   const cc = curCar(); car.splats.push({ crack: 1, dx: rnd(-cc.hw * 0.5, cc.hw * 0.2) | 0, dy: -(rnd(cc.h * 0.55, cc.h * 0.8) | 0) });
   addFx(POW, { x: Math.round(car.x), y: Y.carTop - 18, text: o.k === "hole" ? L("hole") : L("crash"), seed: (R0() * 99) | 0 });
   if (o.k === "dp" || o.k === "moto" || o.k === "kick") pops.push({ x: car.x, y: Y.carTop - 44, s: L(o.k), t: 1.4, c: C.cream });
@@ -941,7 +944,7 @@ function crash(o) {
 }
 function startTurbo() {
   if (turboT <= 0) { turboM = 0; turboGain = 0; }
-  turboT = TURBO_T; turboTick = 0;
+  turboT = TURBO_T; turboTick = 0; paxEvent("turbo");
   // keep traffic lights away while it lasts: braking hard from turbo speed is no fun
   lightAt = Math.max(lightAt, meters + 260);
   addFx(ZAP, { x: Math.round(car.x), y: Y.carTop + 6, palette: PAL.turbo, seed: 21 });
@@ -965,7 +968,7 @@ function update(dt) {
   if (st === "play" && tut >= 0) { speed = 60; tutUpdate(dt); }
   else if (st === "play") {
     // traffic lights: brake to the stop line, wait for green
-    let target = (90 + Math.min(120, meters * 0.09)) * (turboT > 0 ? TURBO_K : 1);
+    let target = (90 + Math.min(120, meters * 0.09)) * (turboT > 0 ? TURBO_K : 1) * DF().speed;
     const rl = redLight();
     if (rl) {
       // brake to the stop line; once stopped the car stays put until green, so you can drive back and dodge freely
@@ -1028,10 +1031,10 @@ function update(dt) {
   spawnT -= dt;
   if (tut >= 0) spawnT = 1;
   const zk = ZONE_K[ZID()];
-  if (spawnT <= 0) { spawnBird(false); spawnT = playing ? Math.max(0.42, 1.9 - meters * 0.001) * rnd(0.7, 1.3) * (1 + 0.25 * NIGHT) * zk.birds : rnd(1.6, 3); }
+  if (spawnT <= 0) { spawnBird(false); spawnT = playing ? Math.max(0.42, 1.9 - meters * 0.001) * rnd(0.7, 1.3) * (1 + 0.25 * NIGHT) * zk.birds * DF().birds : rnd(1.6, 3); }
   if (playing && meters >= flockAt) {
     flockAt = meters + zk.flockEvery;
-    for (let i = 0; i < zk.flock; i++) spawnBird(true);
+    for (let i = 0; i < Math.round(zk.flock * DF().flock); i++) spawnBird(true);
     if (ZID() === "tevere") SND.chirp(); else SND.coo();
     pops.push({ x: W / 2, y: 70, s: L(ZID() === "tevere" ? "flockS" : "flock"), t: 1.8, c: C.gold, big: 1 });
   }
@@ -1108,6 +1111,7 @@ function update(dt) {
     if (turboT <= 0) endTurbo();
   }
   turboSound(turboT > 0 && (playing || st === "dying"));
+  paxUpdate(dt, playing);
   const mag = MAGNET[SAVE.up.magnet];
   for (const it of items) {
     let ix = it.x - scroll;
@@ -1174,7 +1178,274 @@ const ZONE_K = {
   venezia: { birds: 0.72, flock: 8, flockEvery: 380 },
   fori: { birds: 1.12, flock: 5, flockEvery: 520 },
 };
-const grav = () => 150 + Math.min(130, meters * 0.09);
+const grav = () => (150 + Math.min(130, meters * 0.09)) * DF().grav;
+
+// ========== DIFFICULTY AND PASSENGERS (one self-contained block; the rest of the game calls in through a few hooks)
+// ---------- difficulty: relaxed, normal and "romano vero". Every knob is a multiplier read from here through DF(),
+// so the rest of the code only multiplies: speed (cruise speed), birds (bird spawn interval: higher = fewer birds),
+// aim (chance a bird aims at you), obs (gap between obstacles), grav (how fast droppings fall), flock (flock size),
+// lives (extra windscreens) and coins (coins earned at the end of a run). Chosen on the title screen, remembered.
+const DIFFS = {
+  easy: { speed: 0.85, birds: 1.4, aim: 0.6, obs: 1.35, grav: 0.85, flock: 0.7, lives: 1, coins: 0.7 },
+  normal: { speed: 1, birds: 1, aim: 1, obs: 1, grav: 1, flock: 1, lives: 0, coins: 1 },
+  roman: { speed: 1.15, birds: 0.78, aim: 1.25, obs: 0.8, grav: 1.15, flock: 1.3, lives: 0, coins: 1.5 },
+};
+const DIFF_IDS = Object.keys(DIFFS);
+let diff = "normal";
+try { const d = localStorage.getItem("piccioni-diff"); if (DIFFS[d]) diff = d; } catch (e) {}
+const DF = () => DIFFS[diff] || DIFFS.normal;
+function setDiff(d) {
+  if (!DIFFS[d]) return;
+  diff = d; try { localStorage.setItem("piccioni-diff", d); } catch (e) {}
+  showDiff();
+}
+function pickDiff() { setDiff(DIFF_IDS[(DIFF_IDS.indexOf(diff) + 1) % DIFF_IDS.length]); initAudio(); SND.click(); }
+function showDiff() {
+  const b = $("diffbtn"); if (b) { b.textContent = L("df") + L("df_" + diff); b.classList.toggle("hard", diff === "roman"); }
+  const o = $("o-diff"); if (o) o.textContent = L("df") + L("df_" + diff);
+}
+
+// ---------- passengers: someone waits on the far pavement by a yellow box painted in the far lane. Drive through
+// the box to pick them up, then carry them to their destination (a green box with a sign, also in the far lane).
+// The fare is shown live in the corner: every splat and every knock makes them less happy and the fare drops
+// (twice as much on a two-wheeler or in the convertible, where they have no roof); a car wash and, for some, the
+// turbo cheer them up. Miss the destination and they get off at the next stop for less; miss it twice, or let
+// the fare reach nothing, and they get off without paying. On two-wheelers they ride pillion with a spare helmet.
+// Fares go into the run's coins (so the car's, the piggy bank's and the difficulty's multipliers apply) and the
+// score gets five points per coin.
+const PAX_T = {
+  nonna: { fare: 30, d: [350, 550], hair: "#c8c8d4", shirt: "#8a5aa8", legs: "#4a3a5a", skin: 0, hm: "#c8a8e0", splat: 1.3, turbo: -0.2, wash: 0.35,
+    dest: ["PIAZZA SEMPIONE", "MERCATO TRIONFALE", "SAN GIOVANNI", "PIAZZA VITTORIO", "VIA COLA DI RIENZO"] },
+  turista: { fare: 40, d: [500, 750], hair: "#f4ecd0", shirt: "#ff8a3a", legs: "#c8b890", skin: 0, hm: "#f4f4f0", splat: 1, turbo: 0.1, wash: 0.15, hat: 1,
+    dest: ["FONTANA DI TREVI", "PANTHEON", "COLOSSEO", "PIAZZA NAVONA", "SAN PIETRO", "BOCCA DELLA VERITA'"] },
+  tifoso: { fare: 25, d: [300, 480], hair: "#3a2418", shirt: "#a8202a", legs: "#2a2a34", skin: 1, hm: "#f0b020", splat: 0.8, turbo: 0.35, wash: 0.1, scarf: 1,
+    dest: ["STADIO OLIMPICO", "PONTE MILVIO", "CURVA SUD", "TESTACCIO"] },
+};
+const PAX_IDS = Object.keys(PAX_T);
+const STOP_L = 24; // half the length of a stop's box, in pixels
+// where the passenger sits in each car: [x offset of the head, top of the head, bottom of the window] from the car's base
+const PAX_SEAT = { red: [-6, -24, -17], jeep: [-11, -28, -20], micro: [-5, -25, -18], cabrio: [-14, -25, -15] };
+let pax = { st: "none" }, paxAt = 350, paxDone = 0;
+const paxOpen = () => !!curCar().bike || SAVE.car === "cabrio";
+const paxFare = () => Math.max(0, Math.round(PAX_T[pax.type].fare * pax.mood));
+function paxReset() { pax = { st: "none" }; paxAt = rnd(260, 450); paxDone = 0; }
+// a stop box somewhere ahead, in the far lane; the screen x of its centre
+const paxBox = () => pax.box ? pax.box.wx - scroll : null;
+function paxSpawnStop(type) {
+  pax = { st: "wait", type: type || pick(PAX_IDS), box: { wx: scroll + W + STOP_L + 30, k: "pick" } };
+  pops.push({ x: W / 2, y: 80, s: L("px_wait"), t: 1.6, c: h("#ffe066"), big: 1 });
+  SND.paxCall();
+}
+function paxBoard() {
+  const T = PAX_T[pax.type];
+  pax = { st: "ride", type: pax.type, mood: 1, hurt: 0, miss: 0, left: rnd(T.d[0], T.d[1]), dest: pick(T.dest), box: null, m0: meters };
+  addFx(POOF, { x: Math.round(car.x - 6), y: Y.carTop + 4, palette: PAL.splash, seed: (R0() * 99) | 0 });
+  pops.push({ x: W / 2, y: 76, s: L("px_on_" + pax.type), t: 2, c: h("#ffe066"), big: 1 }, { x: W / 2, y: 98, s: L("px_to") + pax.dest, t: 2.2, c: C.cream });
+  SND.paxOn();
+}
+function paxLeave(reason) {
+  // reason: "angry" (the fare reached nothing) or "missed" (missed the destination twice)
+  addFx(POOF, { x: Math.round(car.x - 6), y: Y.carTop + 2, palette: PAL.splash, seed: (R0() * 99) | 0 });
+  pops.push({ x: clamp(car.x, 60, W - 60), y: Y.carTop - 44, s: L(reason === "angry" ? "px_angry" : "px_gone"), t: 1.8, c: h("#ff8a6a") });
+  pax = { st: "none" }; paxAt = meters + rnd(300, 500); SND.paxOff();
+}
+function paxDeliver() {
+  const clean = !pax.hurt && !pax.miss, fare = paxFare() + (clean ? 10 : 0);
+  runCoins += fare; bonus += fare * 5; paxDone++;
+  addFx(BURST, { x: Math.round(car.x - 6), y: Y.carTop, palette: PAL.gold, seed: 31 });
+  pops.push({ x: W / 2, y: 76, s: L("px_thx_" + pax.type), t: 2, c: h("#a8ffb0"), big: 1 }, { x: car.x, y: Y.carTop - 30, s: "+" + fare + (clean ? " " + L("px_tip") : ""), t: 1.8, c: C.gold });
+  pax = { st: "none" }; paxAt = meters + rnd(300, 550); SND.paxPay();
+}
+// a splat or a knock while carrying someone: they like it less, and say so
+function paxHurt(k) {
+  if (pax.st !== "ride") return;
+  const T = PAX_T[pax.type];
+  pax.mood -= (k === "splat" ? 0.25 * T.splat : 0.2) * (paxOpen() ? 1.6 : 1); pax.hurt++;
+  if (pax.mood <= 0.05) { if (lives > 0) paxLeave("angry"); else pax = { st: "none" }; return; }
+  pops.push({ x: clamp(car.x - 10, 30, W - 30), y: Y.carTop - 54, s: L("px_ouch_" + pax.type), t: 1.3, c: h("#ffb0a0") });
+}
+// the car wash and the turbo: most passengers like a clean car, the fan loves the turbo, granny hates it
+function paxEvent(k) {
+  if (pax.st !== "ride") return;
+  const d = PAX_T[pax.type][k] || 0;
+  pax.mood = clamp(pax.mood + d, 0.05, 1.3);
+  pops.push({ x: clamp(car.x - 10, 30, W - 30), y: Y.carTop - 54, s: L("px_" + k + (d < 0 ? "_no" : "_ok") + (pax.type === "tifoso" && k === "turbo" ? "_t" : "")), t: 1.4, c: d < 0 ? h("#ffb0a0") : h("#a8ffb0") });
+}
+function paxOver() {
+  pax = { st: "none" };
+  const o = $("o-pax"); if (o) o.textContent = paxDone;
+  showDiff();
+}
+// keep traffic out of a stop's box: anything arriving at about the same time goes in the near lane
+function paxLane(lane, eta, k) {
+  const x = paxBox();
+  if (lane !== 1 || x === null) return lane;
+  const e = (x - car.x) / Math.max(speed, 60);
+  return Math.abs(e - eta) < (k === "bus" ? 2 : 1.5) ? 0 : lane;
+}
+// no stop next to a traffic light or the car wash
+const paxBlocked = () => obs.some((o) => (o.k === "light" || o.k === "wash") && o.x > car.x - 60) || meters >= lightAt - 60 || meters >= washAt - 40;
+function paxUpdate(dt, playing) {
+  if (tut >= 0) return;
+  if (!playing) return;
+  if (pax.st === "none" && meters >= paxAt) {
+    if (paxBlocked()) paxAt = meters + 40; else paxSpawnStop();
+  }
+  if (pax.st === "ride") {
+    pax.left -= meters - pax.m0; pax.m0 = meters;
+    if (!pax.box && pax.left <= 26) {
+      if (obs.some((o) => (o.k === "light" || o.k === "wash") && o.x > W - 40)) pax.left = 26;
+      else pax.box = { wx: scroll + W + STOP_L + 30, k: "drop" };
+    }
+  }
+  const x = paxBox();
+  if (x === null) return;
+  const cc = curCar();
+  if (carLane() === 1 && Math.abs(x - car.x) < STOP_L - 4) {
+    if (pax.st === "wait") paxBoard(); else if (pax.st === "ride") paxDeliver();
+    return;
+  }
+  if (x + STOP_L < car.x - cc.hw) {
+    // driven past the box
+    if (pax.st === "wait") {
+      pops.push({ x: clamp(x, 30, W - 30), y: Y.road - 30, s: L("px_wave"), t: 1.4, c: h("#ffb0a0") });
+      pax = { st: "none" }; paxAt = meters + rnd(220, 380);
+    } else if (pax.st === "ride") {
+      pax.miss++;
+      if (pax.miss >= 2) paxLeave("missed");
+      else { pax.mood *= 0.7; pax.left = 140; pax.box = null; pops.push({ x: W / 2, y: 80, s: L("px_miss"), t: 1.6, c: h("#ff8a6a"), big: 1 }, { x: W / 2, y: 100, s: L("px_next"), t: 1.6, c: C.cream }); SND.brake(); }
+    }
+  }
+}
+// ---------- passenger drawing
+// a waiting passenger on the pavement, side-on, facing the road, arm up to hail you
+function paxPerson(x, by, type, wave) {
+  const T = PAX_T[type], skin = SKIN[T.skin];
+  person(x, by, h(T.shirt), h(T.legs), skin, h(T.hair), wave ? 1 : 2);
+  if (type === "nonna") {
+    // the shopping trolley, tartan
+    R(x - 7, by - 9, 4, 7, h("#3a6a4a")); R(x - 7, by - 7, 4, 1, h("#c8282a")); R(x - 6, by - 9, 1, 7, h("#c8282a")); R(x - 4, by - 12, 1, 3, C.pole);
+    R(x - 7, by - 2, 2, 2, C.ink); R(x - 4, by - 2, 2, 2, C.ink);
+  } else if (type === "turista") {
+    R(x - 3, by - 16, 7, 1, h(T.hair)); R(x - 2, by - 11, 3, 2, C.ink); R(x - 4, by - 12, 2, 5, h("#4a6aa8"));
+  } else {
+    for (let i = 0; i < 5; i++) R(x - 2 + i, by - 12, 1, 2, h(i % 2 ? "#f0b020" : "#8a1a1a"));
+    R(x + 4, by - 13, 1, 3, h("#f0b020"));
+  }
+}
+// a passenger's head and shoulders through a car's rear window (or in the back of the convertible)
+function paxHead(x, top, bottom, type) {
+  const T = PAX_T[type], skin = SKIN[T.skin];
+  R(x - 3, top + 4, 7, Math.max(1, bottom - top - 4), h(T.shirt));
+  if (T.scarf) for (let i = 0; i < 7; i++) R(x - 3 + i, top + 4, 1, 1, h(i % 2 ? "#f0b020" : "#8a1a1a"));
+  R(x - 1, top + 1, 4, 3, skin); R(x - 1, top, 4, 1, h(T.hair)); R(x - 2, top, 1, 3, h(T.hair));
+  if (type === "nonna") { R(x - 3, top, 1, 2, h(T.hair)); R(x + 2, top + 2, 1, 1, h("#2a2a30")); }
+  if (T.hat) { R(x - 3, top, 8, 1, h(T.hair)); R(x - 1, top - 1, 4, 1, h(T.hair)); }
+  R(x + 2, top + 2, 1, 1, C.ink);
+}
+function drawPaxSeat(p, cx, by) {
+  if (pax.st !== "ride") return;
+  const cc = curCar();
+  if (cc.bike) {
+    // pillion: behind the rider, arms round their waist, a spare helmet in the passenger's colour
+    const T = PAX_T[pax.type];
+    rider(p, { hip: [cx - 15, by - 19], knee: [cx - 10, by - 18], foot: [cx - 9, by - 10], sh: [cx - 13, by - 29], hand: [cx - 7, by - 25], head: [cx - 12, by - 33],
+      jk: h(T.shirt), jkD: h(T.legs), pt: h(T.legs), hm: h(T.hm), hmD: h("#5a5a64"), visor: h("#2a3a4a"), full: false });
+    return;
+  }
+  const s = PAX_SEAT[SAVE.car] || PAX_SEAT.red;
+  paxHead(cx + s[0], by + s[1], by + s[2], pax.type);
+}
+// the stop boxes on the road, the waiting passenger and the destination's sign, with a bouncing marker
+function drawPaxStop() {
+  const x = paxBox();
+  if (x === null || x < -60 || x > W + 60) return;
+  const p = P(), isPick = pax.box.k === "pick", col = isPick ? h("#ffd020") : h("#5aff7a"), y0 = Y.road + 5, y1 = Y.dash - 3;
+  const x0 = Math.round(x - STOP_L), x1 = Math.round(x + STOP_L);
+  for (let xx = x0; xx < x1; xx += 6) { R(xx, y0, 3, 1, col); R(xx, y1, 3, 1, col); }
+  R(x0, y0, 1, y1 - y0 + 1, col); R(x1 - 1, y0, 1, y1 - y0 + 1, col);
+  for (let i = 0; i < 3; i++) { const cxv = Math.round(x - 8 + i * 8), cy = Math.round((y0 + y1) / 2); R(cxv, cy - 2, 1, 1, col); R(cxv + 1, cy - 1, 1, 1, col); R(cxv + 2, cy, 1, 1, col); R(cxv + 1, cy + 1, 1, 1, col); R(cxv, cy + 2, 1, 1, col); }
+  const by = Y.road, bob = Math.round(Math.sin(t * 6) * 2);
+  if (isPick) {
+    paxPerson(Math.round(x + 4), by, pax.type, Math.floor(t * 3) % 2);
+    // a speech bubble with "!" over their head
+    const bx = Math.round(x + 4), byy = by - 30 + bob;
+    R(bx - 4, byy - 5, 9, 9, C.ink); R(bx - 3, byy - 4, 7, 7, C.white); R(bx - 1, byy + 4, 2, 2, C.ink);
+    R(bx, byy - 3, 1, 3, h("#c8202a")); R(bx, byy + 1, 1, 1, h("#c8202a"));
+  } else if (pax.st === "ride") {
+    // the destination: a pole with a Roman street plaque naming it, and a green arrow
+    const name = pax.dest, w = p.measure(name)[0] + 8, px = clamp(Math.round(x), 4 + w / 2, W - 4 - w / 2);
+    R(Math.round(x), by - 44, 2, 44, C.pole);
+    R(Math.round(px - w / 2) - 1, by - 56, w + 2, 11, C.plaqueB); R(Math.round(px - w / 2), by - 55, w, 9, C.plaque);
+    p.text(name, px, by - 53, C.plaqueT, { align: "center" });
+    const ax = Math.round(x), ay = by - 70 + bob;
+    R(ax - 1, ay, 3, 6, col); R(ax - 3, ay + 5, 7, 1, col); R(ax - 2, ay + 6, 5, 1, col); R(ax - 1, ay + 7, 3, 1, col); R(ax, ay + 8, 1, 1, col);
+  }
+}
+// the corner panel while carrying someone: their face, how far to go and the fare as it stands
+function drawPaxHud(p) {
+  if (pax.st !== "ride" || st === "title" || st === "over") return;
+  // on the right, clear of the street plaque (and of the debug button on the left)
+  const w = 56, hh = 19, x0 = W - w - 2, y0 = 23;
+  R(x0, y0, w, hh, C.ink); R(x0 + 1, y0 + 1, w - 2, hh - 2, h("#3a1e16"));
+  R(x0 + 2, y0 + 2, 13, 15, h("#6a8aa8"));
+  paxHead(x0 + 8, y0 + 5, y0 + 17, pax.type);
+  const near = !!pax.box, txt = near ? L("px_here") : Math.max(0, Math.ceil(pax.left)) + " M";
+  p.text(txt, x0 + 18, y0 + 3, near && Math.floor(t * 4) % 2 ? h("#5aff7a") : C.cream);
+  const f = paxFare(), fc = pax.mood >= 0.99 ? C.gold : pax.mood > 0.5 ? h("#ffc070") : h("#ff7a5a");
+  p.circle(x0 + 20, y0 + 13, 2.5, C.gold);
+  p.text("+" + f, x0 + 25, y0 + 11, fc);
+}
+// debug: force a passenger, jump to the destination, and switch the difficulty
+function dbgPax(type) {
+  initAudio(); dbgClose(); if (paused) setPause(false); dbgRun();
+  paxAt = Math.max(paxAt, meters + 200);
+  if (type === "dest") { if (pax.st === "ride") { pax.left = 26; pax.box = null; } else paxSpawnStop(); return; }
+  obs = obs.filter((o) => !((o.home ?? o.lane) === 1 && o.x > car.x && o.x < W + 120));
+  paxSpawnStop(type === "any" ? null : type);
+}
+function dbgPaxGrids(grid) {
+  grid(L("dgDiff"), DIFF_IDS.map((d) => [L("df_" + d), () => { setDiff(d); SND.click(); dbgRender(); }, diff === d]), L("dgDiffHint"), 3);
+  grid(L("dgPax"), [["any", "ev_pax"], ["nonna", "pxn_nonna"], ["turista", "pxn_turista"], ["tifoso", "pxn_tifoso"], ["dest", "ev_paxDest"]].map(([k, l]) => [L(l), () => dbgPax(k)]), L("dgPaxHint"));
+}
+function paxInfo(m) {
+  return L("i_pax") + " " + (pax.st === "ride" ? Math.ceil(pax.left) + "M " + pax.type.toUpperCase() + " " + Math.round(pax.mood * 100) + "%" : pax.st === "wait" ? "!" : m(paxAt)) + "  " + L("df_" + diff).toUpperCase();
+}
+Object.assign(SND, {
+  paxCall: () => { tone(880, 880, 0.08, "square", 0.04); tone(660, 660, 0.12, "square", 0.04, 0.1); },
+  paxOn: () => { honk(520, 0.06, 0.03); [659, 784, 988].forEach((f, i) => tone(f, f, 0.08, "triangle", 0.05, 0.08 + i * 0.07)); },
+  paxPay: () => { [784, 988, 1175, 1568].forEach((f, i) => tone(f, f, 0.09, "square", 0.04, i * 0.07)); [1319, 1760].forEach((f, i) => tone(f, f, 0.12, "triangle", 0.035, 0.32 + i * 0.08)); },
+  paxOff: () => { tone(440, 220, 0.3, "square", 0.04); tone(330, 165, 0.35, "square", 0.03, 0.15); },
+});
+Object.assign(TX.it, {
+  df: "Difficoltà: ", df_easy: "Rilassata", df_normal: "Normale", df_roman: "Romano vero",
+  dgDiff: "Difficoltà", dgDiffHint: "Vale dalla prossima corsa (anche quella che parte dal debug).",
+  dgPax: "Passeggeri", dgPaxHint: "Fermata subito davanti, nella corsia lontana.", ev_pax: "Fermata", ev_paxDest: "Destinazione", i_pax: "PASS.",
+  pxn_nonna: "Nonna", pxn_turista: "Turista", pxn_tifoso: "Tifoso",
+  passRow: "Passeggeri",
+  px_wait: "PASSEGGERO!", px_to: "PER: ", px_here: "ECCO!", px_tip: "MANCIA!",
+  px_on_nonna: "SALE LA NONNA", px_on_turista: "SALE IL TURISTA", px_on_tifoso: "SALE IL TIFOSO",
+  px_thx_nonna: "GRAZIE, BELLO!", px_thx_turista: "GRAZIE MILLE!", px_thx_tifoso: "FORZA ROMA!",
+  px_ouch_nonna: "CHE SCHIFO!", px_ouch_turista: "OH NO!", px_ouch_tifoso: "AHO'!",
+  px_wash_ok: "CHE PULITO!", px_turbo_ok: "CHE BELLO!", px_turbo_ok_t: "VAI COSI'!", px_turbo_no: "PIANO!",
+  px_angry: "SCENDO QUI!", px_gone: "LASCIA STARE, VADO A PIEDI!", px_wave: "AHO'!",
+  px_miss: "FERMATA SALTATA!", px_next: "SCENDE ALLA PROSSIMA, PAGA MENO",
+});
+Object.assign(TX.en, {
+  df: "Difficulty: ", df_easy: "Relaxed", df_normal: "Normal", df_roman: "Real Roman",
+  dgDiff: "Difficulty", dgDiffHint: "Applies from the next run (including one started from debug).",
+  dgPax: "Passengers", dgPaxHint: "A stop right ahead, in the far lane.", ev_pax: "Stop", ev_paxDest: "Destination", i_pax: "PASS.",
+  pxn_nonna: "Granny", pxn_turista: "Tourist", pxn_tifoso: "Football fan",
+  passRow: "Passengers",
+  px_wait: "PASSENGER!", px_to: "TO: ", px_here: "HERE!", px_tip: "TIP!",
+  px_on_nonna: "GRANNY HOPS IN", px_on_turista: "A TOURIST HOPS IN", px_on_tifoso: "A FAN HOPS IN",
+  px_thx_nonna: "THANK YOU, DEAR!", px_thx_turista: "THANKS A LOT!", px_thx_tifoso: "GO ROMA!",
+  px_ouch_nonna: "DISGUSTING!", px_ouch_turista: "OH NO!", px_ouch_tifoso: "OI!",
+  px_wash_ok: "SO CLEAN!", px_turbo_ok: "WHEE!", px_turbo_ok_t: "THAT'S IT, GO!", px_turbo_no: "SLOW DOWN!",
+  px_angry: "I'M GETTING OUT!", px_gone: "FORGET IT, I'LL WALK!", px_wave: "HEY!",
+  px_miss: "MISSED THE STOP!", px_next: "OFF AT THE NEXT ONE, PAYS LESS",
+});
+// ========== end of difficulty and passengers
 
 // ---------- draw
 // very tall Roman trees on the pavement, between the houses and the road: umbrella pines and plane trees
@@ -1804,6 +2075,7 @@ function drawCar() {
     R(ex - Math.round(L1 * 0.65), ey - 1, Math.round(L1 * 0.65), 2, h("#ffa830")); R(ex - 4, ey, 4, 1, h("#ffe066")); R(ex - 2, ey, 2, 1, h("#a3dcff"));
   }
   curCar().draw(p, cx, by, car.wheel);
+  drawPaxSeat(p, cx, by);
   for (const s of car.splats) {
     if (s.crack) { const x = cx + s.dx, y = by + s.dy; for (let i = 0; i < 5; i++) { R(x + i, y + i, 1, 1, C.ink); R(x - i, y + (i >> 1), 1, 1, C.ink); R(x + (i >> 1), y - i, 1, 1, C.ink); } continue; }
     const x = cx + s.dx, y = by + s.dy, k = s.big ? 3 : 2;
@@ -2125,6 +2397,7 @@ function drawHud() {
   R(x0 - 1, 25, w + 2, 11, C.plaqueB); R(x0, 26, w, 9, C.plaque);
   p.text(name, W / 2, 28, C.plaqueT, { align: "center" });
   if (streak >= 3 && st === "play") p.text(L("streak") + " " + streak, W / 2, 40, C.cream, { align: "center", shadow: C.ink });
+  drawPaxHud(p);
   if (DBG.on && DBG.info) dbgInfo(p);
   for (const q of pops) p.text(q.s, q.x, q.y, q.c, { font: q.big ? "big" : "mini", scale: q.big ? 2 : 1, align: "center", outline: C.ink, a: clamp(q.t * 2, 0, 1) });
 }
@@ -2136,7 +2409,7 @@ function draw() {
   drawSky(); if (ZID() === "tevere" && NIGHT < 0.7) drawMurmur(); drawFar();
   const bs = scroll * 0.55;
   for (const b of bldgs) drawB(b, bs);
-  drawRoad(); drawTrees(); drawProps(); drawDecals();
+  drawRoad(); drawTrees(); drawProps(); drawDecals(); drawPaxStop();
   for (const f of fxs) if (f.layer === "world") f.fx.draw(F);
   for (const o of obs) if (o.k === "light") drawLight(o);
   drawMarkers(); drawTurboLines();
@@ -2174,6 +2447,7 @@ function dbgInfo(p) {
     L("i_light") + " " + m(lightAt) + "  " + L("i_wash") + " " + m(washAt),
     L("i_wx") + " " + m(wxAt) + "  " + L("i_flock") + " " + m(flockAt),
     L("i_scudo") + " " + (scudoT > 0 ? scudoT.toFixed(1) + "S" : m(scudoAt)) + "  " + L("i_turbo") + " " + (turboT > 0 ? turboT.toFixed(1) + "S" : m(turboAt)),
+    paxInfo(m),
     L("i_zone") + " " + L("zn" + zoneCur).toUpperCase() + " " + Math.round(zoneAt(meters)[1]) + "/" + ZONES[zoneCur].len + "M",
   ];
   lines.forEach((s, i) => p.text(s, 4, 52 + i * 8, C.cream, { font: "mini", outline: C.ink }));
@@ -2211,6 +2485,7 @@ function dbgJump(d) {
   meters += d; tod0 = (((tod0 - d / TOD_LEN) % 1) + 1) % 1;
   flockAt = Math.max(flockAt, meters + 100); wxAt = Math.max(wxAt, meters + 60);
   lightAt = Math.max(lightAt, meters + 60); washAt = Math.max(washAt, meters + 60); scudoAt = Math.max(scudoAt, meters + 60); turboAt = Math.max(turboAt, meters + 60);
+  paxAt = Math.max(paxAt, meters + 60);
 }
 const DBG_EV = {
   wash: () => {
@@ -2278,6 +2553,7 @@ function dbgRender() {
   grid(L("dgSpeed"), [0.5, 1, 2, 4].map((v) => [String(v).replace(".", lang === "it" ? "," : ".") + "x", () => { DBG.ts = v; dbgStore(); SND.click(); dbgRender(); }, DBG.ts === v]), "", 4);
   grid(L("dgJump"), [250, 1000].map((d) => ["+" + d + " m", () => { dbgClose(); dbgRun(); dbgJump(d); SND.pick(); }]));
   grid(L("dgZone"), ZONES.map((z, i) => [L("zn" + i), () => dbgZone(i), zoneCur === i && (st === "play" || st === "dying")]), L("dgZoneHint"), 2);
+  dbgPaxGrids(grid);
   grid(L("dgEvents"), ["wash", "light", "rain", "day", "sunset", "night", "bus", "car", "moto", "kick", "dp", "hole", "flock", "gull", "splat", "sponge", "cornetto", "coins", "scudo", "turbo", "umb", "tut"].map((k) => [L("ev_" + k), () => dbgEvent(k)]), L("dgEvHint"));
   grid(L("dgSave") + " · " + SAVE.coins, [["+100", () => dbgSave("c100")], ["+1000", () => dbgSave("c1000")], [L("sv_unlock"), () => dbgSave("unlock")], [L("sv_wipe"), () => dbgSave("wipe")], [L("sv_tut"), () => dbgSave("tut")], [L("sv_best"), () => dbgSave("best")], [performance.now() - allArm < 3000 ? L("sv_allQ") : L("sv_all"), () => dbgSave("all"), performance.now() - allArm < 3000]]);
   PROG.dbg(grid);
@@ -2346,6 +2622,7 @@ document.addEventListener("visibilitychange", () => { if (document.hidden && (st
 $("go").addEventListener("click", start);
 $("tutbtn").addEventListener("click", startTutorial);
 $("zonebtn").addEventListener("click", pickZone);
+$("diffbtn").addEventListener("click", pickDiff);
 $("tut-skip").addEventListener("click", (e) => { e.stopPropagation(); endTutorial(); });
 $("tut-skip").addEventListener("pointerdown", (e) => e.stopPropagation());
 $("shopbtn").addEventListener("click", () => openShop("title"));
