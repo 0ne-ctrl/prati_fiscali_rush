@@ -25,7 +25,7 @@ export const STICKER = {
   spqr: { cost: 100 },
   pigeons: { cost: 150 },
 };
-// helmets: rider gear, shared by every two-wheeler. "def" keeps each bike's own helmet (the enduro's all-red one)
+// helmets: rider gear, shared by every two-wheeler. "def" keeps each bike's own two-tone stock helmet (vehicles/bikes.js)
 export const HELMET = {
   def: { cost: 0 },
   red: { cost: 60, hm: "#d8302a", hmD: "#9a1c18" },
@@ -35,6 +35,13 @@ export const HELMET = {
   blue: { cost: 70, hm: "#2a5aa8", hmD: "#183a72" },
   tri: { cost: 160, hm: "#f4f4f0", hmD: "#c4c6c8" },
   gold: { cost: 320, hm: "#e8b830", hmD: "#9a7214", visor: "#5a3a10" },
+};
+// the stock ("def") helmet of each two-wheeler: two-tone, so it never looks like one the workshop sells
+// hm shell, hmD shadow at the back, hmT the crown above the visor
+export const STOCK_HELMET = {
+  scoot: { hm: "#efe4c4", hmD: "#b8a47a", hmT: "#5fae94" }, // retro cream open-face, mint crown
+  maxi: { hm: "#a4acb8", hmD: "#646c78", hmT: "#3a4c72" }, // silver grey, navy crown
+  guzzi: { hm: "#f0f0ec", hmD: "#b8bcc2", hmT: "#d6282a" }, // white, red crown, in the enduro's colours
 };
 // each vehicle's own body colours [main, dark, light] (as drawn in vehicles/) and where stickers go: [x, y, w, h] from (cx, by)
 export const BODY = {

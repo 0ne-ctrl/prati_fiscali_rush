@@ -55,7 +55,36 @@ def make(size, scale, name, bg=BG):
 os.makedirs(out, exist_ok=True)
 make(512,16,"icon-512.png")
 make(192,6,"icon-192.png")
-make(512,12,"icon-maskable-512.png")   # art inside the 80% safe circle
+
+# Maskable icon (Android adaptive icons, e.g. Pixel launchers): the launcher crops it to a circle, squircle or
+# rounded square, so it must be full-bleed. The 32x32 scene is extended to 48x48 (more sky above, more road below,
+# wall, pavement and road continued at the sides) so no dark frame shows around a cut-off square, and the car and
+# pigeon sit inside the central safe circle.
+M, PAD = 48, 8
+STRIPE = "rrwwwwrr"
+def mchar(x, y):
+    gx, gy = x - PAD, y - PAD
+    if 0 <= gx < 32 and 0 <= gy < 32:
+        return G[gy][gx]
+    row = G[min(max(gy, 0), 31)]
+    if gy < 0:
+        return "."
+    if gy == 27:
+        return STRIPE[x % 8]
+    return row[0]   # left edge of each row: sky, wall, pavement or road
+mart = Image.new("RGB", (M, M))
+for y in range(M):
+    for x in range(M):
+        ch = mchar(x, y)
+        col = SKY[min(max(y - PAD, 0), len(SKY) - 1)] if ch == "." else C[ch]
+        mart.putpixel((x, y), tuple(int(col[i:i+2], 16) for i in (1, 3, 5)))
+def make_maskable(size, name):
+    scale = -(-size // M)   # round up, then trim the edges evenly
+    big = mart.resize((M * scale, M * scale), Image.NEAREST)
+    o = (M * scale - size) // 2
+    big.crop((o, o, o + size, o + size)).save(os.path.join(out, name), optimize=True)
+make_maskable(512, "maskable-512.png")
+make_maskable(192, "maskable-192.png")
 make(180,5,"apple-touch-icon.png")
 make(32,1,"favicon.png")
 make(1024,32,"/tmp/icon-preview.png")

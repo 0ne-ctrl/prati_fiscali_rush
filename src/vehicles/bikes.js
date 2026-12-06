@@ -4,8 +4,14 @@ import { fill, view } from "../core/screen.js";
 import { COL } from "../data/palettes.js";
 import { wheel } from "./cars.js";
 import { drawHelmetExtras, playerHelmet } from "../workshop/look.js";
+import { STOCK_HELMET } from "../workshop/catalogue.js";
 
 // two-wheelers: a rider in full gear, drawn with the painter's beams; the player's bikes face right
+// each bike's stock helmet colours (workshop/catalogue.js), ready for rider()
+const stockHelmet = (id) => {
+  const d = STOCK_HELMET[id];
+  return { hm: hex(d.hm), hmD: hex(d.hmD), hmT: hex(d.hmT) };
+};
 // the player's helmet comes from the workshop; the paint swap is off while the rider is drawn
 export function rider(p, o) {
   const m = view.paintMap;
@@ -40,6 +46,10 @@ function riderBase(p, o) {
   p.beam(sx + 1, sy + 1, bx, by, 2, o.jkD);
   fill(bx - 1, by - 1, 2, 2, COL.ink);
   p.circle(ex, ey, 4.2, o.hm);
+  // two-tone shells (the stock helmets): the crown above the visor in a second colour
+  if (o.hmT)
+    for (let dy = -4; dy <= -2; dy++)
+      for (let dx = -4; dx <= 4; dx++) if (dx * dx + dy * dy <= 17) fill(ex + dx, ey + dy, 1, 1, o.hmT);
   if (o.hmD) fill(ex - 4, ey, 2, 3, o.hmD);
   fill(ex, ey - 1, 5, o.full ? 2 : 3, o.visor);
   fill(ex + 3, ey - 1, 1, 1, COL.glassL);
@@ -112,8 +122,7 @@ export function drawScoot(p, cx, by, a) {
     jk: hex("#3a5a8a"),
     jkD: hex("#263e62"),
     pt: hex("#2a2a34"),
-    hm: hex("#d8302a"),
-    hmD: hex("#9a1c18"),
+    ...stockHelmet("scoot"),
     visor: hex("#2a3a4a"),
     full: false,
   });
@@ -180,8 +189,7 @@ export function drawMaxi(p, cx, by, a) {
     jk: hex("#2c2c34"),
     jkD: hex("#18181e"),
     pt: hex("#3a4250"),
-    hm: hex("#f0f0ec"),
-    hmD: hex("#b8bcc2"),
+    ...stockHelmet("maxi"),
     visor: hex("#1a2430"),
     full: true,
     stripe: hex("#e0b020"),
@@ -278,8 +286,7 @@ export function drawGuzzi(p, cx, by, a) {
     jk: hex("#6a6e78"),
     jkD: hex("#464a54"),
     pt: hex("#26262c"),
-    hm: RD,
-    hmD: RK,
+    ...stockHelmet("guzzi"),
     visor: hex("#1a2430"),
     full: true,
     stripe: RD,

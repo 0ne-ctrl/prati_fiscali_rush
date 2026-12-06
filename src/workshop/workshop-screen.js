@@ -8,7 +8,7 @@ import { fill, view } from "../core/screen.js";
 import { save, storeSave } from "../data/save.js";
 import { format, tr } from "../i18n/index.js";
 import { CARS } from "../vehicles/vehicles.js";
-import { BODY, HELMET, PAINT, STICKER } from "./catalogue.js";
+import { BODY, HELMET, PAINT, STICKER, STOCK_HELMET } from "./catalogue.js";
 import { drawSticker, lookPreview } from "./look.js";
 import { openPanel } from "./panels.js";
 import { lookOf, owns, storeLooks, workshopData } from "./store.js";
@@ -33,7 +33,8 @@ function swatch(kind, id) {
     x.fillRect(0, 5, 13, 2);
   } else if (kind === "helmet") {
     const d = HELMET[id],
-      hm = d.hm || { maxi: "#f0f0ec", scoot: "#d8302a" }[shownCar] || "#d6282a";
+      stock = STOCK_HELMET[shownCar] || STOCK_HELMET.guzzi,
+      hm = d.hm || stock.hm;
     x.fillStyle = "#3a2418";
     x.fillRect(0, 0, 13, 7);
     x.fillStyle = hm;
@@ -41,6 +42,11 @@ function swatch(kind, id) {
     x.fillRect(2, 1, 9, 5);
     x.fillStyle = d.visor || "#1a2430";
     x.fillRect(7, 2, 4, 2);
+    if (!d.hm) {
+      x.fillStyle = stock.hmT;
+      x.fillRect(3, 0, 7, 2);
+      x.fillRect(2, 1, 9, 1);
+    }
     if (id === "tri") {
       x.fillStyle = "#2a9a4a";
       x.fillRect(2, 1, 2, 5);

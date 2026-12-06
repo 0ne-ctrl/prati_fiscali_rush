@@ -57,7 +57,13 @@ export const drawPlayer = (p, cx, by, a) => drawLook(save.car, p, cx, by, a);
 export function playerHelmet(o) {
   if (!drawingPlayer || helmetNow === "def" || !HELMET[helmetNow]) return o;
   const d = HELMET[helmetNow];
-  return Object.assign({}, o, { hm: hex(d.hm), hmD: hex(d.hmD), visor: d.visor ? hex(d.visor) : o.visor, peak: null });
+  return Object.assign({}, o, {
+    hm: hex(d.hm),
+    hmD: hex(d.hmD),
+    visor: d.visor ? hex(d.visor) : o.visor,
+    hmT: null,
+    peak: null,
+  });
 }
 export function drawHelmetExtras(p, o) {
   if (!drawingPlayer || helmetNow !== "tri") return;

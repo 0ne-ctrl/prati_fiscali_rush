@@ -1,7 +1,7 @@
 {
   "id": "./",
   "name": "Prati Fiscali Rush",
-  "short_name": "Prati Rush",
+  "short_name": "PF Rush",
   "description": "Schiva i piccioni di Roma, da Jonio a Via dei Prati Fiscali! Mini gioco pixel art.",
   "lang": "it",
   "start_url": "./",
@@ -15,6 +15,7 @@
   "icons": [
     { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
     { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    { "src": "icons/maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ]
 }
