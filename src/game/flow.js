@@ -112,7 +112,11 @@ export function startRun() {
   setTimeout(() => {
     sfx.beep(true);
     sfx.horn();
-    if (game.screen === "play" || game.screen === "count") music.start();
+    if (game.screen === "play" || game.screen === "count") {
+      music.start();
+      // paused during the countdown: the tune starts silent and comes in on Resume
+      if (game.paused) music.setPaused(true);
+    }
   }, 2200);
 }
 // back to the home screen from game over (to change the start zone or the difficulty, or open the options)
@@ -147,7 +151,13 @@ export function goToTitle() {
   applyLang();
   $("go").focus({ preventScroll: true });
 }
-export function gameOver() {
+// "Menu" on the pause screen: the run ends where it is (coins, records, missions and stats count as at a
+// normal game over, without the fanfare) and the home screen comes back
+export function quitToMenu() {
+  gameOver({ quiet: true });
+  goToTitle();
+}
+export function gameOver({ quiet = false } = {}) {
   game.screen = "over";
   music.stop(0.2);
   shield.t = 0;
@@ -190,6 +200,7 @@ export function gameOver() {
   });
   $("over").hidden = false;
   $("again").focus({ preventScroll: true });
+  if (quiet) return;
   if (isBest) sfx.fanfare();
   if (isBest) addFx(CONFETTI, { x: W / 2, y: Math.round(view.H * 0.62), palette: PAL.roma, seed: (random() * 99) | 0 });
 }

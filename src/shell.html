@@ -94,7 +94,14 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .tutb{min-height:36px;padding:6px 14px}
 .credit{position:absolute;bottom:8px;left:0;right:0;font-size:10px;color:#ffe6b0;opacity:.75;margin:0}
 .credit a{color:inherit}
-#dbg-btn{position:absolute;left:4px;top:7%;z-index:3;min-height:30px;padding:0 6px;font:700 11px/1 Silkscreen,ui-monospace,monospace;color:var(--gold);background:rgba(43,20,16,.75);border:2px solid #e3a948;cursor:pointer}
+/* pause button during a run: just under the HUD bar on the left, mirroring the passenger box on the right.
+   Sized in game pixels (--u = one of the 240 frame columns) with a 44px minimum touch target. Away from
+   the bottom of the screen where the thumb steers, and a drag that starts elsewhere never presses it. */
+#pausebtn{position:absolute;z-index:3;left:calc(var(--u,1.7px)*2);top:calc(var(--u,1.7px)*23);width:max(44px,calc(var(--u,1.7px)*24));height:max(44px,calc(var(--u,1.7px)*22));padding:0;display:flex;gap:max(5px,calc(var(--u,1.7px)*3));align-items:center;justify-content:center;background:rgba(43,20,16,.82);border:max(2px,calc(var(--u,1.7px)*1)) solid #e3a948;box-shadow:0 3px 0 #8a4418;cursor:pointer;touch-action:none}
+#pausebtn[hidden]{display:none}
+#pausebtn i{display:block;width:max(5px,calc(var(--u,1.7px)*3));height:45%;background:var(--gold)}
+#pausebtn:active{transform:translateY(2px);box-shadow:0 1px 0 #8a4418}
+#dbg-btn{position:absolute;left:4px;top:calc(var(--u,1.7px)*23 + max(52px,calc(var(--u,1.7px)*28)));z-index:3;min-height:30px;padding:0 6px;font:700 11px/1 Silkscreen,ui-monospace,monospace;color:var(--gold);background:rgba(43,20,16,.75);border:2px solid #e3a948;cursor:pointer}
 #dbg-btn[hidden]{display:none}
 #dbg{z-index:4}
 .dgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
@@ -263,13 +270,15 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
     <div class="ov" id="pause" hidden>
       <h1 data-t="pause"></h1>
       <button class="big" id="resume" data-t="resume"></button>
-      <div class="row"><button class="mute"></button></div>
+      <p class="small" id="p-quit-hint" data-t="quitHint"></p>
+      <div class="row"><button class="mute tutb" id="quitbtn" data-t="menu"></button><button class="mute"></button></div>
     </div>
     <div class="ov shop" id="dbg" hidden>
       <div class="shop-h"><h2 data-t="dbgH"></h2></div>
       <div class="list" id="dbg-list"></div>
       <button class="big" id="dbg-close" data-t="dbgClose"></button>
     </div>
+    <button id="pausebtn" hidden data-ta="pauseBtn"><i></i><i></i></button>
     <button id="dbg-btn" hidden>DEBUG</button>
   </div>
 </div>
