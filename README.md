@@ -10,6 +10,7 @@ A pixel-art phone game (portrait): drive through Rome, from Jonio to Via dei Pra
 
 - `index.html` – il gioco completo in un'unica pagina (servito da GitHub Pages) / the whole game in one page.
 - `src/game.js`, `src/shell.html` – sorgenti; `game.js` importa pixelfx e viene impacchettato con esbuild dentro `shell.html` per creare `index.html` / sources, bundled with esbuild into `index.html`.
+- `src/progress.js` – missioni giornaliere, trofei e statistiche (salvati in `piccioni-progress`) / daily missions, trophies and stats.
 - Suoni e musica chiptune generati con Web Audio, nessun file audio / sound and chiptune music made with Web Audio, no audio files.
 - I salvataggi (monete, potenziamenti, auto, lingua, audio) restano nel `localStorage` del browser / saves live in the browser's localStorage.
 

@@ -95,6 +95,31 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .dbtn:active{background:#e3a948;color:#3a1408}
 .dhint{margin:0;font-size:10px;color:#ffe6b0;opacity:.8;text-align:left}
 @media (prefers-reduced-motion:reduce){.big:active{transform:none}}
+/* progress: daily missions, trophies, stats (progress.js) */
+.progbtn{position:relative}
+.pdot{position:absolute;top:-7px;right:-7px;width:16px;height:16px;border-radius:50%;background:#e8483c;color:#fff;font:700 10px/16px Silkscreen,ui-monospace,monospace;text-align:center}
+.ptabs{display:flex;gap:6px;width:100%;max-width:340px}
+.ptab{flex:1;font:700 11px Silkscreen,ui-monospace,monospace;min-height:40px;padding:4px;background:transparent;color:var(--ink);border:2px solid #e3a948;cursor:pointer}
+.ptab.on{background:#e3a948;color:#3a1408}
+.phint{margin:0;font-size:11px;color:#ffe6b0;text-align:left;line-height:1.5}
+.item.mis.done{border-color:#4ab870;background:rgba(74,184,112,.12)}
+.item .ok{color:#a8ffb0;margin:4px 0 0}
+.pbar{position:relative;height:18px;background:rgba(0,0,0,.35);border:2px solid #8a5a2a;margin:6px 0 4px}
+.pbar i{position:absolute;left:0;top:0;bottom:0;background:#e3a948}
+.pbar span{position:relative;display:block;font-size:10px;line-height:14px;text-align:center;color:#fff4dc;text-shadow:1px 1px 0 #2b1410}
+.pswap{font:400 11px Silkscreen,ui-monospace,monospace;min-height:36px;padding:4px 10px;margin-top:4px;background:transparent;color:var(--ink);border:2px solid #8a5a2a;cursor:pointer}
+.item.tro{grid-template-columns:44px minmax(0,1fr)}
+.item canvas.medal{width:39px;height:54px;align-self:start}
+.item.tro.off b{color:#d8c0a0}
+.tiers{display:flex;gap:4px;flex-wrap:wrap}
+.tiers span{padding:0 4px;border:1px solid #8a5a2a;font-size:10px;letter-spacing:0;color:#bfa888}
+.tiers span.on.t0{background:#c8783a;color:#2a1006;border-color:#c8783a}
+.tiers span.on.t1{background:#b8c2cc;color:#1a1c22;border-color:#b8c2cc}
+.tiers span.on.t2{background:#ffc626;color:#2a1006;border-color:#ffc626}
+.pstats{font-size:12px;width:100%;grid-template-columns:minmax(0,1fr) auto;padding:0 2px}
+.oprog{max-width:300px;font-size:11px;line-height:1.45;color:#a8ffb0;text-align:center}
+.oprog p{margin:0}
+.oprog[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -112,7 +137,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
       </div>
       <button class="big" id="go" data-t="go"></button>
       <button class="big alt" id="shopbtn"><span data-t="shop"></span></button>
-      <div class="row"><button class="mute tutb" id="tutbtn" data-t="tutb"></button><button class="zbtn" id="zonebtn" hidden></button></div>
+      <div class="row"><button class="mute tutb" id="tutbtn" data-t="tutb"></button><button class="mute tutb progbtn" data-from="title"></button><button class="zbtn" id="zonebtn" hidden></button></div>
       <p class="wallet"><span class="coin"></span><span id="t-wallet"></span></p>
       <div class="row"><button class="mute"></button><button class="lang" aria-label="Lingua / Language"><span data-l="it">IT</span><span data-l="en">EN</span></button></div>
       <p class="small" id="t-best"></p>
@@ -129,14 +154,21 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
         <dt data-t="total"></dt><dd id="o-wallet">0</dd>
         <dt>Cornetti</dt><dd id="o-c">0</dd>
       </dl>
+      <div class="oprog" id="o-prog" hidden></div>
       <button class="big" id="again" data-t="again"></button>
       <button class="big alt" id="shopbtn2"><span data-t="shop"></span></button>
-      <div class="row"><button class="mute"></button><button class="lang" aria-label="Lingua / Language"><span data-l="it">IT</span><span data-l="en">EN</span></button></div>
+      <div class="row"><button class="mute tutb progbtn" data-from="over"></button><button class="mute"></button><button class="lang" aria-label="Lingua / Language"><span data-l="it">IT</span><span data-l="en">EN</span></button></div>
     </div>
     <div class="ov shop" id="shop" hidden>
       <div class="shop-h"><h2 data-t="shop"></h2><p class="wallet"><span class="coin"></span><b id="s-coins">0</b></p></div>
       <div class="list" id="s-list"></div>
       <button class="big" id="s-back" data-t="back"></button>
+    </div>
+    <div class="ov shop" id="prog" hidden>
+      <div class="shop-h"><h2 data-tp="prog"></h2></div>
+      <div class="ptabs"><button class="ptab" data-tab="m" data-tp="tabM"></button><button class="ptab" data-tab="t" data-tp="tabT"></button><button class="ptab" data-tab="s" data-tp="tabS"></button></div>
+      <div class="list" id="p-list"></div>
+      <button class="big" id="p-back" data-tp="back"></button>
     </div>
     <div class="ov" id="pause" hidden>
       <h1 data-t="pause"></h1>
