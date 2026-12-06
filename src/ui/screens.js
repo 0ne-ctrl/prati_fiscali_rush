@@ -11,7 +11,7 @@ import { save, storeSave } from "../data/save.js";
 import { settings } from "../data/settings.js";
 import { renderDebugMenu } from "../debug/debug-menu.js";
 import { DIFFICULTY_IDS, setDifficulty } from "../game/difficulty.js";
-import { goToTitle, startRun } from "../game/flow.js";
+import { goToTitle, quitToMenu, startRun } from "../game/flow.js";
 import { setPause } from "../game/loop.js";
 import { progress } from "../game/progress-setup.js";
 import { game, run, tutorial, zone } from "../game/state.js";
@@ -76,8 +76,27 @@ export function showDifficulty() {
   if (o) o.textContent = tr("df") + tr("df_" + settings.difficulty);
 }
 export function initButtons() {
+  // pause by itself when the app goes to the background (home, app switcher, screen off, a call)
+  const autoPause = () => {
+    if ((game.screen === "play" || game.screen === "count") && !game.paused) setPause(true);
+  };
   document.addEventListener("visibilitychange", () => {
-    if (document.hidden && (game.screen === "play" || game.screen === "count")) setPause(true);
+    if (document.hidden) autoPause();
+  });
+  addEventListener("pagehide", autoPause);
+  addEventListener("blur", autoPause);
+  // the pause button on the game picture; pointerdown stops here so it never starts a steering drag
+  $("pausebtn").addEventListener("pointerdown", (e) => e.stopPropagation());
+  $("pausebtn").addEventListener("click", () => {
+    if (game.screen !== "play" && game.screen !== "count") return;
+    sfx.click();
+    setPause(true);
+  });
+  $("pause").addEventListener("pointerdown", (e) => e.stopPropagation());
+  $("quitbtn").addEventListener("click", () => {
+    sfx.click();
+    setPause(false);
+    quitToMenu();
   });
   $("go").addEventListener("click", startRun);
   $("tutbtn").addEventListener("click", startTutorial);

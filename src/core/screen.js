@@ -42,6 +42,8 @@ export function resize() {
   cab.style.width = cw + "px";
   cab.style.height = ch + "px";
   cab.classList.toggle("boxed", boxed);
+  // one frame column in CSS pixels, for HTML controls that sit on the game picture (the pause button)
+  cab.style.setProperty("--u", cw / W + "px");
   view.scale = Math.max(1, Math.round((cw * (devicePixelRatio || 1)) / W));
   cv.width = W * view.scale;
   cv.height = view.H * view.scale;

@@ -1,5 +1,5 @@
 // Controls: drag left and right to steer, swipe up or down to change lane; arrow keys or WASD on a
-// keyboard, P or Escape to pause.
+// keyboard, P or Escape to pause (on a phone: the pause button under the HUD, wired in ui/screens.js).
 import { sfx } from "../audio/sfx.js";
 import { W, cab } from "../core/screen.js";
 import { setPause } from "./loop.js";

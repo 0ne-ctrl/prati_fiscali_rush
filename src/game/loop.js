@@ -39,7 +39,14 @@ export function frame(now) {
     }
   }
   draw();
+  showPauseButton();
   requestAnimationFrame(frame);
+}
+// the on-screen pause button: there only while the car is on the road and the game is running
+const pauseBtn = $("pausebtn");
+function showPauseButton() {
+  const hide = game.paused || (game.screen !== "play" && game.screen !== "count");
+  if (pauseBtn.hidden !== hide) pauseBtn.hidden = hide;
 }
 export function setPause(v) {
   setTimeout(() => rainSound(sky.rain), 0);
