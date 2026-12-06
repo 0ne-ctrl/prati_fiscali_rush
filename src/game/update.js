@@ -12,6 +12,7 @@ import { difficulty } from "./difficulty.js";
 import { gameOver } from "./flow.js";
 import { progress } from "./progress-setup.js";
 import { game, player, run, sky, turbo, tutorial, world } from "./state.js";
+import { checkHints } from "./hints.js";
 import { updateTutorial } from "./tutorial.js";
 import { updateStreetAndZone } from "./zone-progress.js";
 import { paxUpdate } from "../passengers/passengers.js";
@@ -48,6 +49,7 @@ export function update(dt) {
 
   updateEffects(dt);
   progress.tick(dt);
+  if (playing) checkHints();
 }
 function updateSpeed(dt, playing) {
   if (game.screen === "play" && tutorial.step >= 0) {

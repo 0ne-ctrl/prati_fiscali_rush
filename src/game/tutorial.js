@@ -10,6 +10,7 @@ import { W } from "../core/screen.js";
 import { PAL } from "../data/palettes.js";
 import { spawnBird } from "../entities/birds.js";
 import { resetRun, startRun } from "./flow.js";
+import { markTaughtByTutorial } from "./hints.js";
 import { addFx, game, player, run, sky, tutorial, world } from "./state.js";
 import { tr } from "../i18n/index.js";
 
@@ -59,6 +60,8 @@ export function startTutorial() {
   goToTutorialStep(0);
 }
 export function endTutorial() {
+  // driven to the end (not skipped): coins, sponges, potholes and traffic need no first-time hint
+  if (tutorial.step >= TUTORIAL_STEPS) markTaughtByTutorial();
   tutorial.step = -1;
   showTutorialStep();
   tutorial.seen = true;

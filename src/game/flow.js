@@ -21,6 +21,7 @@ import { difficulty } from "./difficulty.js";
 import { coinsEarned, WIPE } from "./economy.js";
 import { progress } from "./progress-setup.js";
 import { addFx, game, player, run, shield, sky, spawn, taxi, turbo, tutorial, umbrella, world, zone } from "./state.js";
+import { dropHint } from "./hints.js";
 import { showTutorialStep, startTutorial } from "./tutorial.js";
 import { tr } from "../i18n/index.js";
 import { paxOver, paxReset } from "../passengers/passengers.js";
@@ -158,6 +159,7 @@ export function quitToMenu() {
   goToTitle();
 }
 export function gameOver({ quiet = false } = {}) {
+  dropHint();
   game.screen = "over";
   music.stop(0.2);
   shield.t = 0;

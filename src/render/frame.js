@@ -12,7 +12,7 @@ import { drawPaxStop } from "../passengers/draw.js";
 import { drawBuilding, drawFar, drawNight, drawSky } from "./backdrop.js";
 import { drawWashFront } from "./carwash.js";
 import { drawMarkers, drawPoops, drawSplatFx } from "./droppings.js";
-import { drawHud } from "./hud.js";
+import { drawHintArrow, drawHud } from "./hud.js";
 import { drawDecals, drawItems, drawTurboLines } from "./pickups.js";
 import { drawCar } from "./player.js";
 import { drawPowerUpsOnCar } from "./powerups.js";
@@ -70,6 +70,7 @@ export function draw() {
   drawSplatFx();
   drawEncounterHud();
   drawHud();
+  drawHintArrow();
   composite(view.frame, view.image.data, null);
   octx.putImageData(view.image, 0, 0);
   ctx.setTransform(1, 0, 0, 1, 0, 0);

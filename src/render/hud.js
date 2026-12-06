@@ -5,7 +5,7 @@ import { W, fill, painter } from "../core/screen.js";
 import { clamp } from "../core/util.js";
 import { COL } from "../data/palettes.js";
 import { debug, drawDebugInfo } from "../debug/debug-menu.js";
-import { game, run, world } from "../game/state.js";
+import { game, hint, run, world } from "../game/state.js";
 import { tr } from "../i18n/index.js";
 import { drawPaxHud } from "../passengers/draw.js";
 import { playerCar } from "../vehicles/vehicles.js";
@@ -73,4 +73,23 @@ export function drawHud() {
       outline: COL.ink,
       a: clamp(q.t * 2, 0, 1),
     });
+}
+
+// the arrow of a first-time hint (game/hints.js): a blinking gold triangle pointing at the thing the card explains,
+// above it, or below it when the thing is at the very top of the screen. The run is frozen, so it blinks on the clock.
+export function drawHintArrow() {
+  if (!hint.id || hint.x === null || Math.floor(performance.now() / 280) % 4 === 3) return;
+  const bob = Math.floor(performance.now() / 140) % 4 < 2 ? 0 : 2,
+    x = hint.x,
+    down = hint.y > 30,
+    tip = down ? hint.y - 6 - bob : hint.y + 16 + bob;
+  for (let i = 0; i < 7; i++) {
+    const w = 2 * i + 1,
+      y = down ? tip - i : tip + i;
+    fill(x - i - 1, y, w + 2, 1, COL.ink);
+    fill(x - i, y, w, 1, COL.gold);
+  }
+  const stemY = down ? tip - 12 : tip + 7;
+  fill(x - 3, stemY - 1, 7, 7, COL.ink);
+  fill(x - 2, stemY, 5, 5, COL.gold);
 }

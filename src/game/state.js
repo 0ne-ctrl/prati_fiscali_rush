@@ -159,6 +159,16 @@ export const tutorial = {
   seen: !!readText(KEYS.tutorial), // whether the tutorial has ever been finished or skipped
 };
 
+/** The first-time hint card on screen, if any (game/hints.js). While one is up the run stands still. */
+export const hint = {
+  id: null, // the hint showing, or null
+  shownAt: 0, // performance.now() when it appeared (a tap in the first moment does not close it)
+  nextAt: 0, // game time before which no new hint comes up, so two never follow each other at once
+  x: 0, // where the arrow points, in frame pixels (no arrow when x is null)
+  y: 0,
+  demo: -1, // the debug menu's "show them all": the index of the card being shown, -1 otherwise
+};
+
 /**
  * The player's vehicle on the road. Which vehicle it is comes from save.car (vehicles/vehicles.js).
  *  x, tx    position and the position being steered towards

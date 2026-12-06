@@ -3,7 +3,7 @@
 import { sfx } from "../audio/sfx.js";
 import { W, cab } from "../core/screen.js";
 import { setPause } from "./loop.js";
-import { game, player } from "./state.js";
+import { game, hint, player } from "./state.js";
 
 function setLane(l) {
   if (player.lane !== l && (game.screen === "play" || game.screen === "count")) {
@@ -28,6 +28,12 @@ export function initInput() {
   });
   cab.addEventListener("pointermove", (e) => {
     if (drag !== e.pointerId) return;
+    // while a hint card is up the car stays where it is, whatever the finger still on the screen does
+    if (hint.id) {
+      lx = sx0 = e.clientX;
+      sy0 = e.clientY;
+      return;
+    }
     player.tx += (((e.clientX - lx) * W) / cab.clientWidth) * 1.5;
     lx = e.clientX;
     const dy = e.clientY - sy0,

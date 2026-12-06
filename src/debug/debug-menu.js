@@ -25,7 +25,22 @@ import { UMB_MAX, UPGRADES } from "../game/economy.js";
 import { resetRun } from "../game/flow.js";
 import { setPause } from "../game/loop.js";
 import { progress } from "../game/progress-setup.js";
-import { game, player, run, shield, sky, spawn, taxi, turbo, tutorial, umbrella, world, zone } from "../game/state.js";
+import {
+  game,
+  hint,
+  player,
+  run,
+  shield,
+  sky,
+  spawn,
+  taxi,
+  turbo,
+  tutorial,
+  umbrella,
+  world,
+  zone,
+} from "../game/state.js";
+import { demoHints, forgetHints, hintCount } from "../game/hints.js";
 import { showTutorialStep, startTutorial } from "../game/tutorial.js";
 import { zoneBanner } from "../game/zone-progress.js";
 import { tr } from "../i18n/index.js";
@@ -107,7 +122,7 @@ export function drawDebugInfo(p) {
 }
 let resumeAfterDebug = false;
 export function showDebugButton() {
-  $("dbg-btn").hidden = !debug.on || !$("dbg").hidden;
+  $("dbg-btn").hidden = !debug.on || !$("dbg").hidden || !!hint.id;
 }
 function openDebugMenu() {
   resumeAfterDebug = (game.screen === "play" || game.screen === "count") && !game.paused;
@@ -295,7 +310,7 @@ function debugSaveAction(k) {
     forget(KEYS.best);
   } else if (k === "old") {
     // a save as the live game wrote it before this update (coins, upgrades, cars, zones, no new keys): reload with it
-    forget(KEYS.progress, KEYS.workshop, KEYS.records, KEYS.difficulty, KEYS.vibration);
+    forget(KEYS.progress, KEYS.workshop, KEYS.records, KEYS.difficulty, KEYS.vibration, KEYS.hints);
     writeJson(KEYS.save, OLD_SAVE);
     writeText(KEYS.best, "2150");
     writeText(KEYS.tutorial, "1");
@@ -315,6 +330,7 @@ function debugSaveAction(k) {
     tutorial.seen = false;
     progress.reset();
     wipeWorkshop();
+    forgetHints();
     forget(KEYS.save, KEYS.best, KEYS.tutorial);
   }
   storeSave();
@@ -434,6 +450,29 @@ export function renderDebugMenu() {
     tr("dgEvHint"),
   );
   debugEncounterGrid(grid);
+  const [hintsSeen, hintsAll] = hintCount();
+  grid(
+    tr("dgHints") + " · " + hintsSeen + "/" + hintsAll,
+    [
+      [
+        tr("dh_all"),
+        () => {
+          closeDebugMenu();
+          demoHints();
+        },
+      ],
+      [
+        tr("dh_reset"),
+        () => {
+          forgetHints();
+          sfx.buy();
+          renderDebugMenu();
+        },
+      ],
+    ],
+    tr("dgHintsHint"),
+    2,
+  );
   grid(
     tr("dgPax"),
     [

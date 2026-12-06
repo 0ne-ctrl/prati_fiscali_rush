@@ -15,6 +15,7 @@ import { goToTitle, quitToMenu, startRun } from "../game/flow.js";
 import { setPause } from "../game/loop.js";
 import { progress } from "../game/progress-setup.js";
 import { game, run, tutorial, zone } from "../game/state.js";
+import { hintsOn, replayHints, setHintsOn } from "../game/hints.js";
 import { endTutorial, showTutorialStep, startTutorial } from "../game/tutorial.js";
 import { tr } from "../i18n/index.js";
 import { closeShop, openShop, renderShop } from "./shop.js";
@@ -29,6 +30,7 @@ export function applyLang() {
   // (the Tutorial button shares the .mute look but is not an audio button)
   for (const m of document.querySelectorAll(".mute:not(.tutb)")) m.textContent = tr("a" + settings.audioMode);
   showTutorialStep();
+  showHintOptions();
   $("t-best").textContent = game.best ? tr("best") + game.best : "";
   $("t-card").hidden = tutorial.seen; // the rules card only until the first tutorial; afterwards the home screen stays compact
   if (game.screen === "over") $("o-best").textContent = game.newBest ? tr("newBest") : tr("best") + game.best;
@@ -39,6 +41,12 @@ export function applyLang() {
   if (!$("shop").hidden) renderShop();
   if (!$("dbg").hidden) renderDebugMenu();
   progress.lang();
+}
+// the options' first-time hints row: on/off, and "show them again" (which says so for a moment once tapped)
+let hintsReplayedAt = -1e9;
+function showHintOptions() {
+  $("hintbtn").textContent = tr("hints") + (hintsOn() ? tr("hintsOn") : tr("hintsOff"));
+  $("hintreplay").textContent = tr(performance.now() - hintsReplayedAt < 2500 ? "hintReplayed" : "hintReplay");
 }
 export function showWallet() {
   $("t-wallet").textContent = tr("wallet") + save.coins;
@@ -100,6 +108,18 @@ export function initButtons() {
   });
   $("go").addEventListener("click", startRun);
   $("tutbtn").addEventListener("click", startTutorial);
+  $("hintbtn").addEventListener("click", () => {
+    sfx.click();
+    setHintsOn(!hintsOn());
+    showHintOptions();
+  });
+  $("hintreplay").addEventListener("click", () => {
+    sfx.buy();
+    replayHints();
+    hintsReplayedAt = performance.now();
+    showHintOptions();
+    setTimeout(showHintOptions, 2600);
+  });
   $("zonebtn").addEventListener("click", cycleStartZone);
   $("diffbtn").addEventListener("click", cycleDifficulty);
   $("tut-skip").addEventListener("click", (e) => {

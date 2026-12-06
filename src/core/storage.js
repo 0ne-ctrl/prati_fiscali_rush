@@ -16,6 +16,7 @@ export const KEYS = {
   progress: "piccioni-progress", // missions, trophies and statistics (progress/)
   workshop: "piccioni-custom", // paints, stickers and helmets (workshop/)
   records: "piccioni-records", // local records (workshop/)
+  hints: "piccioni-hints", // first-time hints already shown, and whether hints are off (data/hints.js)
 };
 
 export function readText(key) {

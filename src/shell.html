@@ -92,6 +92,19 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .tut[hidden]{display:none}.tut p{margin:0;flex:1}.tut b{color:var(--gold)}#tut-n{color:#ffe6b0;margin-right:4px}
 #tut-skip{pointer-events:auto;font:400 11px Silkscreen,ui-monospace,monospace;min-height:40px;padding:6px 10px;background:transparent;color:var(--ink);border:2px solid #e3a948;cursor:pointer;flex:none}
 .tutb{min-height:36px;padding:6px 14px}
+/* first-time hints (game/hints.js): a card over the frozen run, an arrow on the thing it explains (drawn in the
+   frame). A tap anywhere closes it. Above the run and its HUD, under the pause and debug panels. */
+.hintov{position:absolute;inset:0;z-index:2;touch-action:none}
+.hintov[hidden]{display:none}
+.hcard{position:absolute;left:8px;right:8px;background:rgba(43,20,16,.92);border:3px solid #e3a948;box-shadow:0 4px 0 #8a4418;padding:8px 10px 6px;font-size:12px;line-height:1.5;text-align:left}
+.hcard .hh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:0 0 3px}
+.hcard .hh b{color:var(--gold);font-size:14px}
+#h-n{color:#ffe6b0;font-size:10px}
+.hcard p{margin:0}.hcard p b{color:var(--gold)}
+.hfoot{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:4px}
+.hfoot span{font-size:10px;color:#ffe6b0;opacity:.85}
+#h-off{font:400 10px Silkscreen,ui-monospace,monospace;min-height:34px;padding:4px 8px;background:transparent;color:var(--ink);border:2px solid #8a5a2a;cursor:pointer;flex:none}
+#pause{z-index:3}
 .credit{position:absolute;bottom:8px;left:0;right:0;font-size:10px;color:#ffe6b0;opacity:.75;margin:0}
 .credit a{color:inherit}
 /* pause button during a run: just under the HUD bar on the left, mirroring the passenger box on the right.
@@ -221,7 +234,8 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
         <h3 data-t="o_lang"></h3>
         <div class="row orow"><button class="lang" aria-label="Lingua / Language"><span data-l="it">IT</span><span data-l="en">EN</span></button></div>
         <h3 data-t="o_help"></h3>
-        <div class="row orow"><button class="mute tutb" id="tutbtn" data-t="tutb"></button></div>
+        <div class="row orow"><button class="mute tutb" id="tutbtn" data-t="tutb"></button><button class="mute tutb" id="hintbtn"></button></div>
+        <div class="row orow"><button class="mute tutb" id="hintreplay" data-t="hintReplay"></button></div>
         <p class="dhint" data-t="o_helpHint"></p>
         <p class="dhint"><span data-t="fx"></span> <a href="https://github.com/patch-gg/pixelfx">pixelfx</a> (MIT License, &copy; 2026 Patch)</p>
       </div>
@@ -267,6 +281,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
     <div class="ov shop" id="recs" hidden><div class="shop-h"><h2 data-t="cu_recs"></h2><p class="wallet"><span class="coin"></span><b class="cu-wallet">0</b></p></div><div class="list" id="rec-list"></div><button class="big" data-t="back"></button></div>
     <div class="ov shop" id="share" hidden><div class="shop-h"><h2 data-t="cu_share"></h2></div><img id="cu-img" alt=""><p class="small" data-t="cu_shareHint"></p>
 <div class="row"><button class="cu-btn gold" id="cu-sh-link" data-t="cu_shareLink"></button><button class="cu-btn" id="cu-sh-save" data-t="cu_save"></button><button class="cu-btn" id="cu-sh-copy" data-t="cu_copy"></button></div><button class="big" data-t="back"></button></div>
+    <div class="hintov" id="hint" hidden><div class="hcard" id="h-card" role="dialog" aria-live="polite"><div class="hh"><b id="h-t"></b><span id="h-n"></span></div><p id="h-b"></p><div class="hfoot"><span data-t="hintTap"></span><button id="h-off" data-t="hintOff"></button></div></div></div>
     <div class="ov" id="pause" hidden>
       <h1 data-t="pause"></h1>
       <button class="big" id="resume" data-t="resume"></button>

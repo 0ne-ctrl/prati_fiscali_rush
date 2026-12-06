@@ -7,6 +7,7 @@ import { initAudioUnlock } from "./audio/synth.js";
 import { resize } from "./core/screen.js";
 import { initDebugMenu, initDebugState } from "./debug/debug-menu.js";
 import { spawnBird } from "./entities/birds.js";
+import { initHints } from "./game/hints.js";
 import { initInput } from "./game/input.js";
 import { frame } from "./game/loop.js";
 import { initFeatureLinks, initProgress } from "./game/progress-setup.js";
@@ -22,6 +23,7 @@ function boot() {
   initDebugMenu();
   initInput();
   initButtons();
+  initHints();
   initDevice();
   initProgress();
   initFeatureLinks();

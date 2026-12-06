@@ -34,7 +34,7 @@ src/
 
   game/        la partita / the run itself
                state (tutto lo stato / all state), loop, update, flow, input, layout,
-               damage, difficulty, economy, tutorial, zone-progress, progress-setup
+               damage, difficulty, economy, tutorial, hints, zone-progress, progress-setup
   world/       zone-map, zones, scenery, weather, daylight
   entities/    birds, droppings, obstacles, pickups, carwash
   powerups/    car-powers (scudo, turbo / shield, turbo), road-powerups, coffee-break
@@ -71,11 +71,17 @@ Tutto resta nel `localStorage` del browser. Le chiavi si chiamano ancora `piccio
 
 Everything stays in the browser's `localStorage`. The keys are still called `piccioni-*`, after the game's first name: **do not rename them**, or players lose their progress. They are listed in `src/core/storage.js`. Saves from older versions are completed on load, with tests in `tests/saves.test.js`.
 
+## Suggerimenti / Hints
+
+Oltre al tutorial guidato, la prima volta che succede qualcosa (un boss, un evento, un passeggero, ogni power-up, un tipo di traffico, la pioggia, una zona nuova...) la corsa si ferma e una scheda breve spiega cosa fare, con una freccia sulla cosa. Ognuna compare una volta sola: l'elenco e il salvataggio sono in `src/data/hints.js`, quando compare ciascuna in `src/game/hints.js`. Dalle Opzioni si spengono o si rivedono tutte.
+
+Besides the guided tutorial, the first time something happens (a boss, an event, a passenger, each power-up, a kind of traffic, rain, a new zone...) the run stands still and a short card says what to do, with an arrow on the thing. Each comes once: the list and what is remembered are in `src/data/hints.js`, when each one comes up in `src/game/hints.js`. The options turn them off or show them all again.
+
 ## Debug
 
-Aggiungi `#debug` all'indirizzo oppure tocca 7 volte il titolo: si apre un menu per saltare a una zona, provocare boss, eventi e power-up, provare i suoni, caricare un salvataggio vecchio o azzerare tutto.
+Aggiungi `#debug` all'indirizzo oppure tocca 7 volte il titolo: si apre un menu per saltare a una zona, provocare boss, eventi e power-up, provare i suoni, caricare un salvataggio vecchio, sfogliare o azzerare i suggerimenti, o azzerare tutto.
 
-Add `#debug` to the address or tap the title 7 times: a menu to jump to a zone, trigger bosses, events and power-ups, try the sounds, load an old save or wipe everything.
+Add `#debug` to the address or tap the title 7 times: a menu to jump to a zone, trigger bosses, events and power-ups, try the sounds, load an old save, flip through or reset the hints, or wipe everything.
 
 ## App installabile / Installable app
 
