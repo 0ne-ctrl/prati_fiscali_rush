@@ -124,6 +124,9 @@ const CARS = {
 if (!CARS[SAVE.car]) SAVE.car = "red";
 const curCar = () => CARS[SAVE.car];
 let maxLives = 3, runCoins = 0, wipeT = 0, shieldHits = 0, shieldFx = null, coinT = 3;
+// the road shield (scudo): a power-up found on the road; for SCUDO_T seconds nothing can hurt the car
+const SCUDO_T = 8;
+let scudoT = 0, scudoAt = 450, scudoFx = null, scudoTick = 0;
 const coinFx = createFx(COIN, { seed: 3 });
 
 // ---------- state
@@ -273,6 +276,11 @@ const SND = {
   ding: () => { tone(1319, 1319, 0.35, "sine", 0.06); tone(1047, 1047, 0.5, "sine", 0.06, 0.28); },
   wash: () => { noise(1.1, 0.16, 1100, 0, "bandpass"); noise(0.9, 0.08, 5000, 0.1, "highpass"); for (let i = 0; i < 7; i++) tone(rnd(700, 1400), rnd(1500, 2600), 0.06, "sine", 0.035, 0.12 + i * 0.11); },
   shine: () => { [1568, 2093, 2637, 3136].forEach((f, i) => tone(f, f, 0.12, "triangle", 0.035, i * 0.06)); },
+  scudo: () => { [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, f * 1.01, 0.12, "triangle", 0.06, i * 0.06)); tone(262, 523, 0.5, "square", 0.03, 0.05); noise(0.5, 0.06, 6000, 0.1, "highpass"); },
+  ting: () => { tone(2400, 1800, 0.18, "triangle", 0.05); tone(3200, 2600, 0.1, "sine", 0.03, 0.02); },
+  bonk: () => { tone(1600, 900, 0.15, "triangle", 0.06); noise(0.18, 0.18, 900); tone(200, 120, 0.15, "square", 0.04); },
+  scudoTick: () => tone(1760, 1760, 0.04, "triangle", 0.035),
+  scudoEnd: () => { [1047, 784, 523].forEach((f, i) => tone(f, f * 0.98, 0.12, "triangle", 0.05, i * 0.08)); },
   kick: () => { noise(0.2, 0.3, 1800, 0, "bandpass"); [900, 700, 1100].forEach((f, i) => tone(f, f * 0.8, 0.05, "square", 0.03, i * 0.05)); },
 };
 
@@ -398,7 +406,8 @@ const TX = {
     ev_flock: "Stormo", ev_gull: "Gabbiano", ev_splat: "Cacca sul vetro", ev_sponge: "Spugna", ev_cornetto: "Cornetto", ev_coins: "Monete", ev_umb: "Ombrello", ev_tut: "Tutorial",
     dgSave: "Salvataggio", sv_unlock: "Sblocca tutto", sv_wipe: "Azzera upgrade e auto", sv_tut: "Rivedi tutorial", sv_best: "Azzera record", sv_all: "Azzera tutto",
     sv_allQ: "Sicuro? Tocca ancora", dgOff: "Spegni menu debug",
-    i_light: "SEMAFORO", i_wash: "LAVAGGIO", i_wx: "METEO", i_flock: "STORMO", i_god: "INVINCIBILE",
+    i_light: "SEMAFORO", i_wash: "LAVAGGIO", i_wx: "METEO", i_flock: "STORMO", i_god: "INVINCIBILE", i_scudo: "SCUDO",
+    scudoPop: "SCUDO!", blocked: "PARATA!", ev_scudo: "Scudo",
   },
   en: {
     aria: "Game screen: a red car on a Roman street, pigeons overhead",
@@ -441,7 +450,8 @@ const TX = {
     ev_flock: "Flock", ev_gull: "Seagull", ev_splat: "Splat on glass", ev_sponge: "Sponge", ev_cornetto: "Cornetto", ev_coins: "Coins", ev_umb: "Umbrella", ev_tut: "Tutorial",
     dgSave: "Save data", sv_unlock: "Unlock everything", sv_wipe: "Reset upgrades and cars", sv_tut: "Show tutorial again", sv_best: "Reset best", sv_all: "Reset everything",
     sv_allQ: "Sure? Tap again", dgOff: "Turn debug menu off",
-    i_light: "LIGHT", i_wash: "WASH", i_wx: "WEATHER", i_flock: "FLOCK", i_god: "INVINCIBLE",
+    i_light: "LIGHT", i_wash: "WASH", i_wx: "WEATHER", i_flock: "FLOCK", i_god: "INVINCIBLE", i_scudo: "SHIELD",
+    scudoPop: "SHIELD!", blocked: "BLOCKED!", ev_scudo: "Shield",
   },
 };
 let lang = "it";
@@ -583,7 +593,7 @@ function reset() {
   tod0 = pick([0, 0, 0.3, 0.52]); rainOn = false; wxAt = rnd(250, 650); washT = 7; lightAt = rnd(300, 450); todName = ""; washAt = rnd(450, 700); shineT = 0;
   meters = 0; bonus = 0; lives = maxLives; inv = 0; dodged = 0; streak = 0; cornetti = 0; splatFx = null; runCoins = 0;
   car.splats = []; car.x = car.tx = W / 2; car.lane = 0; car.lf = 0; car.hop = 0; obs = []; obsT = 5; spawnT = 2.4; itemT = 9; flockAt = 400; seg = ""; coinT = 3.5;
-  wipeT = WIPE[SAVE.up.wipers]; shieldHits = 0; shieldFx = null;
+  wipeT = WIPE[SAVE.up.wipers]; shieldHits = 0; shieldFx = null; scudoT = 0; scudoFx = null; scudoAt = rnd(350, 600);
   if (SAVE.umb > 0) { SAVE.umb--; store(); shieldHits = 3; shieldFx = createFx(SHIELD, { palette: PAL.bubble, seed: 4 }); }
 }
 function start() {
@@ -596,7 +606,7 @@ function start() {
   SND.beep(false); setTimeout(() => SND.beep(false), 730); setTimeout(() => SND.beep(false), 1460); setTimeout(() => { SND.beep(true); SND.horn(); if (st === "play" || st === "count") startMusic(); }, 2200);
 }
 function gameOver() {
-  st = "over"; stopMusic(0.2);
+  st = "over"; stopMusic(0.2); scudoT = 0; scudoFx = null;
   const score = Math.floor(meters) + bonus, isBest = score > best;
   if (isBest) { best = score; try { localStorage.setItem("piccioni-best", String(best)); } catch (e) {} }
   $("o-score").textContent = score;
@@ -617,6 +627,13 @@ function gameOver() {
 }
 function hit(p) {
   if (inv > 0) return;
+  if (scudoT > 0) {
+    // the shield shrugs droppings off and leaves the umbrella's charges for later
+    shake = 1.5;
+    addFx(SPARK, { x: Math.round(p.x), y: Y.carTop - 12, palette: PAL.gold, seed: (R0() * 99) | 0 });
+    decals.push({ x: p.x + scroll + (p.x < car.x ? -26 : 26), y: landY(carLane()) + 2, big: p.big });
+    SND.ting(); return;
+  }
   if (shieldHits > 0) {
     shieldHits--; shake = 2;
     addFx(SPARK, { x: Math.round(p.x), y: Y.carTop - 8, palette: PAL.bubbleSpark, seed: (R0() * 99) | 0 });
@@ -760,6 +777,14 @@ function jump() {
 }
 function crash(o) {
   if (inv > 0) return;
+  if (scudoT > 0) {
+    // with the shield on, traffic is knocked out of the way and potholes are rolled over
+    shake = 3;
+    addFx(SPARK, { x: Math.round(car.x + curCar().hw), y: Y.car - 12, palette: PAL.gold, seed: (R0() * 99) | 0 });
+    if (o.k !== "hole") { addFx(POOF, { x: Math.round(o.x), y: laneBase(o.home ?? o.lane) - 8, palette: PAL.splash, seed: (R0() * 99) | 0 }); o.x = -999; }
+    pops.push({ x: car.x, y: Y.carTop - 44, s: L("blocked"), t: 1.1, c: C.gold });
+    SND.bonk(); return;
+  }
   lives--; inv = 1.2; shake = 8; streak = 0;
   const cc = curCar(); car.splats.push({ crack: 1, dx: rnd(-cc.hw * 0.5, cc.hw * 0.2) | 0, dy: -(rnd(cc.h * 0.55, cc.h * 0.8) | 0) });
   addFx(POW, { x: Math.round(car.x), y: Y.carTop - 18, text: o.k === "hole" ? L("hole") : L("crash"), seed: (R0() * 99) | 0 });
@@ -869,6 +894,10 @@ function update(dt) {
 
   if (playing && tut < 0) {
     itemT -= dt; if (itemT <= 0) { spawnItem(); itemT = rnd(8, 14); }
+    if (meters >= scudoAt) {
+      if (scudoT > 0 || items.some((i) => i.k === "scudo")) scudoAt = meters + 100;
+      else { items.push({ x: scroll + W + 20, k: "scudo", ph: 0, lane: R0() < 0.5 ? 0 : 1 }); scudoAt = meters + rnd(700, 1100); }
+    }
     coinT -= dt;
     if (coinT <= 0) { const n = 3 + ((R0() * 4) | 0), x0 = scroll + W + 20; const ln = R0() < 0.5 ? 0 : 1; for (let i = 0; i < n; i++) items.push({ x: x0 + i * 16, k: "coin", ph: i, lane: ln }); coinT = rnd(2.5, 4.5); }
     if (WIPE[SAVE.up.wipers] && lives < maxLives) {
@@ -881,6 +910,12 @@ function update(dt) {
     } else wipeT = WIPE[SAVE.up.wipers];
   }
   coinFx.update(dt); if (shieldFx) shieldFx.update(dt);
+  if (scudoT > 0 && (playing || st === "dying")) {
+    scudoT -= dt; scudoFx.update(dt);
+    // the last 2 seconds tick down, so you know it is about to go
+    if (scudoT < 2 && scudoT > 0) { scudoTick -= dt; if (scudoTick <= 0) { scudoTick = 0.5; SND.scudoTick(); } }
+    if (scudoT <= 0) { scudoT = 0; scudoFx = null; addFx(POOF, { x: Math.round(car.x), y: Y.carTop + 4, palette: PAL.gold, seed: 15 }); SND.scudoEnd(); }
+  }
   const mag = MAGNET[SAVE.up.magnet];
   for (const it of items) {
     let ix = it.x - scroll;
@@ -897,6 +932,12 @@ function update(dt) {
         addFx(POOF, { x: Math.round(car.x), y: Y.carTop + 6, palette: PAL.soap, seed: (R0() * 99) | 0 });
         addFx(BURST, { x: Math.round(car.x), y: Y.carTop, palette: PAL.soap, seed: 3 });
         pops.push({ x: car.x, y: Y.carTop - 34, s: L("clean"), t: 1.2, c: C.glassL }); SND.sponge();
+      } else if (it.k === "scudo") {
+        scudoT = SCUDO_T; scudoTick = 0;
+        if (!scudoFx) scudoFx = createFx(SHIELD, { radius: 31, seed: 6 });
+        addFx(BURST, { x: Math.round(car.x), y: Y.carTop, palette: PAL.gold, seed: 13 });
+        addFx(SPARK, { x: Math.round(car.x), y: Y.carTop - 6, palette: PAL.gold, seed: 14 });
+        pops.push({ x: W / 2, y: 80, s: L("scudoPop"), t: 1.6, c: C.gold, big: 1 }); SND.scudo();
       } else { SND.cornetto();
         bonus += 50; cornetti++;
         addFx(BURST, { x: Math.round(car.x), y: Y.carTop, palette: PAL.gold, seed: 7 });
@@ -1201,6 +1242,7 @@ function drawItems(lane) {
     if (it.k === "coin") { coinFx.options.x = Math.round(it.x - scroll); coinFx.options.y = gy + 3; coinFx.draw(F); continue; }
     const x = Math.round(it.x - scroll), y = Math.round(gy - 6 + Math.sin(t * 5 + it.ph) * 2);
     p.rect(x - 6, gy + 2, 12, 2, C.shadow, 0.5);
+    if (it.k === "scudo") { drawScudo(p, x, y - 3); continue; }
     p.glow(x, y, 10, it.k === "sponge" ? h("#a8e0ff") : h("#ffcf60"), 0.35);
     if (it.k === "sponge") {
       R(x - 6, y - 4, 12, 7, h("#f2d23a")); R(x - 6, y + 1, 12, 2, h("#3a9a4a"));
@@ -1211,6 +1253,15 @@ function drawItems(lane) {
       R(x - 3, y - 3, 1, 1, C.white); R(x + 1, y - 4, 1, 1, C.white); R(x + 3, y - 2, 1, 1, C.white);
     }
   }
+}
+// the shield pickup: a red Roman scutum with a gold rim and boss, glowing and winking
+const SCUTUM = [".kkkkkkkkkk.", "kggggggggggk", "kgrrrrrrrrgk", "kgrgrrrrgrgk", "kgrrrggrrrgk", "kgrrgwwgrrgk", "kgggwwgggggk", "kgrrgggdrrgk", "kgrrrddrrrgk", "kgrgrrrrgrgk", "kgrrrrrrrrgk", "kgeeeeeeeegk", "kggggggggggk", ".kkkkkkkkkk."];
+const SCUTUM_PAL = { k: "#2a1006", g: "#ffc626", d: "#c08414", r: "#c8202a", e: "#8a1218", w: "#fff8c4" };
+function drawScudo(p, x, y) {
+  p.glow(x, y, 16, h("#ffd25e"), 0.45 + 0.15 * Math.sin(t * 6));
+  p.sprite(SCUTUM, SCUTUM_PAL, x - 6, y - 7);
+  const k = Math.floor(t * 4) % 6;
+  if (k < 2) { const sx = x + (k ? -4 : 4), sy = y + (k ? 3 : -5); R(sx, sy - 1, 1, 3, C.white); R(sx - 1, sy, 3, 1, C.white); }
 }
 function drawMarkers() {
   const p = P(), g = grav();
@@ -1240,7 +1291,12 @@ function drawCar() {
       R(sx, sy - 1, 1, 3, c); R(sx - 1, sy, 3, 1, c);
     }
   }
-  if (shieldFx) { shieldFx.options.x = cx; shieldFx.options.y = Y.car + 4; shieldFx.draw(F); }
+  if (scudoFx) {
+    // the gold shield hides the umbrella bubble while it lasts; it blinks in its last 2 seconds
+    if (scudoT > 2 || Math.floor(t * 8) % 2) { scudoFx.options.x = cx; scudoFx.options.y = Y.car + 4; scudoFx.draw(F); }
+    const bw = 30, bx = cx - bw / 2, bt = Y.car - 58, f = clamp(scudoT / SCUDO_T, 0, 1);
+    R(bx - 1, bt - 1, bw + 2, 4, C.ink); R(bx, bt, Math.ceil(bw * f), 2, scudoT > 2 ? C.gold : h("#ff8a2a"));
+  } else if (shieldFx) { shieldFx.options.x = cx; shieldFx.options.y = Y.car + 4; shieldFx.draw(F); }
 }
 function wheel(p, wx, wy, r, a, hub) {
   p.circle(wx, wy, r, C.tire); p.circle(wx, wy, r * 0.45, hub || C.hub);
@@ -1583,6 +1639,7 @@ function dbgInfo(p) {
     fps + " FPS  V " + Math.round(speed) + "  X" + DBG.ts + (DBG.god ? "  " + L("i_god") : ""),
     L("i_light") + " " + m(lightAt) + "  " + L("i_wash") + " " + m(washAt),
     L("i_wx") + " " + m(wxAt) + "  " + L("i_flock") + " " + m(flockAt),
+    L("i_scudo") + " " + (scudoT > 0 ? scudoT.toFixed(1) + "S" : m(scudoAt)),
   ];
   lines.forEach((s, i) => p.text(s, 4, 52 + i * 8, C.cream, { font: "mini", outline: C.ink }));
 }
@@ -1610,7 +1667,7 @@ function dbgTod(ph) { tod0 = (((ph - meters / TOD_LEN) % 1) + 1) % 1; }
 function dbgJump(d) {
   meters += d; tod0 = (((tod0 - d / TOD_LEN) % 1) + 1) % 1;
   flockAt = Math.max(flockAt, meters + 100); wxAt = Math.max(wxAt, meters + 60);
-  lightAt = Math.max(lightAt, meters + 60); washAt = Math.max(washAt, meters + 60);
+  lightAt = Math.max(lightAt, meters + 60); washAt = Math.max(washAt, meters + 60); scudoAt = Math.max(scudoAt, meters + 60);
 }
 const DBG_EV = {
   wash: () => {
@@ -1634,6 +1691,7 @@ const DBG_EV = {
   sponge: () => items.push({ x: scroll + W + 20, k: "sponge", ph: 0, lane: car.lane }),
   cornetto: () => items.push({ x: scroll + W + 20, k: "cornetto", ph: 0, lane: car.lane }),
   coins: () => { for (let i = 0; i < 6; i++) items.push({ x: scroll + W + 20 + i * 16, k: "coin", ph: i, lane: car.lane }); },
+  scudo: () => items.push({ x: scroll + W + 20, k: "scudo", ph: 0, lane: car.lane }),
   umb: () => { shieldHits = 3; shieldFx = createFx(SHIELD, { palette: PAL.bubble, seed: 4 }); SND.shield(); },
 };
 for (const k of ["bus", "car", "moto", "kick", "dp", "hole"]) DBG_EV[k] = () => {
@@ -1675,7 +1733,7 @@ function dbgRender() {
   grid(L("dgCheat"), [[L("dgGod"), tog("god"), DBG.god], [L("dgInfo"), tog("info"), DBG.info]]);
   grid(L("dgSpeed"), [0.5, 1, 2, 4].map((v) => [String(v).replace(".", lang === "it" ? "," : ".") + "x", () => { DBG.ts = v; dbgStore(); SND.click(); dbgRender(); }, DBG.ts === v]), "", 4);
   grid(L("dgJump"), [250, 1000].map((d) => ["+" + d + " m", () => { dbgClose(); dbgRun(); dbgJump(d); SND.pick(); }]));
-  grid(L("dgEvents"), ["wash", "light", "rain", "day", "sunset", "night", "bus", "car", "moto", "kick", "dp", "hole", "flock", "gull", "splat", "sponge", "cornetto", "coins", "umb", "tut"].map((k) => [L("ev_" + k), () => dbgEvent(k)]), L("dgEvHint"));
+  grid(L("dgEvents"), ["wash", "light", "rain", "day", "sunset", "night", "bus", "car", "moto", "kick", "dp", "hole", "flock", "gull", "splat", "sponge", "cornetto", "coins", "scudo", "umb", "tut"].map((k) => [L("ev_" + k), () => dbgEvent(k)]), L("dgEvHint"));
   grid(L("dgSave") + " · " + SAVE.coins, [["+100", () => dbgSave("c100")], ["+1000", () => dbgSave("c1000")], [L("sv_unlock"), () => dbgSave("unlock")], [L("sv_wipe"), () => dbgSave("wipe")], [L("sv_tut"), () => dbgSave("tut")], [L("sv_best"), () => dbgSave("best")], [performance.now() - allArm < 3000 ? L("sv_allQ") : L("sv_all"), () => dbgSave("all"), performance.now() - allArm < 3000]]);
   grid("", [[L("dgOff"), () => { DBG.on = false; DBG.god = false; DBG.info = false; DBG.ts = 1; dbgStore(); dbgClose(); }]]);
   list.scrollTop = top;
