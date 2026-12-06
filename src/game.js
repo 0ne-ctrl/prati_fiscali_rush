@@ -30,6 +30,9 @@ const PAL = {
   turbo: ["#3a1a08", "#a83a10", "#ff6a1a", "#ffa830", "#ffe066", "#a3dcff", "#ffffff"],
   pigeon: ["#121418", "#262a32", "#3c424c", "#59606c", "#7c8490", "#a8b0bc", "#e2e6ec"],
   pigeonNeck: ["#1e2a3a", "#2f6a56", "#6a5a9a", "#a8d0b8"],
+  // starlings: nearly black, glossed purple and green, speckled pale
+  starling: ["#07060c", "#120f1c", "#1e1a2c", "#2c2640", "#40385a", "#6a6088", "#d8d0ea"],
+  starBreast: ["#141a1c", "#2a4a3a", "#4a3a6e", "#b8a8d8"],
   gull: ["#2a2e36", "#5a626e", "#8a94a0", "#b8c0ca", "#dde2e8", "#f2f4f6", "#ffffff"],
   gullBreast: ["#9aa2ac", "#d8dde2", "#f4f6f8", "#ffffff"],
   poop: ["#141a0c", "#3a3a1a", "#6e6a3a", "#b4ae7a", "#e6e2c0", "#fbfae8", "#ffffff"],
@@ -125,6 +128,8 @@ const CARS = {
 };
 if (!CARS[SAVE.car]) SAVE.car = "red";
 const curCar = () => CARS[SAVE.car];
+// SAVE.zone: the furthest zone reached (unlocked as a start); SAVE.start: the zone chosen on the title screen
+const startZone = () => clamp(SAVE.start | 0, 0, SAVE.zone | 0);
 let maxLives = 3, runCoins = 0, wipeT = 0, shieldHits = 0, shieldFx = null, coinT = 3;
 // the road shield (scudo): a power-up found on the road; for SCUDO_T seconds nothing can hurt the car
 const SCUDO_T = 8;
@@ -152,40 +157,111 @@ function addFx(mod, o, layer = "top", rx = null) {
   return fx;
 }
 
-// ---------- world generation
+// ---------- world generation: what is built depends on the zone being driven through
 function mkB(x) {
   const [c, d] = pick(BC), maxH = Math.min(190, H - 104 - 150);
   return { x, w: rnd(50, 84) | 0, h: rnd(100, Math.max(110, maxH)) | 0, c, d, sh: pick(SH), bal: R0() < 0.6, shop: pick(SHOPS), awn: pick(AWN), ant: R0() < 0.65, s: (R0() * 99) | 0 };
 }
+// one landmark per visit to a zone (the Vittoriano, the Colosseum, the Synagogue), soon after it starts
+let landmark = "";
+const visitKey = () => Math.floor((meters + zoneOff) / ZCYCLE) + ":" + zoneCur;
+function mkZoneB(x, z) {
+  const s = (R0() * 99) | 0, maxH = Math.min(150, H - 104 - 170);
+  const lm = landmark !== visitKey() && (st === "title" || zoneAt(meters)[1] > 60);
+  if (z === "tevere") {
+    // across the river: the far bank's houses, low and hazy, and now and then a bridge or the Synagogue's square dome
+    if (lm) { landmark = visitKey(); return { x, k: "sinag", w: 70, h: 92, s }; }
+    if (R0() < 0.16) return { x, k: "bridge", w: 96, h: 40, s };
+    const [c, d] = pick(BC);
+    return { x, k: "bank", w: rnd(34, 56) | 0, h: rnd(38, 74) | 0, c, d, sh: pick(SH), s };
+  }
+  if (z === "venezia") {
+    if (lm) { landmark = visitKey(); return { x, k: "vitt", w: 196, h: Math.min(150, maxH + 20), s }; }
+    if (R0() < 0.18) return { x, k: "col", w: 26, h: Math.min(140, maxH + 10), s };
+    return { x, k: "palazzo", w: rnd(64, 96) | 0, h: rnd(90, Math.max(96, maxH)) | 0, c: pick([h("#c89a6a"), h("#b8805a"), h("#d4b088"), h("#c07a52")]), s };
+  }
+  // fori
+  if (lm) { landmark = visitKey(); return { x, k: "colos", w: 190, h: Math.min(140, maxH + 10), s }; }
+  if (R0() < 0.4) return { x, k: "cols", w: rnd(44, 70) | 0, h: rnd(60, 96) | 0, s };
+  return { x, k: "ruin", w: rnd(46, 80) | 0, h: rnd(40, 88) | 0, s };
+}
 function gen() {
-  const bs = scroll * 0.55, fs = scroll * 0.2;
-  while (bLast < bs + W + 30) { const b = mkB(bLast); bldgs.push(b); bLast += b.w + (R0() < 0.3 ? rnd(6, 18) | 0 : 0); }
+  const bs = scroll * 0.55, fs = scroll * 0.2, z = ZID();
+  while (bLast < bs + W + 30) {
+    const b = z === "monte" ? mkB(bLast) : mkZoneB(bLast, z);
+    bldgs.push(b); bLast += b.w + (z === "monte" && R0() < 0.3 ? rnd(6, 18) | 0 : z === "fori" || z === "venezia" ? rnd(4, 20) | 0 : 0);
+  }
   bldgs = bldgs.filter((b) => b.x + b.w > bs - 6);
-  while (fLast < fs + W + 40) { far.push({ x: fLast, k: R0() < 0.45 ? "haze" : "pine", h: rnd(110, 210) | 0, w: rnd(30, 60) | 0 }); fLast += rnd(16, 38); }
+  while (fLast < fs + W + 40) {
+    // the far skyline: hazy blocks and umbrella pines; St Peter's dome behind the river, church domes in the centre
+    // St Peter's only once per visit; the centre's church domes now and then, never side by side
+    const dome = z === "tevere" ? domeKey !== visitKey() && (st === "title" || fLast > fs + W * 0.6) : z === "venezia" && R0() < 0.07 && !far.slice(-3).some((f) => f.k === "dome");
+    if (dome && z === "tevere") domeKey = visitKey();
+    far.push({ x: fLast, k: dome ? (z === "tevere" ? "cupola" : "dome") : R0() < (z === "fori" ? 0.25 : 0.45) ? "haze" : "pine", h: rnd(110, 210) | 0, w: rnd(30, 60) | 0 });
+    fLast += dome ? 60 : rnd(16, 38);
+  }
   far = far.filter((f) => f.x > fs - 70);
   while (pLast < scroll + W + 40) {
-    const k = R0() < 0.35 ? "lamp" : pick(["bin", "scooter", "lamp", "bus", "bush", "scooter", "parked", "parked", "parked"]);
-    props.push({ x: pLast, k, c: pick(SCOOT), pc: pick(PARKC), tk: R0() < 0.3, top: R0() < 0.4 }); pLast += rnd(34, 74) + (k === "parked" ? 30 : 0);
+    let k;
+    if (z === "tevere") k = pick(["lamp", "lamp", "parked", "parked", "scooter", "bus", "parked"]);
+    else if (z === "venezia") k = vigileKey !== visitKey() && pLast > scroll + W ? "vigile" : pick(["lamp", "lamp", "tourists", "bin", "bus", "tourists", "scooter"]);
+    else if (z === "fori") k = R0() < 0.12 ? "centurion" : pick(["lamp", "tourists", "tourists", "bin", "lamp", "fence", "fence"]);
+    else k = R0() < 0.35 ? "lamp" : pick(["bin", "scooter", "lamp", "bus", "bush", "scooter", "parked", "parked", "parked"]);
+    if (k === "vigile") vigileKey = visitKey();
+    props.push({ x: pLast, k, c: pick(SCOOT), pc: pick(PARKC), tk: R0() < 0.3, top: R0() < 0.4, s: (R0() * 999) | 0 }); pLast += rnd(34, 74) + (k === "parked" ? 30 : k === "vigile" ? 40 : 0);
   }
   props = props.filter((p) => p.x > scroll - 60);
   const ts = scroll * TREE_PAR;
   while (tLast < ts + W + 80) {
-    const k = R0() < 0.6 ? "pine" : "plane";
+    // plane trees all along the Tiber (where the starlings roost), pines on the Fori, a few pines in Piazza Venezia
+    const k = z === "tevere" ? "plane" : z === "fori" ? "pine" : z === "venezia" ? "pine" : R0() < 0.6 ? "pine" : "plane";
     trees.push({ x: tLast, k, top: rnd(22, 64) | 0, lean: k === "pine" ? rnd(-14, 14) : rnd(-3, 3), rw: k === "pine" ? rnd(30, 46) : rnd(20, 28), fork: R0() < 0.5, s: (R0() * 999) | 0 });
-    tLast += rnd(85, 160) | 0;
+    tLast += (z === "tevere" ? rnd(60, 100) : z === "venezia" ? rnd(180, 300) : rnd(85, 160)) | 0;
   }
   trees = trees.filter((t) => t.x > ts - 80);
 }
-const streetOf = (m) => (m % 1300 < 900 ? "VIA DEI PRATI FISCALI" : "VIALE JONIO");
+let vigileKey = "", domeKey = "";
+// ---------- zones of Rome, one after the other along a run, then round again. Each is famous for its birds:
+// home (Montesacro: Prati Fiscali and Jonio), the starlings of the Lungotevere, the pigeons of Piazza Venezia
+// and the seagulls of the Fori Imperiali. Reaching a zone unlocks it as a starting point on the title screen.
+const ZONES = [
+  { id: "monte", len: 1300 },
+  { id: "tevere", len: 1100, name: "LUNGOTEVERE DE' CENCI" },
+  { id: "venezia", len: 1100, name: "PIAZZA VENEZIA" },
+  { id: "fori", len: 1100, name: "VIA DEI FORI IMPERIALI" },
+];
+const ZCYCLE = ZONES.reduce((a, z) => a + z.len, 0);
+const zoneStart = (i) => ZONES.slice(0, i).reduce((a, z) => a + z.len, 0);
+// zoneOff shifts the run onto the zone it starts from (or where the debug menu jumped to)
+let zoneOff = 0, zoneCur = 0, zonePrev = 0, zoneEdge = -1e9;
+function zoneAt(m) {
+  let r = (((m + zoneOff) % ZCYCLE) + ZCYCLE) % ZCYCLE;
+  for (let i = 0; i < ZONES.length; i++) { if (r < ZONES[i].len) return [i, r]; r -= ZONES[i].len; }
+  return [0, 0];
+}
+const zoneIdx = (m) => zoneAt(m)[0];
+const ZID = () => ZONES[zoneCur].id;
+const streetOf = (m) => { const [i, r] = zoneAt(m); return i ? ZONES[i].name : r < 900 ? "VIA DEI PRATI FISCALI" : "VIALE JONIO"; };
+// the zone of something on screen: what came before the zone edge (where the new zone came into view) is the old zone
+const zoneAtX = (wx) => (wx < zoneEdge ? zonePrev : zoneCur);
+// start the world over in the current zone (on the title screen, at the start of a run, from the debug menu)
+function regenWorld() {
+  bldgs = []; far = []; props = []; trees = [];
+  bLast = scroll * 0.55 - 20; fLast = scroll * 0.2 - 30; pLast = scroll - 20; tLast = scroll * TREE_PAR - 40 + rnd(0, 60);
+  zonePrev = zoneCur; zoneEdge = -1e9; landmark = ""; vigileKey = ""; domeKey = "";
+  gen();
+}
 
 // ---------- spawning
-function spawnBird(fromFlock, forceGull) {
-  const gull = forceGull || meters > 350 && R0() < Math.min(0.3, meters / 3000);
+function spawnBird(fromFlock, forceGull, forceStar) {
+  // which bird depends on the zone: starlings on the Lungotevere, only pigeons in Piazza Venezia, gulls on the Fori
+  const z = ZID(), star = !forceGull && (forceStar || (z === "tevere" && R0() < (fromFlock ? 0.85 : 0.55)));
+  const gull = !star && (forceGull || (z === "fori" ? R0() < 0.6 : z !== "venezia" && meters > 350 && R0() < Math.min(0.3, meters / 3000)));
   const dir = R0() < 0.5 ? 1 : -1, sp = rnd(34, 62) * (gull ? 0.8 : 1);
   const y0 = rnd(44, Math.max(80, H - 210));
   const b = {
     x: dir > 0 ? -24 : W + 24, y0, y: y0, vx: dir * sp, ph: rnd(0, 6), gull, dropT: rnd(0.4, 1.4), tries: 0, aim: false,
-    fx: createFx(BIRD, gull ? { palette: PAL.gull, breast: PAL.gullBreast, flip: dir < 0, seed: (R0() * 999) | 0 } : { palette: PAL.pigeon, breast: PAL.pigeonNeck, flip: dir < 0, seed: (R0() * 999) | 0 }),
+    star, fx: createFx(BIRD, { palette: gull ? PAL.gull : star ? PAL.starling : PAL.pigeon, breast: gull ? PAL.gullBreast : star ? PAL.starBreast : PAL.pigeonNeck, flip: dir < 0, seed: (R0() * 999) | 0 }),
   };
   b.fx.update(rnd(0, 2.4));
   if (fromFlock) b.x = dir > 0 ? rnd(-90, -20) : rnd(W + 20, W + 90);
@@ -194,11 +270,11 @@ function spawnBird(fromFlock, forceGull) {
 function schedule(b) {
   const playing = st === "play";
   b.aim = playing && R0() < Math.min(0.8, 0.2 + meters / 1800);
-  b.dropT = rnd(0.9, 2.2) * (b.gull ? 1.3 : 1); b.tries = 0;
+  b.dropT = rnd(0.9, 2.2) * (b.gull ? 1.3 : b.star ? 0.8 : 1); b.tries = 0;
 }
 function drop(b) {
   const lane = b.aim ? car.lane : R0() < 0.5 ? 0 : 1;
-  poops.push({ x: b.x + (b.vx > 0 ? -3 : 3), y: b.y + 8, vx: b.vx * 0.3, vy: 18, big: b.gull, lane, gy: landY(lane) });
+  poops.push({ x: b.x + (b.vx > 0 ? -3 : 3), y: b.y + 8, vx: b.vx * 0.3, vy: 18, big: b.gull, star: b.star, lane, gy: landY(lane) });
   if (b.gull && st === "play") SND.whistle();
   schedule(b);
 }
@@ -292,6 +368,9 @@ const SND = {
   turboEnd: () => { tone(700, 140, 0.45, "sawtooth", 0.03); noise(0.3, 0.08, 1200, 0, "bandpass"); },
   whoosh: () => noise(0.18, 0.1, 1800, 0, "bandpass"),
   scudoEnd: () => { [1047, 784, 523].forEach((f, i) => tone(f, f * 0.98, 0.12, "triangle", 0.05, i * 0.08)); },
+  // a chattering of starlings, and a seagull's laugh
+  chirp: () => { for (let i = 0; i < 9; i++) { const f = rnd(2600, 4200); tone(f, f * rnd(0.7, 1.3), 0.05, "sine", 0.02, i * 0.06 + rnd(0, 0.03)); } },
+  gull: () => { for (let i = 0; i < 4; i++) tone(1300 - i * 60, 700, 0.16, "sawtooth", 0.018, i * 0.19); },
   kick: () => { noise(0.2, 0.3, 1800, 0, "bandpass"); [900, 700, 1100].forEach((f, i) => tone(f, f * 0.8, 0.05, "square", 0.03, i * 0.05)); },
 };
 
@@ -434,6 +513,13 @@ const TX = {
     i_light: "SEMAFORO", i_wash: "LAVAGGIO", i_wx: "METEO", i_flock: "STORMO", i_god: "INVINCIBILE", i_scudo: "SCUDO",
     scudoPop: "SCUDO!", blocked: "PARATA!", ev_scudo: "Scudo",
     turboPop: "TURBO!", turboSub: "PUNTI X2", blown: "VOLATA VIA!", screech: "FRENATA!", ev_turbo: "Turbo", i_turbo: "TURBO",
+    zn0: "Montesacro", zn1: "Lungotevere", zn2: "Piazza Venezia", zn3: "Fori Imperiali", zStart: "Da: ",
+    zb_monte: "MONTESACRO", zh_monte: "SI TORNA A CASA, TRA PRATI FISCALI E JONIO",
+    zb_tevere: "STORNI!", zh_tevere: "LUNGOTEVERE: GUANO SULL'ASFALTO, SI SCIVOLA",
+    zb_venezia: "PICCIONI!", zh_venezia: "PIAZZA VENEZIA: PICCIONI OVUNQUE",
+    zb_fori: "GABBIANI!", zh_fori: "FORI IMPERIALI: CACCHE GIGANTI E SANPIETRINI",
+    zoneNew: "NUOVA PARTENZA SBLOCCATA!", flockS: "STORNI!", holeF: "SANPIETRINO!",
+    dgZone: "Vai alla zona", dgZoneHint: "La corsa riparte dall'inizio della zona scelta.", i_zone: "ZONA",
   },
   en: {
     aria: "Game screen: a red car on a Roman street, pigeons overhead",
@@ -479,6 +565,13 @@ const TX = {
     i_light: "LIGHT", i_wash: "WASH", i_wx: "WEATHER", i_flock: "FLOCK", i_god: "INVINCIBLE", i_scudo: "SHIELD",
     scudoPop: "SHIELD!", blocked: "BLOCKED!", ev_scudo: "Shield",
     turboPop: "TURBO!", turboSub: "POINTS X2", blown: "BLOWN AWAY!", screech: "SCREECH!", ev_turbo: "Turbo", i_turbo: "TURBO",
+    zn0: "Montesacro", zn1: "Lungotevere", zn2: "Piazza Venezia", zn3: "Fori Imperiali", zStart: "From: ",
+    zb_monte: "MONTESACRO", zh_monte: "BACK HOME, PRATI FISCALI AND JONIO",
+    zb_tevere: "STARLINGS!", zh_tevere: "LUNGOTEVERE: GUANO ON THE ROAD, IT'S SLIPPERY",
+    zb_venezia: "PIGEONS!", zh_venezia: "PIAZZA VENEZIA: PIGEONS EVERYWHERE",
+    zb_fori: "SEAGULLS!", zh_fori: "FORI IMPERIALI: GIANT SPLATS AND COBBLES",
+    zoneNew: "NEW START UNLOCKED!", flockS: "STARLINGS!", holeF: "LOOSE COBBLE!",
+    dgZone: "Go to zone", dgZoneHint: "The run carries on from the start of that zone.", i_zone: "ZONE",
   },
 };
 let lang = "it";
@@ -490,11 +583,12 @@ function applyLang() {
   for (const el of document.querySelectorAll("[data-t]")) el.innerHTML = L(el.dataset.t);
   for (const el of document.querySelectorAll("[data-ta]")) el.setAttribute("aria-label", L(el.dataset.ta));
   for (const el of document.querySelectorAll("[data-l]")) el.classList.toggle("on", el.dataset.l === lang);
-  for (const m of document.querySelectorAll(".mute")) m.textContent = L("a" + audioMode);
+  // (the Tutorial button shares the .mute look but is not an audio button)
+  for (const m of document.querySelectorAll(".mute:not(.tutb)")) m.textContent = L("a" + audioMode);
   tutShow();
   $("t-best").textContent = best ? L("best") + best : "";
   if (st === "over") $("o-best").textContent = lastBest ? L("newBest") : L("best") + best;
-  showWallet();
+  showWallet(); showZone();
   if (!$("shop").hidden) renderShop();
   if (!$("dbg").hidden) dbgRender();
 }
@@ -620,6 +714,7 @@ function reset() {
   tod0 = pick([0, 0, 0.3, 0.52]); rainOn = false; wxAt = rnd(250, 650); washT = 7; lightAt = rnd(300, 450); todName = ""; washAt = rnd(450, 700); shineT = 0;
   meters = 0; bonus = 0; lives = maxLives; inv = 0; dodged = 0; streak = 0; cornetti = 0; splatFx = null; runCoins = 0;
   car.splats = []; car.x = car.tx = W / 2; car.lane = 0; car.lf = 0; car.hop = 0; obs = []; obsT = 5; spawnT = 2.4; itemT = 9; flockAt = 400; seg = ""; coinT = 3.5;
+  zoneOff = zoneStart(startZone()); zoneCur = zoneIdx(0); regenWorld();
   wipeT = WIPE[SAVE.up.wipers]; shieldHits = 0; shieldFx = null; scudoT = 0; scudoFx = null; scudoAt = rnd(350, 600);
   turboT = 0; turboM = 0; turboGain = 0; turboAt = rnd(550, 850);
   if (SAVE.umb > 0) { SAVE.umb--; store(); shieldHits = 3; shieldFx = createFx(SHIELD, { palette: PAL.bubble, seed: 4 }); }
@@ -743,8 +838,9 @@ function updateObs(dt, playing) {
     }
     if (obsT <= 0 && lightNear) obsT = 0.5;
     if (obsT <= 0) {
-      const r = R0(), late = meters > 250;
-      const k = r < 0.32 ? "hole" : r < 0.55 ? "car" : r < 0.68 ? "bus" : !late ? "car" : r < 0.8 ? "moto" : r < 0.9 ? "dp" : "kick";
+      // the Fori's cobbles (sampietrini) come loose: more holes there
+      const r = R0(), late = meters > 250, hp = ZID() === "fori" ? 0.42 : 0.32;
+      const k = r < hp ? "hole" : r < 0.55 ? "car" : r < 0.68 ? "bus" : !late ? "car" : r < 0.8 ? "moto" : r < 0.9 ? "dp" : "kick";
       let lane = k === "dp" ? 1 : R0() < 0.5 ? 0 : 1;
       const o = mkObs(k, lane);
       const eta = etaOf(o);
@@ -832,6 +928,7 @@ function crash(o) {
   const cc = curCar(); car.splats.push({ crack: 1, dx: rnd(-cc.hw * 0.5, cc.hw * 0.2) | 0, dy: -(rnd(cc.h * 0.55, cc.h * 0.8) | 0) });
   addFx(POW, { x: Math.round(car.x), y: Y.carTop - 18, text: o.k === "hole" ? L("hole") : L("crash"), seed: (R0() * 99) | 0 });
   if (o.k === "dp" || o.k === "moto" || o.k === "kick") pops.push({ x: car.x, y: Y.carTop - 44, s: L(o.k), t: 1.4, c: C.cream });
+  if (o.k === "hole" && ZID() === "fori") pops.push({ x: clamp(car.x, 40, W - 40), y: Y.carTop - 44, s: L("holeF"), t: 1.4, c: C.cream });
   if (o.k === "hole") SND.hole(); else if (o.k === "kick") SND.kick(); else { SND.crash(); if (o.k === "moto") SND.moto(); if (R0() < 0.7) setTimeout(SND.carHonk, 200); }
   if (lives <= 0 && (tut >= 0 || DBG.god)) lives = 1;
   if (lives <= 0) { st = "dying"; dieT = 1.3; stopMusic(0.3); setTimeout(SND.over, 250); }
@@ -897,7 +994,8 @@ function update(dt) {
     todName = nm;
   }
   // in the rain the car slides: steering and lane changes respond more slowly
-  const grip = curCar().steer * (1 - 0.6 * rain);
+  // starling guano makes the Lungotevere slippery (in 2015 it was closed to traffic for it): a little less grip there
+  const grip = curCar().steer * (1 - 0.6 * rain) * (ZID() === "tevere" ? 0.72 : 1);
   if (playing || st === "count") {
     if (keyDir) car.tx += keyDir * 170 * curCar().steer * dt;
     car.tx = clamp(car.tx, 24, W - 24);
@@ -912,11 +1010,25 @@ function update(dt) {
 
   const s = streetOf(meters);
   if (s !== seg) { if (seg && s === "VIALE JONIO") props.push({ x: scroll + W + 30, k: "metro" }); seg = s; }
+  const zi = zoneIdx(meters);
+  if (zi !== zoneCur) {
+    // a new zone comes into view on the right; its name, its birds, and it becomes a starting point
+    zonePrev = zoneCur; zoneCur = zi; zoneEdge = scroll + W + 10;
+    if (playing && tut < 0) {
+      zoneBanner(zi);
+    }
+  }
 
   spawnT -= dt;
   if (tut >= 0) spawnT = 1;
-  if (spawnT <= 0) { spawnBird(false); spawnT = playing ? Math.max(0.42, 1.9 - meters * 0.001) * rnd(0.7, 1.3) * (1 + 0.25 * NIGHT) : rnd(1.6, 3); }
-  if (playing && meters >= flockAt) { flockAt += 500; for (let i = 0; i < 6; i++) spawnBird(true); SND.coo(); pops.push({ x: W / 2, y: 70, s: L("flock"), t: 1.8, c: C.gold, big: 1 }); }
+  const zk = ZONE_K[ZID()];
+  if (spawnT <= 0) { spawnBird(false); spawnT = playing ? Math.max(0.42, 1.9 - meters * 0.001) * rnd(0.7, 1.3) * (1 + 0.25 * NIGHT) * zk.birds : rnd(1.6, 3); }
+  if (playing && meters >= flockAt) {
+    flockAt = meters + zk.flockEvery;
+    for (let i = 0; i < zk.flock; i++) spawnBird(true);
+    if (ZID() === "tevere") SND.chirp(); else SND.coo();
+    pops.push({ x: W / 2, y: 70, s: L(ZID() === "tevere" ? "flockS" : "flock"), t: 1.8, c: C.gold, big: 1 });
+  }
 
   for (const b of birds) {
     b.x += b.vx * dt; b.y = b.y0 + Math.sin(t * 3 + b.ph) * 3;
@@ -941,7 +1053,7 @@ function update(dt) {
     if (playing && p.lane === carLane() && p.y >= Y.carTop && p.y <= Y.car - 4 && Math.abs(p.x - car.x) < hw) { p.dead = 1; hit(p); continue; }
     if (p.y >= p.gy) {
       p.dead = 1;
-      decals.push({ x: p.x + scroll, y: p.gy + rnd(-2, 3), big: p.big });
+      decals.push({ x: p.x + scroll, y: p.gy + rnd(-2, 3), big: p.big, star: p.star });
       if (fxs.filter((f) => f.fx.meta === SPLASH.meta).length < 5) addFx(SPLASH, { x: Math.round(p.x), y: Math.round(p.gy), palette: PAL.splash, stone: false, seed: (R0() * 999) | 0 }, "world", p.x + scroll);
       if (playing) {
         dodged++; streak++; SND.plop();
@@ -1032,6 +1144,29 @@ function update(dt) {
   inv = Math.max(0, inv - dt); shake = Math.max(0, shake - dt * 18);
   if (splatFx) { splatFx.age += dt; splatFx.a -= dt * 0.9; if (splatFx.a <= 0) splatFx = null; }
 }
+function zoneBanner(zi) {
+  const id = ZONES[zi].id;
+  pops.push({ x: W / 2, y: 74, s: L("zb_" + id), t: 2.6, c: C.gold, big: 1 }, { x: W / 2, y: 96, s: L("zh_" + id), t: 2.6, c: C.cream });
+  if (zi > (SAVE.zone | 0)) { SAVE.zone = zi; store(); showZone(); pops.push({ x: W / 2, y: 106, s: L("zoneNew"), t: 2.6, c: h("#a8ffb0") }); }
+  SND.ding(); if (id === "tevere") SND.chirp(); else if (id === "fori") SND.gull(); else SND.coo();
+}
+// the start-zone button on the title screen: shown once a zone beyond home has been reached; it cycles through them
+function showZone() {
+  const b = $("zonebtn"); b.hidden = !(SAVE.zone | 0);
+  b.textContent = L("zStart") + L("zn" + startZone());
+}
+function pickZone() {
+  SAVE.start = (startZone() + 1) % ((SAVE.zone | 0) + 1); store();
+  zoneOff = zoneStart(SAVE.start); zoneCur = zoneIdx(meters); regenWorld();
+  initAudio(); SND.click(); showZone();
+}
+// how each zone plays: bird spawn interval (lower = more birds), flock size and how often flocks come
+const ZONE_K = {
+  monte: { birds: 1, flock: 6, flockEvery: 500 },
+  tevere: { birds: 0.85, flock: 8, flockEvery: 300 },
+  venezia: { birds: 0.72, flock: 8, flockEvery: 380 },
+  fori: { birds: 1.12, flock: 5, flockEvery: 520 },
+};
 const grav = () => 150 + Math.min(130, meters * 0.09);
 
 // ---------- draw
@@ -1170,6 +1305,7 @@ function drawSky() {
 function drawFar() {
   const fs = scroll * 0.2, base = Y.base;
   for (const f of far) if (f.k === "haze") { const x = f.x - fs; R(x, base - f.h, f.w, f.h, C.haze); R(x, base - f.h, f.w, 2, C.haze2); }
+  for (const f of far) if (f.k === "cupola" || f.k === "dome") drawFarDome(f, Math.round(f.x - fs), base);
   for (const f of far) if (f.k === "pine") {
     const x = Math.round(f.x - fs), top = base - f.h;
     R(x, top + 6, 2, f.h - 6, C.trunk);
@@ -1177,6 +1313,7 @@ function drawFar() {
   }
 }
 function drawB(b, ox) {
+  if (b.k) { drawZoneB(b, ox); return; }
   const x = Math.round(b.x - ox), base = Y.base, top = base - b.h, w = b.w;
   if (x > W || x + w < 0) return;
   R(x, top, w, b.h, b.c);
@@ -1209,6 +1346,276 @@ function drawB(b, ox) {
     p.text(b.shop[0], x + (w - 2) / 2, sy - 6, C.cream, { align: "center" });
   }
 }
+// ---------- the zones' buildings and landmarks (middle layer, parallax 0.55)
+const ZC = Object.fromEntries(Object.entries({
+  trav: "#e2d6b8", travS: "#c4b694", travD: "#958a6c", water: "#4f7f7c", waterD: "#3c6664", waterL: "#86b0a8",
+  marb: "#f2eee2", marbS: "#d4cebe", marbD: "#a29c8c", bronze: "#8a8a52", bronzeD: "#4e5232", gilt: "#d8b450",
+  brick: "#b4643c", brickD: "#8a4628", brickL: "#d0825a", dark: "#3a2c24", grass: "#5a7a3a", dome: "#8e9eac", domeD: "#64727e",
+  pv: "#a8784e", pvD: "#7a5434", pvL: "#c8986a", lead: "#6a7480",
+}).map(([k, v]) => [k, h(v)]));
+// monuments are floodlit at night: warm light, untouched by the night tint
+let FLOOD = false;
+const FL = (c) => (FLOOD ? pack(cR(c) * 0.95 + 30, cG(c) * 0.78 + 16, cB(c) * 0.5) : c);
+function RF(x, y, w, hh, c) { R(x, y, w, hh, FL(c)); }
+// the Tiber below the parapet, and the travertine parapet itself
+function riverStrip(x, w) {
+  const base = Y.base, wy = base - 24;
+  R(x, wy, w, 17, ZC.water); R(x, wy, w, 2, ZC.waterD);
+  for (let i = 0; i < w; i += 9) { const k = (Math.floor(i + x * 0.3 + t * 6) % 9 + 9) % 9; R(x + i + (k % 4), wy + 4 + (k % 3) * 4, 4, 1, ZC.waterL); }
+  R(x, base - 8, w, 8, ZC.trav); R(x, base - 8, w, 1, ZC.marb); R(x, base - 1, w, 1, ZC.travS);
+  for (let i = 3; i < w; i += 16) R(x + i, base - 7, 1, 6, ZC.travS);
+}
+function drawZoneB(b, ox) {
+  const x = Math.round(b.x - ox), base = Y.base, w = b.w;
+  if (x > W || x + w < 0) return;
+  const p = P(), s = b.s;
+  if (b.k === "bank" || b.k === "sinag" || b.k === "bridge") {
+    // the far bank: its embankment wall, then houses, hazy with distance
+    const wall = base - 30;
+    if (b.k !== "bridge") {
+      R(x, wall, w, 6, ZC.travS); R(x, wall, w, 1, ZC.trav);
+      if (b.k === "bank") {
+        const c = mixC(b.c, C.haze, 0.4), d = mixC(b.d, C.haze, 0.4), top = wall - b.h;
+        R(x, top, w, b.h, c); R(x - 1, top - 2, w + 2, 2, d); R(x + w - 2, top, 2, b.h, d);
+        for (let y = top + 6; y < wall - 6; y += 10) for (let wx = x + 4; wx < x + w - 6; wx += 8) {
+          const k = (wx * 3 + y + s) % 5;
+          if (NIGHT > 0.35 && k < 2) lit(() => R(wx, y, 4, 5, h("#f0c070"))); else R(wx, y, 4, 5, k === 0 ? b.sh : mixC(C.ink, C.haze, 0.3));
+        }
+      } else {
+        // the Great Synagogue across the river, with its square aluminium dome
+        const cx = x + w / 2, top = wall - 54;
+        FLOOD = NIGHT > 0.45;
+        const draw = () => {
+          RF(x + 8, top, w - 16, 54, ZC.trav); RF(x + 8, top, w - 16, 3, ZC.travS); RF(x + w - 10, top, 2, 54, ZC.travS);
+          for (let i = 0; i < 5; i++) { RF(x + 14 + i * 9, top + 18, 3, 30, ZC.marb); RF(x + 15 + i * 9, top + 18, 1, 30, ZC.travS); }
+          RF(x + 12, top + 12, w - 24, 5, ZC.travS); RF(x + 12, wall - 6, w - 24, 6, ZC.travS);
+          RF(cx - 14, top - 8, 28, 8, ZC.trav); RF(cx - 14, top - 8, 28, 1, ZC.marb);
+          for (let y = 0; y < 20; y++) { const hw = Math.round(14 - (y / 20) ** 2 * 10); RF(cx - hw, top - 9 - y, hw * 2, 1, y % 5 === 0 ? ZC.domeD : ZC.dome); }
+          RF(cx - 3, top - 34, 6, 6, ZC.dome); RF(cx - 1, top - 38, 2, 4, ZC.domeD);
+        };
+        if (FLOOD) lit(draw); else draw(); FLOOD = false;
+      }
+      riverStrip(x, w);
+    } else {
+      // a stone bridge over the river (like Ponte Sisto, with the round "occhialone" over the middle pier)
+      riverStrip(x, w);
+      const dy = base - 46;
+      R(x, base - 34, w, 10, ZC.travS);
+      R(x, dy, w, 12, ZC.trav); R(x, dy, w, 2, ZC.marb); R(x, dy + 11, w, 1, ZC.travD);
+      for (let i = 0; i < 3; i++) {
+        const ax = x + 16 + i * 32;
+        R(ax - 1, dy + 12, 30, 10, ZC.trav);
+        for (let y = 0; y < 10; y++) { const hw = Math.round(Math.sqrt(1 - ((10 - y) / 10) ** 2) * 13); R(ax + 14 - hw, dy + 12 + y, hw * 2, 1, y < 2 ? ZC.travD : ZC.waterD); }
+      }
+      p.circle(x + 46, dy + 8, 3, ZC.waterD); p.circle(x + 78, dy + 8, 3, ZC.waterD);
+      R(x, dy - 4, w, 4, ZC.travS); for (let i = 2; i < w; i += 5) R(x + i, dy - 4, 2, 3, ZC.trav);
+      R(x, base - 8, w, 8, ZC.trav); R(x, base - 8, w, 1, ZC.marb);
+    }
+    return;
+  }
+  FLOOD = NIGHT > 0.45 && (b.k === "vitt" || b.k === "col" || b.k === "colos" || b.k === "cols");
+  const draw = () => drawMonument(p, b, x, base, w, s);
+  if (FLOOD) lit(draw); else draw();
+  FLOOD = false;
+}
+function drawMonument(p, b, x, base, w, s) {
+  if (b.k === "palazzo") {
+    // a Renaissance palazzo like Palazzo Venezia: plain stone walls, crenellated top, small framed windows
+    const top = base - b.h, c = b.c, d = mixC(c, C.ink, 0.25), l = mixC(c, C.white, 0.2);
+    R(x, top, w, b.h, c); R(x + w - 3, top, 3, b.h, d);
+    for (let i = 0; i < w; i += 6) R(x + i, top - 4, 4, 4, c);
+    R(x, top, w, 2, d);
+    for (let y = top + 10, r = 0; y < base - 26; y += 18, r++) for (let wx = x + 6; wx < x + w - 10; wx += 13) {
+      R(wx - 1, y - 1, 8, 12, l); R(wx, y, 6, 10, C.ink); R(wx, y + 4, 6, 1, l);
+      if (NIGHT > 0.35 && (wx + r + s) % 3 === 0) lit(() => { R(wx, y, 6, 4, h("#ffd27a")); R(wx, y + 5, 6, 5, h("#ffd27a")); });
+    }
+    R(x + w / 2 - 6, base - 20, 12, 20, C.ink); R(x + w / 2 - 8, base - 22, 16, 2, l);
+    if (s % 3 === 0) { const tx = x + 6, tw = 20; R(tx, top - 30, tw, 30, c); for (let i = 0; i < tw; i += 6) R(tx + i, top - 34, 4, 4, c); R(tx + 7, top - 22, 6, 9, C.ink); }
+    return;
+  }
+  if (b.k === "vitt") {
+    // the Vittoriano: white marble, steps, the long curved colonnade, a bronze quadriga on each end
+    const top = base - b.h, cy = top + 34;
+    for (let i = 0; i < 6; i++) RF(x + 20 - i * 3, base - 12 + i * 2, w - 40 + i * 6, 2, i % 2 ? ZC.marbS : ZC.marb);
+    RF(x + 26, base - 52, w - 52, 40, ZC.marb); RF(x + 26, base - 52, w - 52, 2, ZC.marbS);
+    RF(x + w / 2 - 10, base - 40, 20, 28, ZC.marbD); RF(x + w / 2 - 8, base - 38, 16, 26, ZC.marbS);
+    // the Altare della Patria: the goddess Roma in her niche, two guards' flames
+    RF(x + w / 2 - 3, base - 37, 6, 12, ZC.gilt); RF(x + w / 2 - 2, base - 40, 4, 3, ZC.gilt);
+    for (const fx of [x + w / 2 - 16, x + w / 2 + 14]) { RF(fx, base - 20, 3, 8, ZC.bronzeD); RF(fx, base - 23, 3, 3, h("#ff9a30")); }
+    // the equestrian statue of Victor Emmanuel II, in bronze
+    const ex = x + w / 2 - 12, ey = base - 66;
+    RF(ex + 4, ey + 8, 20, 6, ZC.marbS); RF(ex, ey, 18, 6, ZC.bronze); RF(ex + 14, ey - 5, 5, 7, ZC.bronze); RF(ex + 2, ey + 6, 2, 3, ZC.bronze); RF(ex + 14, ey + 6, 2, 3, ZC.bronze);
+    RF(ex + 7, ey - 8, 5, 8, ZC.bronzeD); RF(ex + 8, ey - 11, 3, 3, ZC.bronzeD);
+    // the colonnade
+    RF(x + 30, cy, w - 60, base - 52 - cy, ZC.marbD);
+    for (let i = x + 33; i < x + w - 33; i += 7) { RF(i, cy + 2, 4, base - 54 - cy, ZC.marb); RF(i + 3, cy + 2, 1, base - 54 - cy, ZC.marbS); }
+    RF(x + 28, cy - 8, w - 56, 8, ZC.marb); RF(x + 28, cy - 2, w - 56, 2, ZC.marbS); RF(x + 26, cy - 10, w - 52, 2, ZC.marbS);
+    // the two end porticoes, taller, with the quadrighe
+    for (const px of [x, x + w - 34]) {
+      RF(px, top + 22, 34, base - 12 - top - 22, ZC.marb); RF(px + 31, top + 22, 3, base - 12 - top - 22, ZC.marbS);
+      for (let i = 0; i < 4; i++) RF(px + 4 + i * 7, top + 32, 4, base - 58 - top, ZC.marbD);
+      RF(px - 2, top + 20, 38, 4, ZC.marbS);
+      const qx = px + 6, qy = top + 6;
+      RF(qx, qy + 6, 22, 6, ZC.bronze); for (let i = 0; i < 4; i++) { RF(qx + 1 + i * 5, qy + 12, 2, 2, ZC.bronze); RF(qx + 17 + (i % 2) * 3, qy + 2 + i, 3, 3, ZC.bronze); }
+      RF(qx + 7, qy - 2, 4, 9, ZC.bronzeD); RF(qx + 3, qy - 5, 4, 3, ZC.bronzeD); RF(qx + 11, qy - 5, 4, 3, ZC.bronzeD); RF(qx + 8, qy - 5, 2, 3, ZC.gilt);
+    }
+    // the flag on top
+    RF(x + w / 2, top - 6, 1, 14, C.pole);
+    const wv = Math.floor(t * 4) % 2;
+    RF(x + w / 2 + 1, top - 6 + wv, 4, 4, h("#2a9a4a")); RF(x + w / 2 + 5, top - 6, 4, 4, C.white); RF(x + w / 2 + 9, top - 6 + wv, 4, 4, h("#d8282a"));
+    return;
+  }
+  if (b.k === "col") {
+    // Trajan's Column: a pedestal, the shaft wound with its carved spiral, St Peter on top
+    const cx = x + 13, top = base - b.h;
+    RF(cx - 9, base - 18, 18, 18, ZC.marbS); RF(cx - 10, base - 20, 20, 3, ZC.marbD); RF(cx - 4, base - 14, 8, 6, ZC.marbD);
+    RF(cx - 5, top + 12, 10, base - 20 - top - 12, ZC.marbS); RF(cx + 3, top + 12, 2, base - 20 - top - 12, ZC.marbD);
+    for (let y = top + 14; y < base - 22; y += 7) for (let i = 0; i < 10; i++) RF(cx - 5 + i, y + (i >> 1), 1, 1, ZC.marbD);
+    RF(cx - 7, top + 8, 14, 4, ZC.marbS); RF(cx - 3, top + 4, 6, 4, ZC.marbD);
+    RF(cx - 1, top - 6, 3, 10, ZC.bronzeD); RF(cx - 1, top - 9, 3, 3, ZC.bronzeD);
+    return;
+  }
+  if (b.k === "colos") {
+    // the Colosseum: travertine arcades in three tiers and the attic above; the outer ring is broken off on the right
+    const top = base - b.h, tier = Math.floor((b.h - 26) / 3), cut = x + Math.round(w * 0.68);
+    for (let xx = x; xx < x + w; xx++) {
+      const broken = xx > cut, k = broken ? Math.min(1, (xx - cut) / 30) : 0;
+      const t0 = top + Math.round(k * (tier + 24)) + (broken ? ((xx * 7) % 5) : 0);
+      const edge = xx - x < 10 || x + w - xx < 6 ? 1 : 0;
+      RF(xx, t0, 1, base - t0, broken ? mixC(ZC.brick, ZC.trav, 0.35) : edge ? ZC.travS : ZC.trav);
+    }
+    // the attic with its small square windows
+    for (let wx = x + 12; wx < cut - 6; wx += 22) RF(wx, top + 8, 6, 6, ZC.travD);
+    RF(x, top + 22, cut - x, 2, ZC.travS); RF(x, top + 1, cut - x, 2, ZC.travS);
+    for (let r = 0; r < 3; r++) {
+      const y0 = top + 26 + r * tier, rowTop = r === 0 ? cut : x + w - 4;
+      RF(x, y0 - 2, rowTop - x, 2, ZC.travS);
+      for (let ax = x + 6; ax < rowTop - 8; ax += 13) {
+        const ah = tier - 6;
+        RF(ax, y0 + 4, 8, ah - 2, ZC.dark); RF(ax + 1, y0 + 3, 6, 1, ZC.dark); RF(ax + 2, y0 + 2, 4, 1, ZC.dark);
+        RF(ax + 9, y0 + 1, 3, tier - 3, ZC.travS);
+        if (r === 0 && ax > cut - 30) RF(ax + 2, y0 + 6, 3, ah - 8, mixC(ZC.dark, ZC.brick, 0.5));
+      }
+    }
+    return;
+  }
+  if (b.k === "cols") {
+    // three columns still standing with their entablature, like the Temple of Venus in Caesar's Forum
+    const top = base - b.h;
+    R(x, base - 12, w, 12, ZC.travS); R(x, base - 12, w, 1, ZC.trav);
+    for (let i = 0; i < w; i += 7) R(x + i + (s % 3), base - 10 + (i % 3), 4, 2, ZC.travD);
+    const gap = Math.floor((w - 12) / 3);
+    for (let i = 0; i < 3; i++) {
+      const cx = x + 4 + i * gap + Math.floor(gap / 2);
+      RF(cx - 3, top + 10, 6, base - 12 - top - 10, ZC.marb); RF(cx - 1, top + 10, 1, base - 22 - top, ZC.marbS); RF(cx + 2, top + 10, 1, base - 22 - top, ZC.marbD);
+      RF(cx - 5, top + 7, 10, 3, ZC.marbS); RF(cx - 4, base - 15, 8, 3, ZC.marbS);
+    }
+    RF(x + 4, top, gap * 3 + 4, 7, ZC.marb); RF(x + 4, top + 5, gap * 3 + 4, 2, ZC.marbD); RF(x + 4, top, gap * 2, 1, ZC.marbS);
+    for (let i = 0; i < 4; i++) R(x + 6 + ((s + i * 17) % (w - 12)), base - 13 - (i % 2), 3, 1, ZC.grass);
+    return;
+  }
+  // ruin: a brick wall of the Fori with arched openings and a broken, grassy top
+  const top = base - b.h;
+  for (let xx = 0; xx < w; xx += 4) {
+    const jag = ((s * 7 + xx * 13) % 17) - (xx > w * 0.6 ? (xx - w * 0.6) * 0.8 : 0);
+    const t0 = top + Math.max(0, Math.round(-jag)) + (xx === 0 ? 6 : 0);
+    R(x + xx, t0, Math.min(4, w - xx), base - t0, ZC.brick);
+    R(x + xx, t0, Math.min(4, w - xx), 2, ZC.grass);
+  }
+  for (let y = top + 8; y < base; y += 4) for (let xx = ((y >> 2) % 2) * 4; xx < w; xx += 8) R(x + xx, y, 4, 1, ZC.brickD);
+  const n = w > 60 ? 2 : 1;
+  for (let i = 0; i < n; i++) {
+    const ax = x + Math.round((w / (n + 1)) * (i + 1)) - 7, ay = base - Math.min(40, b.h - 14);
+    R(ax, ay + 7, 14, base - ay - 7, ZC.dark);
+    for (let y = 0; y < 7; y++) { const hw = Math.round(Math.sqrt(1 - ((7 - y) / 7) ** 2) * 7); R(ax + 7 - hw, ay + y, hw * 2, 1, ZC.dark); }
+    R(ax - 2, ay - 2, 18, 2, ZC.brickL);
+  }
+}
+// far skyline domes: St Peter's behind the Tiber, smaller church domes in the centre
+function drawFarDome(f, x, base) {
+  const p = P(), big = f.k === "cupola", r = big ? 22 : 12, dy = base - (big ? 96 : 70), c = mixC(h("#a8b4b8"), C.haze, 0.35), d = mixC(h("#7e8c92"), C.haze, 0.35);
+  R(x - r - 2, dy, r * 2 + 4, base - dy, C.haze2); R(x - r, dy - 6, r * 2, 6, C.haze);
+  for (let y = 0; y < r; y++) { const hw = Math.round(Math.sqrt(1 - (y / r) ** 2) * r); R(x - hw, dy - 6 - y, hw * 2, 1, y % 6 === 2 ? d : c); }
+  R(x - 3, dy - 6 - r - 7, 6, 7, C.haze2); R(x - 1, dy - 6 - r - 11, 2, 4, d);
+}
+// a person standing on the pavement, side-on
+function person(x, by, shirt, legs, skin, hat, arm) {
+  R(x - 1, by - 6, 1, 6, legs); R(x + 1, by - 6, 1, 6, legs);
+  R(x - 2, by - 12, 5, 6, shirt);
+  R(x - 1, by - 15, 3, 3, skin);
+  if (hat) R(x - 2, by - 16, 5, 1, hat), R(x - 1, by - 17, 3, 1, hat);
+  if (arm === 1) R(x + 3, by - 15, 1, 4, skin); else if (arm === 2) R(x + 3, by - 11, 3, 1, skin);
+}
+const SKIN = ["#f0c8a0", "#d8a478", "#a8724a", "#6a4430"].map(h), SHIRT = ["#e83a4a", "#3a8ad8", "#f0e04a", "#f4f4f0", "#4ab870", "#ff8a3a", "#8a5ad8"].map(h);
+function drawZoneProp(p, q, x, by) {
+  const s = q.s;
+  if (q.k === "tourists") {
+    // a few tourists, one with a selfie stick or a camera up
+    const n = 2 + (s % 2);
+    for (let i = 0; i < n; i++) {
+      const px = x + i * 7 - 6, bob = Math.floor(t * 2 + i + s) % 3 === 0 ? 1 : 0;
+      person(px, by - bob, SHIRT[(s + i * 3) % SHIRT.length], h(i % 2 ? "#3a4a6a" : "#c8b890"), SKIN[(s + i) % 4], (s + i) % 3 === 0 ? h("#f4f4f0") : 0, i === n - 1 ? 1 : 0);
+      if (i === n - 1) { R(px + 3, by - 22, 1, 7, C.pole); R(px + 2, by - 24, 3, 2, C.ink); }
+    }
+  } else if (q.k === "vigile") {
+    // the traffic warden on the podium in Piazza Venezia: white helmet and gloves, waving the traffic on
+    R(x - 9, by - 6, 18, 6, h("#e8e4d8")); R(x - 9, by - 6, 18, 1, C.white); for (let i = 0; i < 18; i += 6) R(x - 9 + i, by - 4, 3, 3, h("#d8282a"));
+    const yb = by - 6, wave = Math.floor(t * 3) % 2;
+    R(x - 1, yb - 7, 1, 7, h("#1e2a4a")); R(x + 1, yb - 7, 1, 7, h("#1e2a4a"));
+    R(x - 2, yb - 14, 5, 7, h("#1e2a4a")); R(x - 2, yb - 10, 5, 1, C.white);
+    R(x - 1, yb - 17, 3, 3, SKIN[0]); R(x - 2, yb - 19, 5, 2, C.white); R(x - 1, yb - 20, 3, 1, C.white);
+    if (wave) { R(x + 3, yb - 19, 1, 5, h("#1e2a4a")); R(x + 3, yb - 21, 2, 2, C.white); } else { R(x + 3, yb - 13, 4, 1, h("#1e2a4a")); R(x + 7, yb - 14, 2, 2, C.white); }
+    R(x - 4, yb - 13, 1, 4, h("#1e2a4a")); R(x - 4, yb - 10, 1, 2, C.white);
+  } else if (q.k === "centurion") {
+    // a "centurion" posing for photos by the Fori: red tunic, armour, helmet with a red crest, a spear
+    R(x - 1, by - 5, 1, 5, SKIN[1]); R(x + 1, by - 5, 1, 5, SKIN[1]); R(x - 2, by - 6, 6, 2, h("#5a3a1a"));
+    R(x - 2, by - 9, 5, 4, h("#c8202a")); R(x - 2, by - 13, 5, 4, h("#b8b8b0")); R(x - 2, by - 11, 5, 1, h("#8a8a84"));
+    R(x - 1, by - 16, 3, 3, SKIN[1]); R(x - 2, by - 18, 5, 2, h("#d8c050")); R(x - 4, by - 20, 9, 2, h("#d8282a"));
+    R(x + 4, by - 26, 1, 26, h("#6a4a2a")); R(x + 3, by - 29, 3, 3, h("#c8c8c0"));
+    R(x - 4, by - 12, 2, 6, h("#a8202a"));
+  } else if (q.k === "fence") {
+    // the railing along the Fori, with the ruins below the road
+    R(x - 24, by - 12, 50, 1, C.pole); R(x - 24, by - 5, 50, 1, C.pole);
+    for (let i = -24; i < 26; i += 5) R(x + i, by - 13, 1, 13, C.pole);
+  }
+}
+// the road surface of each zone: cobbles (sampietrini) on the Fori, zebra crossings in Piazza Venezia, guano on the Lungotevere
+function roadDeco(z, x0, x1) {
+  const by = Y.road, fy = Y.front;
+  x0 = Math.max(0, Math.round(x0)); x1 = Math.min(W, Math.round(x1));
+  if (x1 <= x0) return;
+  if (z === "fori") {
+    R(x0, by + 3, x1 - x0, fy - by - 3, h("#5c5652"));
+    for (let y = by + 4, r = 0; y < fy; y += 4, r++) {
+      R(x0, y, x1 - x0, 1, h("#46423e"));
+      const off = (Math.floor(scroll) + r * 3) % 6;
+      for (let x = x0 - off + 6; x < x1; x += 6) R(x, y + 1, 1, 3, h("#46423e"));
+    }
+    for (let x = -(Math.floor(scroll) % 30); x < W; x += 30) if (x >= x0 && x < x1) R(x, Y.dash, Math.min(15, x1 - x), 2, C.dash);
+  } else if (z === "venezia") {
+    const per = 300, sx = Math.floor((scroll + x0) / per) * per;
+    for (let zx = sx; zx < scroll + x1; zx += per) {
+      const lx = Math.round(zx + 120 - scroll);
+      for (let y = by + 6; y < fy - 2; y += 6) if (lx + 18 > x0 && lx < x1) R(Math.max(lx, x0), y, Math.min(lx + 18, x1) - Math.max(lx, x0), 3, C.dash);
+    }
+  } else if (z === "tevere") {
+    const s0 = Math.floor((scroll + x0) / 9);
+    for (let i = s0; i < s0 + (x1 - x0) / 9 + 2; i++) {
+      const k = ((i * 2654435761) >>> 0) / 4294967296, x = Math.round(i * 9 - scroll);
+      if (k < 0.45 && x >= x0 && x < x1) { const y = by + 5 + Math.round(k * 140) % (fy - by - 8); R(x, y, 2, 1, h("#e8e0ea")); R(x + 1, y + 1, 1, 1, h("#7a5a7a")); }
+    }
+  }
+}
+// a murmuration of starlings over the Tiber: a dark cloud of dots that swells and folds
+function drawMurmur() {
+  const cx = 120 + Math.sin(t * 0.21) * 70, cy = 70 + Math.sin(t * 0.33) * 16, a = 0.55 + 0.35 * Math.sin(t * 0.5);
+  for (let i = 0; i < 140; i++) {
+    const u = (i * 0.618) % 1, v = ((i * 0.377) % 1) * 2 - 1;
+    const ang = u * Math.PI * 2 + t * 0.4, rr = 30 * Math.sqrt((i % 37) / 37);
+    const x = cx + Math.cos(ang) * rr * (1.6 + 0.7 * Math.sin(t * 0.7 + v)), y = cy + Math.sin(ang * 2 + t * 0.3) * rr * 0.45 * a + v * 6 * a;
+    if (y < Y.base - 40) R(x, y, 1, 1, h("#1a1622"));
+  }
+}
 function drawProps() {
   const p = P(), by = Y.road;
   for (const q of props) {
@@ -1220,6 +1627,7 @@ function drawProps() {
       else R(x + 7, by - 64, 4, 3, C.head);
     }
     else if (q.k === "parked") drawParked(p, x, by + 3, q.pc, q.tk, false);
+    else if (q.k === "tourists" || q.k === "vigile" || q.k === "centurion" || q.k === "fence") drawZoneProp(p, q, x, by);
     else if (q.k === "bin") {
       R(x, by - 15, 22, 13, C.bin); R(x - 1, by - 17, 24, 3, C.binD); R(x + 2, by - 2, 2, 2, C.ink); R(x + 18, by - 2, 2, 2, C.ink);
       R(x + 20, by - 9, 7, 7, C.bag); R(x + 22, by - 11, 3, 2, C.bag); R(x - 6, by - 6, 6, 5, h("#e8e8e0")); R(x + 4, by - 20, 6, 4, C.bag);
@@ -1292,6 +1700,10 @@ function drawRoad() {
   R(0, by, W, Y.front - by, C.road);
   R(0, by, W, 2, C.curb); R(0, by + 2, W, 1, C.roadD);
   for (let x = -(Math.floor(scroll) % 30); x < W; x += 30) R(x, Y.dash, 15, 2, C.dash);
+  // each zone's surface, from where it came into view
+  const ex = zoneEdge - scroll;
+  if (ex > 0) roadDeco(ZONES[zonePrev].id, 0, ex);
+  roadDeco(ZID(), Math.max(0, ex), W);
   // the famous potholes, and patches
   const s0 = Math.floor(scroll / 70);
   for (let i = s0; i < s0 + 6; i++) {
@@ -1307,7 +1719,8 @@ function drawFront() {
 function drawDecals() {
   for (const d of decals) {
     const x = d.x - scroll, y = d.y, k = d.big ? 2 : 1;
-    R(x - 3 * k, y, 7 * k, 2, C.poo); R(x - 1 * k, y - 1, 3 * k, 1, C.poo); R(x + 4 * k, y + 1, 2, 1, C.poo); R(x - 5 * k, y + 2, 2, 1, C.poo); R(x, y + 1, 1, 1, C.pooD);
+    const c = d.star ? h("#e2d4e6") : C.poo;
+    R(x - 3 * k, y, 7 * k, 2, c); R(x - 1 * k, y - 1, 3 * k, 1, c); R(x + 4 * k, y + 1, 2, 1, c); R(x - 5 * k, y + 2, 2, 1, c); R(x, y + 1, 1, 1, d.star ? h("#7a3a7a") : C.pooD);
   }
 }
 function drawItems(lane) {
@@ -1658,13 +2071,15 @@ function drawWashFront(lane) {
 }
 const POOP = ["...k...", "..kwk..", ".kwwwk.", "kwwwwwk", "kwwgwwk", "kwwwwgk", ".kwwwk.", "..kkk.."];
 const POOP_PAL = { k: "#2a2218", w: "#fbfbf2", g: "#8a9a5a" };
+// starlings that have been at the olives leave purple droppings
+const POOP_PAL_STAR = { k: "#2a1828", w: "#e6dcec", g: "#7a3a7a" };
 function drawPoops() {
   for (const q of poops) {
     const x = Math.round(q.x), y = Math.round(q.y);
     const k = q.big ? 3 : 2, p = P();
     p.rect(x - 1, y - 7 * k - 8, 1, 6, C.white, 0.35); p.rect(x + 1, y - 7 * k - 5, 1, 4, C.white, 0.25);
     p.glow(x, y - 3 * k, 6 * k, C.white, 0.18);
-    p.sprite(POOP, POOP_PAL, x - 3 * k, y - 7 * k, { scale: k });
+    p.sprite(POOP, q.star ? POOP_PAL_STAR : POOP_PAL, x - 3 * k, y - 7 * k, { scale: k });
   }
 }
 function drawSplatFx() {
@@ -1699,7 +2114,7 @@ function drawHud() {
     R(x, 4, 12, 11, C.ink); R(x + 1, 5, 10, 9, i < lives ? C.glass : C.poo);
     if (i < lives) R(x + 2, 6, 3, 1, C.glassL); else { R(x + 4, 8, 4, 3, C.pooD); R(x + 5, 11, 1, 2, C.poo); }
   }
-  const name = st === "title" ? "VIA DEI PRATI FISCALI" : streetOf(meters), w = p.measure(name)[0] + 10, x0 = Math.round(W / 2 - w / 2);
+  const name = st === "title" ? streetOf(0) : streetOf(meters), w = p.measure(name)[0] + 10, x0 = Math.round(W / 2 - w / 2);
   R(x0 - 1, 25, w + 2, 11, C.plaqueB); R(x0, 26, w, 9, C.plaque);
   p.text(name, W / 2, 28, C.plaqueT, { align: "center" });
   if (streak >= 3 && st === "play") p.text(L("streak") + " " + streak, W / 2, 40, C.cream, { align: "center", shadow: C.ink });
@@ -1711,7 +2126,7 @@ function draw() {
   clearFrame(F);
   if (EM.length !== F.color.length) EM = new Uint32Array(F.color.length); else EM.fill(0);
   env();
-  drawSky(); drawFar();
+  drawSky(); if (ZID() === "tevere" && NIGHT < 0.7) drawMurmur(); drawFar();
   const bs = scroll * 0.55;
   for (const b of bldgs) drawB(b, bs);
   drawRoad(); drawTrees(); drawProps(); drawDecals();
@@ -1752,6 +2167,7 @@ function dbgInfo(p) {
     L("i_light") + " " + m(lightAt) + "  " + L("i_wash") + " " + m(washAt),
     L("i_wx") + " " + m(wxAt) + "  " + L("i_flock") + " " + m(flockAt),
     L("i_scudo") + " " + (scudoT > 0 ? scudoT.toFixed(1) + "S" : m(scudoAt)) + "  " + L("i_turbo") + " " + (turboT > 0 ? turboT.toFixed(1) + "S" : m(turboAt)),
+    L("i_zone") + " " + L("zn" + zoneCur).toUpperCase() + " " + Math.round(zoneAt(meters)[1]) + "/" + ZONES[zoneCur].len + "M",
   ];
   lines.forEach((s, i) => p.text(s, 4, 52 + i * 8, C.cream, { font: "mini", outline: C.ink }));
 }
@@ -1774,6 +2190,14 @@ function dbgRun() {
   initAudio(); tut = -1; tutShow(); reset();
   $("title").hidden = true; $("over").hidden = true; $("shop").hidden = true;
   st = "play"; speed = 90; startMusic(); last = performance.now();
+}
+// jump to the start of a zone: the run keeps its distance (and difficulty), the city around it changes
+function dbgZone(i) {
+  initAudio(); dbgClose(); if (paused) setPause(false); dbgRun();
+  zoneOff = (((zoneStart(i) - meters) % ZCYCLE) + ZCYCLE) % ZCYCLE;
+  zoneCur = zonePrev = i; regenWorld(); seg = streetOf(meters);
+  obs = obs.filter((o) => o.k !== "light" && o.k !== "wash"); flockAt = Math.max(flockAt, meters + 120);
+  zoneBanner(i);
 }
 function dbgTod(ph) { tod0 = (((ph - meters / TOD_LEN) % 1) + 1) % 1; }
 function dbgJump(d) {
@@ -1816,12 +2240,12 @@ function dbgEvent(k) {
   if (k === "tut") { startTutorial(); return; }
   dbgRun(); DBG_EV[k]();
 }
-const SAVE0 = () => ({ coins: 0, up: { repel: 0, wipers: 0, glass: 0, magnet: 0, piggy: 0 }, umb: 0, cars: ["red", "jeep"], car: "red" });
+const SAVE0 = () => ({ coins: 0, up: { repel: 0, wipers: 0, glass: 0, magnet: 0, piggy: 0 }, umb: 0, cars: ["red", "jeep"], car: "red", zone: 0, start: 0 });
 let allArm = 0;
 function dbgSave(k) {
   if (k === "c100" || k === "c1000") SAVE.coins += k === "c100" ? 100 : 1000;
-  else if (k === "unlock") { for (const u of UPG) SAVE.up[u.id] = u.cost.length; SAVE.umb = UMB_MAX; SAVE.cars = Object.keys(CARS); }
-  else if (k === "wipe") { const s = SAVE0(); SAVE.up = s.up; SAVE.umb = 0; SAVE.cars = s.cars; SAVE.car = "red"; }
+  else if (k === "unlock") { for (const u of UPG) SAVE.up[u.id] = u.cost.length; SAVE.umb = UMB_MAX; SAVE.cars = Object.keys(CARS); SAVE.zone = ZONES.length - 1; }
+  else if (k === "wipe") { const s = SAVE0(); SAVE.up = s.up; SAVE.umb = 0; SAVE.cars = s.cars; SAVE.car = "red"; SAVE.zone = 0; SAVE.start = 0; }
   else if (k === "tut") { tutSeen = false; try { localStorage.removeItem("piccioni-tut"); } catch (e) {} }
   else if (k === "best") { best = 0; try { localStorage.removeItem("piccioni-best"); } catch (e) {} }
   else if (k === "all") {
@@ -1846,6 +2270,7 @@ function dbgRender() {
   grid(L("dgCheat"), [[L("dgGod"), tog("god"), DBG.god], [L("dgInfo"), tog("info"), DBG.info]]);
   grid(L("dgSpeed"), [0.5, 1, 2, 4].map((v) => [String(v).replace(".", lang === "it" ? "," : ".") + "x", () => { DBG.ts = v; dbgStore(); SND.click(); dbgRender(); }, DBG.ts === v]), "", 4);
   grid(L("dgJump"), [250, 1000].map((d) => ["+" + d + " m", () => { dbgClose(); dbgRun(); dbgJump(d); SND.pick(); }]));
+  grid(L("dgZone"), ZONES.map((z, i) => [L("zn" + i), () => dbgZone(i), zoneCur === i && (st === "play" || st === "dying")]), L("dgZoneHint"), 2);
   grid(L("dgEvents"), ["wash", "light", "rain", "day", "sunset", "night", "bus", "car", "moto", "kick", "dp", "hole", "flock", "gull", "splat", "sponge", "cornetto", "coins", "scudo", "turbo", "umb", "tut"].map((k) => [L("ev_" + k), () => dbgEvent(k)]), L("dgEvHint"));
   grid(L("dgSave") + " · " + SAVE.coins, [["+100", () => dbgSave("c100")], ["+1000", () => dbgSave("c1000")], [L("sv_unlock"), () => dbgSave("unlock")], [L("sv_wipe"), () => dbgSave("wipe")], [L("sv_tut"), () => dbgSave("tut")], [L("sv_best"), () => dbgSave("best")], [performance.now() - allArm < 3000 ? L("sv_allQ") : L("sv_all"), () => dbgSave("all"), performance.now() - allArm < 3000]]);
   grid("", [[L("dgOff"), () => { DBG.on = false; DBG.god = false; DBG.info = false; DBG.ts = 1; dbgStore(); dbgClose(); }]]);
@@ -1867,7 +2292,8 @@ dbgShowBtn();
 // ---------- loop and input
 let last = performance.now();
 function frame(now) {
-  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  // never negative: a run started from a button resets "last" to a time later than this frame's
+  const dt = clamp((now - last) / 1000, 0, 0.05); last = now;
   dbgFps(dt);
   // debug speed: several normal-sized steps per frame, so nothing passes through anything at 4x
   if (!paused) {
@@ -1911,6 +2337,7 @@ function setPause(v) {
 document.addEventListener("visibilitychange", () => { if (document.hidden && (st === "play" || st === "count")) setPause(true); });
 $("go").addEventListener("click", start);
 $("tutbtn").addEventListener("click", startTutorial);
+$("zonebtn").addEventListener("click", pickZone);
 $("tut-skip").addEventListener("click", (e) => { e.stopPropagation(); endTutorial(); });
 $("tut-skip").addEventListener("pointerdown", (e) => e.stopPropagation());
 $("shopbtn").addEventListener("click", () => openShop("title"));
@@ -1918,7 +2345,7 @@ $("shopbtn2").addEventListener("click", () => openShop("over"));
 $("s-back").addEventListener("click", closeShop);
 $("again").addEventListener("click", start);
 $("resume").addEventListener("click", () => setPause(false));
-for (const b of document.querySelectorAll(".mute")) b.addEventListener("click", () => {
+for (const b of document.querySelectorAll(".mute:not(.tutb)")) b.addEventListener("click", () => {
   audioMode = (audioMode + 1) % 3;
   try { localStorage.setItem("piccioni-audio", String(audioMode)); } catch (e) {}
   initAudio();
@@ -1934,5 +2361,6 @@ for (const b of document.querySelectorAll(".lang")) b.addEventListener("click", 
 applyLang();
 addEventListener("resize", resize);
 resize();
+zoneOff = zoneStart(startZone()); zoneCur = zonePrev = zoneIdx(0);
 for (let i = 0; i < 3; i++) spawnBird(false);
 requestAnimationFrame(frame);
