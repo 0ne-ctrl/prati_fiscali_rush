@@ -1458,7 +1458,7 @@ function dbgInfo(p) {
     L("i_light") + " " + m(lightAt) + "  " + L("i_wash") + " " + m(washAt),
     L("i_wx") + " " + m(wxAt) + "  " + L("i_flock") + " " + m(flockAt),
   ];
-  lines.forEach((s, i) => p.text(s, 28, 46 + i * 8, C.cream, { font: "mini", outline: C.ink }));
+  lines.forEach((s, i) => p.text(s, 4, 52 + i * 8, C.cream, { font: "mini", outline: C.ink }));
 }
 let dbgResume = false;
 function dbgShowBtn() { $("dbg-btn").hidden = !DBG.on || !$("dbg").hidden; }
