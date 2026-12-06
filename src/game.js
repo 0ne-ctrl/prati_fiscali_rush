@@ -127,7 +127,7 @@ let st = "title", t = 0, scroll = 0, speed = 40, meters = 0, bonus = 0, lives = 
 let dodged = 0, streak = 0, cornetti = 0, splatFx = null, dieT = 0, countT = 0, paused = false, best = 0;
 let birds = [], poops = [], decals = [], items = [], bldgs = [], far = [], props = [], trees = [], tLast = 30, fxs = [], pops = [];
 let spawnT = 0.5, itemT = 10, bLast = -20, fLast = -30, pLast = 0, seg = "", keyDir = 0, flockAt = 400;
-let tod0 = 0, rain = 0, rainOn = false, wxAt = 400, washT = 7, lightAt = 350, todName = "day", NIGHT = 0, SUNSET = 0;
+let tod0 = 0, rain = 0, rainOn = false, wxAt = 400, washT = 7, washAt = 600, shineT = 0, lightAt = 350, todName = "day", NIGHT = 0, SUNSET = 0;
 const car = { x: W / 2, tx: W / 2, splats: [], wheel: 0, lane: 0, lf: 0 };
 let obs = [], obsT = 5;
 try { best = +localStorage.getItem("piccioni-best") || 0; } catch (e) {}
@@ -266,6 +266,9 @@ const SND = {
   click: () => tone(1200, 1200, 0.03, "square", 0.03),
   brake: () => { noise(0.5, 0.12, 3500, 0, "bandpass"); tone(1500, 1100, 0.45, "sawtooth", 0.012); },
   moto: () => { honk(640, 0.07, 0.03); honk(640, 0.07, 0.03, 0.1); },
+  ding: () => { tone(1319, 1319, 0.35, "sine", 0.06); tone(1047, 1047, 0.5, "sine", 0.06, 0.28); },
+  wash: () => { noise(1.1, 0.16, 1100, 0, "bandpass"); noise(0.9, 0.08, 5000, 0.1, "highpass"); for (let i = 0; i < 7; i++) tone(rnd(700, 1400), rnd(1500, 2600), 0.06, "sine", 0.035, 0.12 + i * 0.11); },
+  shine: () => { [1568, 2093, 2637, 3136].forEach((f, i) => tone(f, f, 0.12, "triangle", 0.035, i * 0.06)); },
   kick: () => { noise(0.2, 0.3, 1800, 0, "bandpass"); [900, 700, 1100].forEach((f, i) => tone(f, f * 0.8, 0.05, "square", 0.03, i * 0.05)); },
 };
 
@@ -368,7 +371,7 @@ const TX = {
     splat: "SPIACC!", gogo: "VAI!", flock: "STORMO!", clean: "PULITO!", streak: "SCHIVATE",
     shop: "Negozio", back: "Indietro", buy: "Compra", maxed: "Al massimo", pick: "Scegli", using: "In uso", level: "Livello",
     upH: "Upgrade", carH: "Garage", coinsRow: "Monete", total: "Totale", wallet: "Monete: ", have: "Ne hai: ",
-    umbPop: "OMBRELLO", repelled: "RESPINTA!", wiped: "TERGI!", hole: "BUCA!", crash: "BANG!", dp: "DOPPIA FILA!", moto: "MOTORINO!", kick: "MONOPATTINO!", red: "ROSSO!", green: "VERDE!", rain: "PIOGGIA!", rainwash: "LA PIOGGIA LAVA!", sunset: "TRAMONTO", night: "NOTTE",
+    umbPop: "OMBRELLO", repelled: "RESPINTA!", wiped: "TERGI!", hole: "BUCA!", crash: "BANG!", dp: "DOPPIA FILA!", moto: "MOTORINO!", kick: "MONOPATTINO!", red: "ROSSO!", green: "VERDE!", rain: "PIOGGIA!", rainwash: "LA PIOGGIA LAVA!", washSign: "AUTOLAVAGGIO", washPop: "AUTOLAVAGGIO!", washClean: "TUTTO PULITO!", washShine: "SPLENDENTE!", sunset: "TRAMONTO", night: "NOTTE",
     n_repel: "Cera repellente", d_repel: "Le cacche scivolano via: 20%, 35%, 50% di possibilità di respingerle.",
     n_wipers: "Tergicristalli automatici", d_wipers: "Puliscono da soli una cacca ogni 45, 32, 20 secondi.",
     n_glass: "Vetro rinforzato", d_glass: "Un vetro in più per livello: resisti a una botta in più.",
@@ -398,7 +401,7 @@ const TX = {
     splat: "SPLAT!", gogo: "GO!", flock: "FLOCK!", clean: "CLEAN!", streak: "DODGES",
     shop: "Shop", back: "Back", buy: "Buy", maxed: "Maxed out", pick: "Choose", using: "In use", level: "Level",
     upH: "Upgrades", carH: "Garage", coinsRow: "Coins", total: "Total", wallet: "Coins: ", have: "You have: ",
-    umbPop: "UMBRELLA", repelled: "BOUNCED!", wiped: "WIPED!", hole: "POTHOLE!", crash: "BANG!", dp: "DOUBLE PARKED!", moto: "SCOOTER!", kick: "E-SCOOTER!", red: "RED LIGHT!", green: "GREEN!", rain: "RAIN!", rainwash: "RAIN WASH!", sunset: "SUNSET", night: "NIGHT",
+    umbPop: "UMBRELLA", repelled: "BOUNCED!", wiped: "WIPED!", hole: "POTHOLE!", crash: "BANG!", dp: "DOUBLE PARKED!", moto: "SCOOTER!", kick: "E-SCOOTER!", red: "RED LIGHT!", green: "GREEN!", rain: "RAIN!", rainwash: "RAIN WASH!", washSign: "CAR WASH", washPop: "CAR WASH!", washClean: "ALL CLEAN!", washShine: "SPARKLING!", sunset: "SUNSET", night: "NIGHT",
     n_repel: "Repellent wax", d_repel: "Droppings slide right off: 20%, 35%, 50% chance to bounce them.",
     n_wipers: "Auto wipers", d_wipers: "Clean one splat by themselves every 45, 32, 20 seconds.",
     n_glass: "Tough glass", d_glass: "One more windscreen per level: take one more hit.",
@@ -546,7 +549,7 @@ function tutUpdate(dt) {
 function reset() {
   birds = []; poops = []; decals = []; items = []; fxs = []; pops = [];
   maxLives = 3 + SAVE.up.glass + curCar().lives;
-  tod0 = pick([0, 0, 0.3, 0.52]); rainOn = false; wxAt = rnd(250, 650); washT = 7; lightAt = rnd(300, 450); todName = "";
+  tod0 = pick([0, 0, 0.3, 0.52]); rainOn = false; wxAt = rnd(250, 650); washT = 7; lightAt = rnd(300, 450); todName = ""; washAt = rnd(450, 700); shineT = 0;
   meters = 0; bonus = 0; lives = maxLives; inv = 0; dodged = 0; streak = 0; cornetti = 0; splatFx = null; runCoins = 0;
   car.splats = []; car.x = car.tx = W / 2; car.lane = 0; car.lf = 0; obs = []; obsT = 5; spawnT = 2.4; itemT = 9; flockAt = 400; seg = ""; coinT = 3.5;
   wipeT = WIPE[SAVE.up.wipers]; shieldHits = 0; shieldFx = null;
@@ -628,15 +631,26 @@ function drawBus(p, cx, by, a) {
   R(cx + 44, by - 12, 3, 4, C.head); R(cx - 47, by - 13, 2, 5, C.tail); p.glow(cx + 48, by - 10, 8, C.head, 0.25);
   for (const wx of [cx - 30, cx + 27]) { R(wx - 8, by - 10, 16, 3, RK); wheel(p, wx, by - 4, 6, a, h("#a4a8b0")); }
 }
-const FIXED = { hole: 1, dp: 1, kick: 1, light: 1 };
+const FIXED = { hole: 1, dp: 1, kick: 1, light: 1, wash: 1 };
 const relSpeed = (o) => (FIXED[o.k] ? speed : o.k === "moto" ? speed * 0.3 : speed * 0.5);
 const redLight = () => obs.find((o) => o.k === "light" && (o.ph === "yellow" || o.ph === "red"));
 function updateObs(dt, playing) {
   if (playing && meters > 120) {
     obsT -= dt;
-    if (meters >= lightAt && !obs.some((o) => o.k === "light")) {
+    if (meters >= lightAt && !obs.some((o) => o.k === "light" || o.k === "wash")) {
       obs.push({ k: "light", lane: -1, x: W + 30, hw: 0, hit: 1, ph: "green", pt: 0, hold: 2.6 });
       lightAt = meters + rnd(650, 1000);
+    }
+    // the car wash: rare, in one lane, announced before it comes on screen; never with a traffic light about
+    if (meters >= washAt && !obs.some((o) => o.k === "light" || o.k === "wash")) {
+      const x = W + WASH_L + speed * 1.2, eta = (x - car.x) / speed;
+      const free = [0, 1].filter((l) => !obs.some((q) => q.lane === l && Math.abs((q.x - car.x) / relSpeed(q) - eta) < 1.8));
+      if (free.length) {
+        const lane = pick(free);
+        obs.push({ k: "wash", lane, lf: lane, x, hw: WASH_L, hit: 0 });
+        washAt = meters + rnd(900, 1300);
+        pops.push({ x: W / 2, y: 80, s: L("washPop"), t: 1.8, c: h("#a8dcf4"), big: 1 }); SND.ding();
+      } else washAt = meters + 20;
     }
     if (obsT <= 0 && redLight()) obsT = 0.5;
     if (obsT <= 0) {
@@ -647,6 +661,9 @@ function updateObs(dt, playing) {
       const eta = (o.x - car.x) / relSpeed(o);
       // never block both lanes at once: if something in the other lane arrives at about the same time, share its lane
       for (const q of obs) if (q.lane !== lane && Math.abs((q.x - car.x) / relSpeed(q) - eta) < (k === "bus" || q.k === "bus" ? 1.8 : 1.1)) lane = q.lane;
+      // keep the car wash's lane clear: anything arriving with it goes in the other lane
+      const w = obs.find((q) => q.k === "wash" && q.x + WASH_L > car.x);
+      if (w && Math.abs((w.x - car.x) / speed - eta) < (k === "bus" ? 2.2 : 1.6)) lane = 1 - w.lane;
       o.lane = o.lf = lane;
       if (k !== "dp" || lane === 1) obs.push(o);
       if (k === "moto") SND.moto();
@@ -662,10 +679,36 @@ function updateObs(dt, playing) {
       o.lf += (o.lane - o.lf) * Math.min(1, dt * 6);
     }
     if (o.k === "light") updateLight(o, dt);
+    if (o.k === "wash") { if (playing) updateWash(o); continue; }
     if (playing && !o.hit && Math.round(o.lf ?? o.lane) === carLane() && Math.abs(o.x - car.x) < curCar().hw + o.hw - 4) { o.hit = 1; crash(o); }
   }
   obs = obs.filter((o) => o.x > -80);
 }
+// ---------- the car wash: drive in and it cleans the whole windscreen; drive in clean and it's a +100 polish
+const WASH_L = 34;
+function updateWash(o) {
+  const inside = carLane() === o.lane && Math.abs(o.x - car.x) < WASH_L - 6;
+  o.foam = inside;
+  if (inside && !o.hit) {
+    o.hit = 1;
+    const n = car.splats.length;
+    car.splats = []; lives = maxLives;
+    if (!n) bonus += 100;
+    pops.push({ x: car.x, y: Y.carTop - 40, s: n ? L("washClean") : "+100", t: 1.5, c: n ? C.glassL : C.gold });
+    addFx(POOF, { x: Math.round(car.x), y: Y.carTop + 6, palette: PAL.soap, seed: (R0() * 99) | 0 });
+    for (const dx of [-14, 14]) addFx(SPLASH, { x: Math.round(car.x + dx), y: Math.round(laneBase(o.lane)), palette: PAL.bubble, stone: false, seed: (R0() * 999) | 0 });
+    SND.wash();
+  }
+  if (o.hit === 1 && o.x + WASH_L < car.x - curCar().hw + 6) {
+    o.hit = 2; shineT = 2.4;
+    addFx(BURST, { x: Math.round(car.x), y: Y.carTop + 4, palette: PAL.bubble, seed: 11 });
+    addFx(SPARK, { x: Math.round(car.x + 6), y: Y.carTop + 2, palette: PAL.wax, seed: (R0() * 99) | 0 });
+    pops.push({ x: car.x, y: Y.carTop - 30, s: L("washShine"), t: 1.4, c: C.gold });
+    SND.shine();
+  }
+}
+// a dropping that lands on the car wash roof (or on the car while it is still coming out) does no harm
+const washRoof = (q) => obs.find((o) => o.k === "wash" && o.lane === q.lane && (Math.abs(q.x - o.x) < WASH_L + 4 || (o.hit === 1 && Math.abs(q.x - car.x) < curCar().hw + 8)) && q.y >= laneBase(o.lane) - 52);
 function updateLight(o, dt) {
   if (o.ph === "green" && o.x < car.x + 190 && st === "play") { o.ph = "yellow"; o.pt = 0.8; }
   else if (o.ph === "yellow") { o.pt -= dt; if (o.pt <= 0) { o.ph = "red"; SND.brake(); pops.push({ x: W / 2, y: 80, s: L("red"), t: 1.6, c: h("#ff5a4a"), big: 1 }); } }
@@ -764,6 +807,7 @@ function update(dt) {
   for (const p of poops) {
     p.vy += g * dt; p.y += p.vy * dt; p.x += p.vx * dt;
     const hw = curCar().hw + (p.big ? 6 : 3);
+    if (washRoof(p)) { p.dead = 1; addFx(SPARK, { x: Math.round(p.x), y: Math.round(p.y), palette: PAL.splash, seed: (R0() * 99) | 0 }); if (playing) SND.plop(); continue; }
     if (playing && p.lane === carLane() && p.y >= Y.carTop && p.y <= Y.car - 4 && Math.abs(p.x - car.x) < hw) { p.dead = 1; hit(p); continue; }
     if (p.y >= p.gy) {
       p.dead = 1;
@@ -822,6 +866,7 @@ function update(dt) {
   fxs = fxs.filter((f) => !f.fx.done() && (f.rx === null || f.rx - scroll > -100));
   for (const p of pops) { p.t -= dt; p.y -= 14 * dt; }
   pops = pops.filter((p) => p.t > 0);
+  shineT = Math.max(0, shineT - dt);
   inv = Math.max(0, inv - dt); shake = Math.max(0, shake - dt * 18);
   if (splatFx) { splatFx.age += dt; splatFx.a -= dt * 0.9; if (splatFx.a <= 0) splatFx = null; }
 }
@@ -1140,6 +1185,14 @@ function drawCar() {
     const x = cx + s.dx, y = by + s.dy, k = s.big ? 3 : 2;
     R(x - 1, y - 1, 4 * k + 2, 2 * k + 2, C.pooD); R(x, y, 4 * k, 2 * k, C.poo); R(x + 1, y - 1, 2 * k, 1, C.poo); R(x + 1, y + 2 * k, 1, 2 + k, C.poo); R(x + 3 * k, y + 2 * k, 1, 1 + k, C.poo); R(x + 2, y + 1, 1, 1, C.pooD);
   }
+  if (shineT > 0) {
+    // fresh from the car wash: glints wink across the bodywork
+    const cc = curCar(), k = Math.floor(t * 9);
+    for (let i = 0; i < 4; i++) {
+      const sx = cx - cc.hw + ((k * 13 + i * 29) % (cc.hw * 2)), sy = by - 4 - ((k * 7 + i * 17) % (cc.h - 4)), c = i % 2 ? C.white : C.glassL;
+      R(sx, sy - 1, 1, 3, c); R(sx - 1, sy, 3, 1, c);
+    }
+  }
   if (shieldFx) { shieldFx.options.x = cx; shieldFx.options.y = Y.car + 4; shieldFx.draw(F); }
 }
 function wheel(p, wx, wy, r, a, hub) {
@@ -1214,6 +1267,7 @@ function drawObs(lane) {
       if (o.sw < 0.5 && o.x > car.x + 50 && Math.floor(t * 8) % 2) R(x + 9, gy - 12, 2, 2, h("#ffa020"));
       continue;
     }
+    if (o.k === "wash") { drawWashBack(p, o, x, gy); continue; }
     if (o.k === "dp") { drawParked(p, x, gy, o.col, false, true); continue; }
     if (o.k === "kick") {
       p.rect(x - 11, gy - 1, 24, 2, C.shadow, 0.4);
@@ -1228,6 +1282,67 @@ function drawObs(lane) {
       R(x + 13, gy - 13, 5, 10, h("#ff6a1a")); R(x + 14, gy - 10, 3, 2, C.white); R(x + 11, gy - 3, 9, 2, h("#ff6a1a"));
     } else if (o.k === "bus") drawBus(p, x, gy, car.wheel * 0.5);
     else CARS[o.model].draw(p, x, gy, car.wheel * 0.5);
+  }
+}
+// the car wash, seen side-on: the back wall, far brush and top roller go behind the car; the roof, sign,
+// pillars, a see-through near brush, the water and the foam go in front of it
+const WC = Object.fromEntries(Object.entries({
+  wall: "#8a98a6", wallL: "#a4b2be", floor: "#3a4652", roof: "#2a62a8", roofL: "#5a92d8", roofD: "#183e70", pil: "#dfe5ea", pilD: "#98a4ae",
+  sign: "#ffd040", signD: "#b8901c", signT: "#173a6a", b1: "#2a8ae0", b2: "#e8508e", b3: "#9ad8ff", water: "#c8ecff", lamp: "#4ab0ff",
+}).map(([k, v]) => [k, h(v)]));
+function brush(p, x0, y0, w, hh, a) {
+  const ph = Math.floor(t * 16);
+  for (let i = 0; i < w; i++) {
+    const c = (i + ph) % 6 < 2 ? WC.b2 : (i + ph) % 6 < 4 ? WC.b1 : WC.b3, wob = (i + ph) % 3 === 0 ? 1 : 0;
+    if (a >= 1) R(x0 + i, y0 + wob, 1, hh - wob, c); else p.rect(x0 + i, y0 + wob, 1, hh - wob, c, a);
+  }
+}
+function drawWashBack(p, o, x, gy) {
+  p.rect(x - WASH_L - 4, gy - 1, WASH_L * 2 + 8, 4, C.shadow, 0.5);
+  R(x - WASH_L, gy - 44, WASH_L * 2, 44, WC.wall);
+  for (let y = gy - 40; y < gy - 2; y += 7) R(x - WASH_L, y, WASH_L * 2, 1, WC.wallL);
+  R(x - WASH_L, gy - 3, WASH_L * 2, 3, WC.floor);
+  brush(p, x + 4, gy - 38, 10, 35, 1);
+  // the top roller turns across the lane, so from the side it is a spinning wheel of bristles
+  const rx = x - 12, ry = gy - 37, a = t * 9;
+  p.circle(rx, ry, 6, WC.b1); p.circle(rx, ry, 3, WC.b3);
+  for (let i = 0; i < 4; i++) { const q = a + i * 1.57; R(Math.round(rx + Math.cos(q) * 5), Math.round(ry + Math.sin(q) * 5), 2, 2, WC.b2); }
+}
+function drawWashFront(lane) {
+  const p = P();
+  for (const o of obs) {
+    if (o.k !== "wash" || o.lane !== lane) continue;
+    const x = Math.round(o.x), gy = laneBase(lane);
+    if (x - WASH_L > W - 2) {
+      // still off screen: a blinking arrow at the edge shows which lane it is in
+      if (Math.floor(t * 5) % 2) { const ay = gy - 16; R(W - 13, ay - 5, 8, 10, WC.roof); R(W - 11, ay - 1, 4, 2, WC.sign); R(W - 9, ay - 3, 1, 6, WC.sign); R(W - 8, ay - 2, 1, 4, WC.sign); R(W - 7, ay - 1, 1, 2, WC.sign); }
+      continue;
+    }
+    // water raining from the nozzles under the roof
+    for (let i = 0; i < 9; i++) {
+      const wx = x - WASH_L + 4 + i * 7, wy = gy - 43 + ((t * 120 + i * 13) % 38);
+      p.rect(wx, wy, 1, 4, WC.water, 0.6);
+    }
+    brush(p, x - 26, gy - 38, 8, 35, 0.35);
+    if (o.foam) {
+      const cc = curCar(), cx = Math.round(car.x), top = Y.car - cc.h;
+      for (let i = 0; i < 12; i++) {
+        const fx = cx - cc.hw + ((i * 37 + Math.floor(t * 6) * 5) % (cc.hw * 2)), fy = top + ((i * 23) % (cc.h - 6)) + Math.sin(t * 6 + i) * 1.5;
+        p.circle(fx, fy, 2 + (i % 3), C.white, 0.85); p.circle(fx - 1, fy - 1, 1, WC.b3, 0.9);
+      }
+      for (let i = 0; i < 6; i++) p.circle(cx - 18 + i * 7, top - 2 - ((t * 30 + i * 9) % 14), 1.5, WC.water, 0.8);
+    }
+    R(x - WASH_L - 4, gy - 44, 4, 44, WC.pil); R(x - WASH_L - 1, gy - 44, 1, 44, WC.pilD);
+    R(x + WASH_L, gy - 44, 4, 44, WC.pil); R(x + WASH_L + 3, gy - 44, 1, 44, WC.pilD);
+    R(x - WASH_L - 6, gy - 51, WASH_L * 2 + 12, 7, WC.roof); R(x - WASH_L - 6, gy - 51, WASH_L * 2 + 12, 1, WC.roofL); R(x - WASH_L - 6, gy - 45, WASH_L * 2 + 12, 1, WC.roofD);
+    for (let i = 0; i < 6; i++) R(x - WASH_L + 2 + i * 12, gy - 49, 6, 3, i % 2 ? WC.pil : WC.b3);
+    const sw = p.measure(L("washSign"))[0] + 8;
+    R(x - (sw >> 1) - 1, gy - 63, sw + 2, 12, WC.signD); R(x - (sw >> 1), gy - 62, sw, 10, WC.sign);
+    p.text(L("washSign"), x, gy - 60, WC.signT, { align: "center" });
+    // a blinking blue lamp on the roof
+    const on = Math.floor(t * 3) % 2;
+    lit(() => R(x + WASH_L - 4, gy - 55, 4, 4, on ? WC.lamp : WC.roofD));
+    if (on) p.glow(x + WASH_L - 2, gy - 53, 10, WC.lamp, 0.35 + 0.3 * NIGHT);
   }
 }
 const POOP = ["...k...", "..kwk..", ".kwwwk.", "kwwwwwk", "kwwgwwk", "kwwwwgk", ".kwwwk.", "..kkk.."];
@@ -1281,7 +1396,7 @@ function draw() {
   for (const f of fxs) if (f.layer === "world") f.fx.draw(F);
   for (const o of obs) if (o.k === "light") drawLight(o);
   drawMarkers();
-  for (const l of [1, 0]) { drawItems(l); drawObs(l); if (carLane() === l) drawCar(); }
+  for (const l of [1, 0]) { drawItems(l); drawObs(l); if (carLane() === l) drawCar(); drawWashFront(l); }
   for (const b of birds) b.fx.draw(F);
   drawPoops(); drawFront();
   if (NIGHT > 0.15) { const p = P(), hx = car.x + curCar().hw + 2; p.glow(hx + 10, Y.car - 8, 26, C.head, 0.4 * NIGHT); p.glow(hx + 28, Y.car - 2, 20, C.head, 0.25 * NIGHT); }
