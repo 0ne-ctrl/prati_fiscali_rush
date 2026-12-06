@@ -15,6 +15,7 @@ import * as COIN from "/home/user/patch-gg/pixelfx/src/fx/pickups/coin-spin.js";
 import * as SHIELD from "/home/user/patch-gg/pixelfx/src/fx/holy/divine-shield.js";
 import * as SPARK from "/home/user/patch-gg/pixelfx/src/fx/impacts/hit-spark.js";
 import * as ZAP from "/home/user/patch-gg/pixelfx/src/fx/lightning/zap-hit.js";
+import { makeEngine } from "./engine.js";
 
 const $ = (id) => document.getElementById(id);
 const cv = $("cv"), ctx = cv.getContext("2d"), cab = $("cab");
@@ -398,7 +399,7 @@ function turboSound(on) {
   }
   if (!humOsc) return;
   humOsc.frequency.setTargetAtTime(50 + speed * 0.35, AC.currentTime, 0.1);
-  humGain.gain.setTargetAtTime(on && sfxOn() && !paused ? 0.035 : 0, AC.currentTime, 0.08);
+  humGain.gain.setTargetAtTime(on && sfxOn() && !paused && !ENG.on() ? 0.035 : 0, AC.currentTime, 0.08);
 }
 // ---------- music: original chiptune in A minor, tarantella-flavoured. Lead square, triangle bass, noise drums.
 // "." = rest, "-" = hold the previous note. 8 eighth notes per bar, 16 bars: A (minor) then B (relative major).
@@ -465,6 +466,8 @@ function stopMusic(fade = 0.4) {
   musOn = false; clearInterval(musTimer); musTimer = 0;
   if (AC) { const g = musBus.gain, n = AC.currentTime; g.cancelScheduledValues(n); g.setValueAtTime(g.value, n); g.linearRampToValueAtTime(0, n + fade); }
 }
+// engine sounds per vehicle (src/engine.js): on the effects bus, ticked every frame from frame()
+const ENG = makeEngine({ ac: () => AC, out: () => sfxBus, noise: () => NB, sfx: sfxOn, music: musicOn, lang: () => lang });
 document.addEventListener("visibilitychange", () => { if (AC) { if (document.hidden) AC.suspend?.(); else if (st === "play" || st === "count") AC.resume?.(); } });
 
 // ---------- languages: Italian and English, switchable, remembered
@@ -638,7 +641,7 @@ function renderShop() {
     const text = using ? L("using") : owned ? L("pick") : L("buy") + " \u00B7 " + c.cost;
     list.append(row(L("n_" + id), L("d_" + id), "", text, !using && (owned || SAVE.coins >= c.cost), () => {
       if (!SAVE.cars.includes(id)) { if (SAVE.coins < c.cost) return; SAVE.coins -= c.cost; SAVE.cars.push(id); }
-      SAVE.car = id; store(); initAudio(); SND.horn(); renderShop();
+      SAVE.car = id; store(); initAudio(); ENG.rev(id); renderShop();
     }, carPreview(id)));
   }
   list.scrollTop = top;
@@ -2272,6 +2275,7 @@ function dbgRender() {
   grid(L("dgJump"), [250, 1000].map((d) => ["+" + d + " m", () => { dbgClose(); dbgRun(); dbgJump(d); SND.pick(); }]));
   grid(L("dgZone"), ZONES.map((z, i) => [L("zn" + i), () => dbgZone(i), zoneCur === i && (st === "play" || st === "dying")]), L("dgZoneHint"), 2);
   grid(L("dgEvents"), ["wash", "light", "rain", "day", "sunset", "night", "bus", "car", "moto", "kick", "dp", "hole", "flock", "gull", "splat", "sponge", "cornetto", "coins", "scudo", "turbo", "umb", "tut"].map((k) => [L("ev_" + k), () => dbgEvent(k)]), L("dgEvHint"));
+  grid(ENG.L("dgEng"), ENG.ids().map((id) => [L("n_" + id) || ENG.L(id), () => { initAudio(); ENG.demo(id); }]), ENG.L("dgEngHint"), 2);
   grid(L("dgSave") + " · " + SAVE.coins, [["+100", () => dbgSave("c100")], ["+1000", () => dbgSave("c1000")], [L("sv_unlock"), () => dbgSave("unlock")], [L("sv_wipe"), () => dbgSave("wipe")], [L("sv_tut"), () => dbgSave("tut")], [L("sv_best"), () => dbgSave("best")], [performance.now() - allArm < 3000 ? L("sv_allQ") : L("sv_all"), () => dbgSave("all"), performance.now() - allArm < 3000]]);
   grid("", [[L("dgOff"), () => { DBG.on = false; DBG.god = false; DBG.info = false; DBG.ts = 1; dbgStore(); dbgClose(); }]]);
   list.scrollTop = top;
@@ -2295,6 +2299,7 @@ function frame(now) {
   // never negative: a run started from a button resets "last" to a time later than this frame's
   const dt = clamp((now - last) / 1000, 0, 0.05); last = now;
   dbgFps(dt);
+  ENG.tick(dt * (DBG.ts || 1), { st, speed, paused, turbo: turboT > 0, car: SAVE.car, bike: curCar().bike, stopped: !!(redLight() && redLight().stopped) });
   // debug speed: several normal-sized steps per frame, so nothing passes through anything at 4x
   if (!paused) {
     if (DBG.ts === 1) update(dt);
