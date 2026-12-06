@@ -1454,7 +1454,7 @@ function drawGuzzi(p, cx, by, a) {
   p.poly([[cx + 11, by - 23], [cx + 14, by - 23], [cx + 12, by - 30], [cx + 10, by - 30]], h("#5a6470"), 0.85);
   R(cx + 4, by - 25, 6, 1, BK); R(cx + 4, by - 26, 3, 2, BK2); R(cx + 5, by - 29, 1, 3, BK); R(cx + 4, by - 30, 3, 2, BK);
   rider(p, { hip: [cx - 8, by - 20], knee: [cx - 2, by - 19], foot: [cx - 3, by - 8], sh: [cx - 6, by - 31], hand: [cx + 5, by - 25], head: [cx - 4, by - 35],
-    jk: h("#6a6e78"), jkD: h("#464a54"), pt: h("#26262c"), hm: WH, hmD: h("#b8bcc2"), visor: h("#1a2430"), full: true, peak: RD, stripe: RD });
+    jk: h("#6a6e78"), jkD: h("#464a54"), pt: h("#26262c"), hm: RD, hmD: RK, visor: h("#1a2430"), full: true, peak: RK, stripe: RD });
 }
 function drawObs(lane) {
   const p = P();
