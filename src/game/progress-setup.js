@@ -1,7 +1,7 @@
 import * as BURST from "../../third_party/pixelfx/src/fx/pickups/collect-burst.js";
-import { buzz } from "../device.js";
+import { buzz } from "../device/device.js";
 import { hex } from "../../third_party/pixelfx/src/core/index.js";
-import { makeProgress } from "../progress.js";
+import { makeProgress } from "../progress/progress.js";
 import { sfx } from "../audio/sfx.js";
 import { initAudio } from "../audio/synth.js";
 import { $ } from "../core/dom.js";

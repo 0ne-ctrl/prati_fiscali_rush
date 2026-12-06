@@ -333,8 +333,7 @@ function drawMonument(p, b, x, base, w, s) {
 }
 // far skyline domes: St Peter's behind the Tiber, smaller church domes in the centre
 export function drawFarDome(f, x, base) {
-  const p = painter(),
-    big = f.k === "cupola",
+  const big = f.k === "cupola",
     r = big ? 22 : 12,
     dy = base - (big ? 96 : 70),
     c = mixColor(hex("#a8b4b8"), COL.haze, 0.35),

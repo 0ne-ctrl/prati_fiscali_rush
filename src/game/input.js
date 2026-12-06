@@ -23,7 +23,7 @@ export function initInput() {
     sy0 = e.clientY;
     try {
       cab.setPointerCapture(e.pointerId);
-    } catch (er) {}
+    } catch {}
   });
   cab.addEventListener("pointermove", (e) => {
     if (drag !== e.pointerId) return;

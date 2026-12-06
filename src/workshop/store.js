@@ -18,7 +18,7 @@ function loadLooks() {
       cs = Object.assign(freshLooks(), s);
       cs.own = Object.assign(freshLooks().own, s.own);
     }
-  } catch (e) {}
+  } catch {}
   return cs;
 }
 export function freshRecords() {
@@ -29,18 +29,18 @@ function loadRecords() {
   try {
     const s = JSON.parse(localStorage.getItem("piccioni-records") || "null");
     if (s) rc = Object.assign(freshRecords(), s);
-  } catch (e) {}
+  } catch {}
   return rc;
 }
 export const storeLooks = () => {
   try {
     localStorage.setItem("piccioni-custom", JSON.stringify(workshopData.looks));
-  } catch (e) {}
+  } catch {}
 };
 export const storeRecords = () => {
   try {
     localStorage.setItem("piccioni-records", JSON.stringify(workshopData.records));
-  } catch (e) {}
+  } catch {}
 };
 export const owns = (kind, id) => workshopData.looks.own[kind].includes(id);
 export const lookOf = (id) => ({ paint: "def", sticker: "none", ...(workshopData.looks.look[id] || {}) });
@@ -55,5 +55,5 @@ export function wipeWorkshop() {
   try {
     localStorage.removeItem("piccioni-custom");
     localStorage.removeItem("piccioni-records");
-  } catch (e) {}
+  } catch {}
 }

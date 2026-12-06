@@ -1,6 +1,6 @@
 import * as BURST from "../../third_party/pixelfx/src/fx/pickups/collect-burst.js";
 import * as POOF from "../../third_party/pixelfx/src/fx/spawn/poof.js";
-import { buzz } from "../device.js";
+import { buzz } from "../device/device.js";
 import { hex } from "../../third_party/pixelfx/src/core/index.js";
 import { sfx } from "../audio/sfx.js";
 import { $ } from "../core/dom.js";

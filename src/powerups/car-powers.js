@@ -3,7 +3,7 @@ import * as POOF from "../../third_party/pixelfx/src/fx/spawn/poof.js";
 import * as SHIELD from "../../third_party/pixelfx/src/fx/holy/divine-shield.js";
 import * as SPARK from "../../third_party/pixelfx/src/fx/impacts/hit-spark.js";
 import * as ZAP from "../../third_party/pixelfx/src/fx/lightning/zap-hit.js";
-import { buzz } from "../device.js";
+import { buzz } from "../device/device.js";
 import { createFx, hex } from "../../third_party/pixelfx/src/core/index.js";
 import { turboSound } from "../audio/ambience.js";
 import { sfx } from "../audio/sfx.js";

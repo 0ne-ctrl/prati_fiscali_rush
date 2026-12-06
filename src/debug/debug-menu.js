@@ -1,6 +1,5 @@
 import { workshopDebugGrid } from "../workshop/debug.js";
 import { unlockWorkshop, wipeWorkshop } from "../workshop/store.js";
-import { showDifficulty } from "../ui/screens.js";
 import { KEYS, forget, readJson, writeJson, writeText } from "../core/storage.js";
 import * as SHIELD from "../../third_party/pixelfx/src/fx/holy/divine-shield.js";
 import { createFx, hex } from "../../third_party/pixelfx/src/core/index.js";
@@ -28,7 +27,7 @@ import { showTutorialStep, startTutorial } from "../game/tutorial.js";
 import { zoneBanner } from "../game/zone-progress.js";
 import { tr } from "../i18n/index.js";
 import { passengerDebugLine, paxSpawnStop } from "../passengers/passengers.js";
-import { applyLang } from "../ui/screens.js";
+import { applyLang, showDifficulty } from "../ui/screens.js";
 import { CARS, playerCar } from "../vehicles/vehicles.js";
 import { DAY_LENGTH } from "../world/daylight.js";
 import { rebuildScenery } from "../world/scenery.js";
@@ -60,7 +59,7 @@ try {
   const q = new URLSearchParams(location.search).get("debug");
   if (q !== null) debug.on = q !== "0";
   if (location.hash === "#debug") debug.on = true;
-} catch (e) {}
+} catch {}
 if (!debug.on) Object.assign(debug, { god: false, info: false, ts: 1 });
 const storeDebug = () => writeJson(KEYS.debug, debug);
 export function initDebugState() {

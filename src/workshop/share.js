@@ -110,7 +110,7 @@ export function buildCard() {
   cardFile = null;
   try {
     cardUrl = cardCanvas.toDataURL("image/png");
-  } catch (e) {
+  } catch {
     cardUrl = "";
   }
   const mine = cardCanvas;
@@ -119,7 +119,7 @@ export function buildCard() {
       if (b && mine === cardCanvas)
         cardFile = new File([b], "prati-fiscali-rush-" + workshopData.lastRun.s + ".png", { type: "image/png" });
     }, "image/png");
-  } catch (e) {}
+  } catch {}
 }
 const shareText = () =>
   format("cu_shareText", { s: workshopData.lastRun.s, m: workshopData.lastRun.m, d: workshopData.lastRun.d });
@@ -148,7 +148,7 @@ export function initShareScreen() {
   $("cu-sh-link").addEventListener("click", async () => {
     try {
       await navigator.share({ title: "Prati Fiscali Rush", text: shareText(), url: URL_GAME });
-    } catch (e) {}
+    } catch {}
   });
   $("cu-sh-save").addEventListener("click", () => {
     const a = document.createElement("a");
@@ -166,7 +166,7 @@ export function initShareScreen() {
     try {
       await navigator.clipboard.writeText(t);
       ok = true;
-    } catch (e) {
+    } catch {
       try {
         const ta = document.createElement("textarea");
         ta.value = t;
@@ -174,7 +174,7 @@ export function initShareScreen() {
         ta.select();
         ok = document.execCommand("copy");
         ta.remove();
-      } catch (e2) {}
+      } catch {}
     }
     if (ok) {
       b.textContent = tr("cu_copied");

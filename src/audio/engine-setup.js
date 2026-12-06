@@ -1,4 +1,4 @@
-import { makeEngine } from "../engine.js";
+import { makeEngine } from "./engine.js";
 import { audio, musicOn, sfxOn } from "./synth.js";
 import { settings } from "../data/settings.js";
 

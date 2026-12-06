@@ -17,7 +17,7 @@ export function initAudio() {
     if (!audio.ctx) {
       try {
         if (navigator.audioSession) navigator.audioSession.type = "playback";
-      } catch (e) {}
+      } catch {}
       audio.ctx = new (window.AudioContext || window.webkitAudioContext)();
       const comp = audio.ctx.createDynamicsCompressor();
       audio.master = audio.ctx.createGain();
@@ -40,7 +40,7 @@ export function initAudio() {
       s.connect(audio.ctx.destination);
       s.start(0);
     }
-  } catch (e) {
+  } catch {
     audio.ctx = null;
   }
 }

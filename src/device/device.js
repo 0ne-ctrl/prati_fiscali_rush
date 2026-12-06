@@ -39,7 +39,7 @@ const canVibrate = typeof navigator !== "undefined" && typeof navigator.vibrate 
 let vibOn = true;
 try {
   vibOn = localStorage.getItem("piccioni-vibra") !== "0";
-} catch (e) {}
+} catch {}
 // patterns in ms: [buzz, pause, buzz, ...]
 const PATTERNS = {
   splat: [35],
@@ -58,7 +58,7 @@ export function buzz(kind = "tap") {
   lastBuzz = now;
   try {
     navigator.vibrate(PATTERNS[kind] || kind);
-  } catch (e) {}
+  } catch {}
 }
 export const vibraOn = () => canVibrate && vibOn;
 
@@ -66,12 +66,12 @@ function setVib(v) {
   vibOn = v;
   try {
     localStorage.setItem("piccioni-vibra", v ? "1" : "0");
-  } catch (e) {}
+  } catch {}
   if (v) buzz("tap");
   else
     try {
       navigator.vibrate(0);
-    } catch (e) {}
+    } catch {}
   paint();
 }
 
@@ -100,7 +100,7 @@ let deferredPrompt = null;
 const topLevel = (() => {
   try {
     return window.top === window;
-  } catch (e) {
+  } catch {
     return false;
   }
 })();
@@ -146,7 +146,7 @@ async function install() {
     try {
       await p.prompt();
       await p.userChoice;
-    } catch (e) {}
+    } catch {}
     paint();
   } else if (isIOS) {
     iosCard = iosCard || makeIosCard();
@@ -164,7 +164,7 @@ async function pageStamp() {
     const r = await fetch(location.pathname, { method: "HEAD", cache: "no-store" });
     if (!r.ok) return null;
     return r.headers.get("etag") || r.headers.get("last-modified");
-  } catch (e) {
+  } catch {
     return null;
   }
 }
@@ -235,7 +235,7 @@ export function initDevice() {
       if (document.hidden) {
         try {
           navigator.vibrate && navigator.vibrate(0);
-        } catch (e) {}
+        } catch {}
       } else checkUpdate();
     });
   }

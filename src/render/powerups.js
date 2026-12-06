@@ -139,7 +139,6 @@ function drawMaritozzo(p, x, y) {
 // a little espresso cup over each bird while the break lasts
 export function drawCaffe() {
   if (powerUps.coffeeT <= 0 || (powerUps.coffeeT < 1.5 && Math.floor(game.time * 8) % 2)) return;
-  const p = painter();
   for (const b of world.birds) {
     const x = Math.round(b.x) + (b.vx > 0 ? 6 : -9),
       y = Math.round(b.y) - 14,

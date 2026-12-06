@@ -29,8 +29,6 @@ export const streetOf = (m) => {
   const [i, r] = zoneAt(m);
   return i ? ZONES[i].name : r < 900 ? "VIA DEI PRATI FISCALI" : "VIALE JONIO";
 };
-// the zone of something on screen: what came before the zone edge (where the new zone came into view) is the old zone
-const zoneAtX = (wx) => (wx < zone.edgeX ? zone.previous : zone.current);
 // how each zone plays: bird spawn interval (lower = more birds), flock size and how often flocks come
 export const ZONE_RULES = {
   monte: { birds: 1, flock: 6, flockEvery: 500 },

@@ -1,7 +1,7 @@
 import * as POOF from "../../third_party/pixelfx/src/fx/spawn/poof.js";
 import * as POW from "../../third_party/pixelfx/src/fx/explosions/cartoon-pow.js";
 import * as SPARK from "../../third_party/pixelfx/src/fx/impacts/hit-spark.js";
-import { buzz } from "../device.js";
+import { buzz } from "../device/device.js";
 import { hex } from "../../third_party/pixelfx/src/core/index.js";
 import { stopMusic } from "../audio/music.js";
 import { sfx } from "../audio/sfx.js";

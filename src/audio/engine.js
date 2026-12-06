@@ -346,19 +346,19 @@ export function makeEngine(api) {
     for (const s of v.srcs) {
       try {
         s.stop(t + sec + 0.05);
-      } catch (e) {}
+      } catch {}
     }
     setTimeout(
       () => {
         for (const n of v.nodes) {
           try {
             n.disconnect();
-          } catch (e) {}
+          } catch {}
         }
         for (const s of v.srcs) {
           try {
             s.disconnect();
-          } catch (e) {}
+          } catch {}
         }
       },
       (sec + 0.3) * 1000,
@@ -411,7 +411,6 @@ export function makeEngine(api) {
   let V = null,
     vid = "",
     gear = 0,
-    rpmS = 0,
     prevSpeed = 0,
     acc = 0,
     cruise = 0,
@@ -465,7 +464,6 @@ export function makeEngine(api) {
       V = voice(E, 1);
       vid = id;
       gear = 0;
-      rpmS = E.idle;
       cruise = 0;
       dieT = 0;
       acc = 0;
@@ -506,7 +504,6 @@ export function makeEngine(api) {
       }
     }
     const tc = shiftT > 0 ? 0.06 : s.st === "count" ? 0.07 : 0.12;
-    rpmS = rpm;
     drive(V, rpm, thr, tc, t, s.turbo ? 1 : 0);
     // gear change: a short dip as the throttle closes and the clutch goes in
     if (shiftT > 0) {

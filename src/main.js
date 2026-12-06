@@ -1,4 +1,4 @@
-import { initDevice } from "./device.js";
+import { initDevice } from "./device/device.js";
 import { initEngine } from "./audio/engine-setup.js";
 import { initAudioUnlock } from "./audio/synth.js";
 import { resize } from "./core/screen.js";

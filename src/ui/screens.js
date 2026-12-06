@@ -1,5 +1,5 @@
 import { KEYS, writeText } from "../core/storage.js";
-import { deviceLang } from "../device.js";
+import { deviceLang } from "../device/device.js";
 import { startMusic, stopMusic } from "../audio/music.js";
 import { sfx } from "../audio/sfx.js";
 import { initAudio, musicOn } from "../audio/synth.js";
