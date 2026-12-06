@@ -1,0 +1,171 @@
+import { hex } from "../../third_party/pixelfx/src/core/index.js";
+import { sfx } from "../audio/sfx.js";
+import { W } from "../core/screen.js";
+import { clamp, pick, random, rnd } from "../core/util.js";
+import { PARKED_CAR_COLORS, SCOOTER_COLORS } from "../data/palettes.js";
+import { save } from "../data/save.js";
+import { eventTrafficGap, eventTrafficKind } from "../encounters/road-events.js";
+import { WASH_HALF_LENGTH, updateWash } from "./carwash.js";
+import { crashInto, hopOverPothole } from "../game/damage.js";
+import { difficulty } from "../game/difficulty.js";
+import { playerLane } from "../game/layout.js";
+import { game, player, run, spawn, turbo, world } from "../game/state.js";
+import { tr } from "../i18n/index.js";
+import { paxLane } from "../passengers/passengers.js";
+import { playerCar } from "../vehicles/vehicles.js";
+import { zoneId } from "../world/zones.js";
+
+// ---------- road obstacles: potholes (fixed to the road) and slower cars in traffic
+const TRAFFIC = ["red", "jeep", "micro", "cabrio"];
+const ROAD_FIXED = { hole: 1, dp: 1, kick: 1, light: 1, wash: 1, stall: 1 };
+const closingSpeed = (o) => (ROAD_FIXED[o.k] ? game.speed : o.k === "moto" ? game.speed * 0.3 : game.speed * 0.5);
+export const makeObstacle = (k, lane) => ({
+  k,
+  lane,
+  lf: lane,
+  x: W + (k === "bus" ? 60 : 40),
+  hw: k === "hole" || k === "kick" ? 9 : k === "moto" ? 8 : k === "bus" ? 44 : 20,
+  hit: 0,
+  model: pick(TRAFFIC.filter((m) => m !== save.car)),
+  col: pick(PARKED_CAR_COLORS),
+  sw: rnd(0.8, 1.6),
+  rc: pick(SCOOTER_COLORS),
+  home: lane,
+});
+// arrival time of an obstacle, safe at any speed (also when stopped at a light)
+const arrivalTime = (o, x = o.x) =>
+  (x - player.x) / ((ROAD_FIXED[o.k] ? 1 : o.k === "moto" ? 0.3 : 0.5) * Math.max(game.speed, 60));
+export const makeTrafficLight = () => ({
+  k: "light",
+  lane: -1,
+  x: W + 30,
+  hw: 0,
+  hit: 1,
+  ph: "green",
+  pt: 0,
+  hold: 2.6,
+});
+export const redLight = () => world.obstacles.find((o) => o.k === "light" && (o.ph === "yellow" || o.ph === "red"));
+export function updateObs(dt, playing) {
+  if (playing && run.meters > 120) {
+    // obstacles come per distance driven, not per second: slowing down (or waiting at a light) doesn't bunch them up
+    spawn.obstacleT -= dt * clamp(game.speed / (90 + Math.min(120, run.meters * 0.09)), 0.1, 1);
+    // keep the road clear for a stretch before a traffic light and until you are past it, so there is always room to dodge
+    const lightNear =
+      run.meters >= spawn.lightAt - 45 || world.obstacles.some((o) => o.k === "light" && o.x > player.x - 40);
+    if (run.meters >= spawn.lightAt && !world.obstacles.some((o) => o.k === "light" || o.k === "wash")) {
+      world.obstacles.push(makeTrafficLight());
+      spawn.lightAt = run.meters + rnd(650, 1000);
+    }
+    // the car wash: rare, in one lane, announced before it comes on screen; never with a traffic light about
+    if (run.meters >= spawn.washAt && !lightNear && !world.obstacles.some((o) => o.k === "wash")) {
+      const x = W + WASH_HALF_LENGTH + game.speed * 1.2,
+        eta = arrivalTime({ k: "wash" }, x);
+      const free = [0, 1].filter(
+        (l) => !world.obstacles.some((q) => (q.home ?? q.lane) === l && Math.abs(arrivalTime(q) - eta) < 1.8),
+      );
+      if (free.length) {
+        const lane = pick(free);
+        world.obstacles.push({ k: "wash", lane, lf: lane, x, hw: WASH_HALF_LENGTH, hit: 0 });
+        spawn.washAt = run.meters + rnd(900, 1300);
+        world.popups.push({ x: W / 2, y: 80, s: tr("washPop"), t: 1.8, c: hex("#a8dcf4"), big: 1 });
+        sfx.ding();
+      } else spawn.washAt = run.meters + 20;
+    }
+    if (spawn.obstacleT <= 0 && lightNear) spawn.obstacleT = 0.5;
+    if (spawn.obstacleT <= 0) {
+      // the Fori's cobbles (sampietrini) come loose: more holes there
+      const r = random(),
+        late = run.meters > 250,
+        hp = zoneId() === "fori" ? 0.42 : 0.32;
+      const k = eventTrafficKind(
+        r < hp
+          ? "hole"
+          : r < 0.55
+            ? "car"
+            : r < 0.68
+              ? "bus"
+              : !late
+                ? "car"
+                : r < 0.8
+                  ? "moto"
+                  : r < 0.9
+                    ? "dp"
+                    : "kick",
+      );
+      let lane = k === "dp" ? 1 : random() < 0.5 ? 0 : 1;
+      const o = makeObstacle(k, lane);
+      const eta = arrivalTime(o);
+      // never block both lanes at once: if something in the other lane arrives at about the same time, share its lane
+      for (const q of world.obstacles)
+        if ((q.home ?? q.lane) !== lane && Math.abs(arrivalTime(q) - eta) < (k === "bus" || q.k === "bus" ? 1.8 : 1.1))
+          lane = q.home ?? q.lane;
+      // keep the car wash's lane clear: anything arriving with it goes in the other lane
+      const w = world.obstacles.find((q) => q.k === "wash" && q.x + WASH_HALF_LENGTH > player.x);
+      if (w && Math.abs(arrivalTime(w) - eta) < (k === "bus" ? 2.2 : 1.6)) lane = 1 - w.lane;
+      lane = paxLane(lane, eta, k);
+      o.lane = o.lf = o.home = lane;
+      if (k !== "dp" || lane === 1) world.obstacles.push(o);
+      if (k === "moto") sfx.moto();
+      if (k === "bus" && random() < 0.6) sfx.busHonk();
+      else if (k === "car" && random() < 0.35) sfx.carHonk();
+      spawn.obstacleT = rnd(1.6, 3) * Math.max(0.55, 1 - run.meters / 3000) * difficulty().obs * eventTrafficGap();
+    }
+  }
+  for (const o of world.obstacles) {
+    o.x -= closingSpeed(o) * dt;
+    if (o.k === "moto") {
+      // weaves between the lanes, blinking first, then settles in the lane it was given when it spawned (so the
+      // "never block both lanes" rule holds); it never cuts in beside something in the other lane
+      if (o.x > player.x + 110) {
+        o.sw -= dt;
+        if (o.sw <= 0) {
+          o.sw = rnd(1.1, 2);
+          if (
+            !world.obstacles.some(
+              (q) => q !== o && q.k !== "light" && q.lane !== o.lane && Math.abs(q.x - o.x) < q.hw + 70,
+            )
+          )
+            o.lane = 1 - o.lane;
+        }
+      } else o.lane = o.home;
+      o.lf += (o.lane - o.lf) * Math.min(1, dt * 6);
+    }
+    if (o.k === "light") updateLight(o, dt);
+    if (o.k === "wash") {
+      if (playing) updateWash(o);
+      continue;
+    }
+    if (
+      playing &&
+      !o.hit &&
+      Math.round(o.lf ?? o.lane) === playerLane() &&
+      Math.abs(o.x - player.x) < playerCar().hw + o.hw - 4
+    ) {
+      o.hit = 1;
+      if (o.k === "hole" && playerCar().offroad) hopOverPothole();
+      else crashInto(o);
+    }
+  }
+  world.obstacles = world.obstacles.filter((o) => o.x > -80);
+}
+function updateLight(o, dt) {
+  if (o.ph === "green" && o.x < player.x + (turbo.t > 0 ? 320 : 190) && game.screen === "play") {
+    o.ph = "yellow";
+    o.pt = 0.8;
+  } else if (o.ph === "yellow") {
+    o.pt -= dt;
+    if (o.pt <= 0) {
+      o.ph = "red";
+      sfx.brake();
+      world.popups.push({ x: W / 2, y: 80, s: tr("red"), t: 1.6, c: hex("#ff5a4a"), big: 1 });
+    }
+  } else if (o.ph === "red" && game.speed < 3) {
+    o.hold -= dt;
+    if (o.hold <= 0) {
+      o.ph = "go";
+      sfx.beep(true);
+      world.popups.push({ x: W / 2, y: 80, s: tr("green"), t: 1.2, c: hex("#5aff7a"), big: 1 });
+    }
+  }
+}

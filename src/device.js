@@ -9,20 +9,26 @@
 
 const TX = {
   it: {
-    v1: "VIBRA: SÌ", v0: "VIBRA: NO",
-    inst: "INSTALLA", instH: "Installa il gioco",
+    v1: "VIBRA: SÌ",
+    v0: "VIBRA: NO",
+    inst: "INSTALLA",
+    instH: "Installa il gioco",
     iosA: "Tocca <b>Condividi</b> (il quadrato con la freccia in su) in basso nella barra di Safari.",
     iosB: "Scegli <b>Aggiungi alla schermata Home</b> e poi <b>Aggiungi</b>.",
     iosC: "Il gioco si apre a tutto schermo dall'icona e funziona anche senza connessione.",
-    ok: "OK", upd: "NUOVA VERSIONE...",
+    ok: "OK",
+    upd: "NUOVA VERSIONE...",
   },
   en: {
-    v1: "VIBRATE: ON", v0: "VIBRATE: OFF",
-    inst: "INSTALL", instH: "Install the game",
+    v1: "VIBRATE: ON",
+    v0: "VIBRATE: OFF",
+    inst: "INSTALL",
+    instH: "Install the game",
     iosA: "Tap <b>Share</b> (the square with the arrow pointing up) in Safari's bar at the bottom.",
     iosB: "Choose <b>Add to Home Screen</b>, then <b>Add</b>.",
     iosC: "The game opens full screen from its icon and works offline too.",
-    ok: "OK", upd: "NEW VERSION...",
+    ok: "OK",
+    upd: "NEW VERSION...",
   },
 };
 let lang = "it";
@@ -31,7 +37,9 @@ const L = (k) => (TX[lang] || TX.it)[k];
 // ---------- vibration
 const canVibrate = typeof navigator !== "undefined" && typeof navigator.vibrate === "function";
 let vibOn = true;
-try { vibOn = localStorage.getItem("piccioni-vibra") !== "0"; } catch (e) {}
+try {
+  vibOn = localStorage.getItem("piccioni-vibra") !== "0";
+} catch (e) {}
 // patterns in ms: [buzz, pause, buzz, ...]
 const PATTERNS = {
   splat: [35],
@@ -48,14 +56,22 @@ export function buzz(kind = "tap") {
   // a burst of hits in the same instant feels like one long rattle: keep it to one buzz
   if (kind !== "over" && now - lastBuzz < 90) return;
   lastBuzz = now;
-  try { navigator.vibrate(PATTERNS[kind] || kind); } catch (e) {}
+  try {
+    navigator.vibrate(PATTERNS[kind] || kind);
+  } catch (e) {}
 }
 export const vibraOn = () => canVibrate && vibOn;
 
 function setVib(v) {
   vibOn = v;
-  try { localStorage.setItem("piccioni-vibra", v ? "1" : "0"); } catch (e) {}
-  if (v) buzz("tap"); else try { navigator.vibrate(0); } catch (e) {}
+  try {
+    localStorage.setItem("piccioni-vibra", v ? "1" : "0");
+  } catch (e) {}
+  if (v) buzz("tap");
+  else
+    try {
+      navigator.vibrate(0);
+    } catch (e) {}
   paint();
 }
 
@@ -74,79 +90,118 @@ const CSS = `
 `;
 
 const vibBtns = [];
-let instBtn = null, iosCard = null;
-const standalone = () => matchMedia("(display-mode: fullscreen), (display-mode: standalone)").matches || navigator.standalone === true;
-const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+let instBtn = null,
+  iosCard = null;
+const standalone = () =>
+  matchMedia("(display-mode: fullscreen), (display-mode: standalone)").matches || navigator.standalone === true;
+const isIOS =
+  /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 let deferredPrompt = null;
-const topLevel = (() => { try { return window.top === window; } catch (e) { return false; } })();
+const topLevel = (() => {
+  try {
+    return window.top === window;
+  } catch (e) {
+    return false;
+  }
+})();
 
 function paint() {
-  for (const b of vibBtns) { b.textContent = L(vibOn ? "v1" : "v0"); b.setAttribute("aria-pressed", vibOn ? "true" : "false"); }
+  for (const b of vibBtns) {
+    b.textContent = L(vibOn ? "v1" : "v0");
+    b.setAttribute("aria-pressed", vibOn ? "true" : "false");
+  }
   if (instBtn) {
     instBtn.textContent = L("inst");
     instBtn.hidden = standalone() || !topLevel || !(deferredPrompt || isIOS);
   }
   if (iosCard) for (const el of iosCard.querySelectorAll("[data-pt]")) el.innerHTML = L(el.dataset.pt);
 }
-export function deviceLang(l) { lang = l; paint(); }
+export function deviceLang(l) {
+  lang = l;
+  paint();
+}
 
-function stopTap(el) { el.addEventListener("pointerdown", (e) => e.stopPropagation()); }
+function stopTap(el) {
+  el.addEventListener("pointerdown", (e) => e.stopPropagation());
+}
 
 function makeIosCard() {
   const d = document.createElement("div");
-  d.className = "ov shop"; d.id = "pfr-ios"; d.hidden = true;
+  d.className = "ov shop";
+  d.id = "pfr-ios";
+  d.hidden = true;
   d.innerHTML = `<div class="card"><h2 data-pt="instH"></h2><ol><li data-pt="iosA"></li><li data-pt="iosB"></li></ol><p style="margin-top:10px" data-pt="iosC"></p></div><button class="big" data-pt="ok"></button>`;
   stopTap(d);
-  d.querySelector("button").addEventListener("click", () => { d.hidden = true; });
+  d.querySelector("button").addEventListener("click", () => {
+    d.hidden = true;
+  });
   document.getElementById("cab").appendChild(d);
   return d;
 }
 
 async function install() {
   if (deferredPrompt) {
-    const p = deferredPrompt; deferredPrompt = null;
-    try { await p.prompt(); await p.userChoice; } catch (e) {}
+    const p = deferredPrompt;
+    deferredPrompt = null;
+    try {
+      await p.prompt();
+      await p.userChoice;
+    } catch (e) {}
     paint();
   } else if (isIOS) {
-    iosCard = iosCard || makeIosCard(); paint(); iosCard.hidden = false;
+    iosCard = iosCard || makeIosCard();
+    paint();
+    iosCard.hidden = false;
   }
 }
 
 // ---------- staying up to date: when the game comes back on screen at the title, look for a newer
 // index.html (ETag / Last-Modified) and reload into it; saves live in localStorage, so nothing is lost
-let stamp = null, lastCheck = 0;
+let stamp = null,
+  lastCheck = 0;
 async function pageStamp() {
   try {
     const r = await fetch(location.pathname, { method: "HEAD", cache: "no-store" });
     if (!r.ok) return null;
     return r.headers.get("etag") || r.headers.get("last-modified");
-  } catch (e) { return null; }
+  } catch (e) {
+    return null;
+  }
 }
 async function checkUpdate() {
   if (!navigator.onLine || Date.now() - lastCheck < 60000) return;
   lastCheck = Date.now();
   const s = await pageStamp();
   if (!s) return;
-  if (stamp === null) { stamp = s; return; }
+  if (stamp === null) {
+    stamp = s;
+    return;
+  }
   const title = document.getElementById("title");
   if (s !== stamp && title && !title.hidden) {
-    const n = document.createElement("div"); n.id = "pfr-upd"; n.textContent = L("upd");
+    const n = document.createElement("div");
+    n.id = "pfr-upd";
+    n.textContent = L("upd");
     document.getElementById("cab").appendChild(n);
     setTimeout(() => location.reload(), 400);
   }
 }
 
 export function initDevice() {
-  const st = document.createElement("style"); st.textContent = CSS; document.head.appendChild(st);
+  const st = document.createElement("style");
+  st.textContent = CSS;
+  document.head.appendChild(st);
 
   // vibration toggle beside every audio button (title, game over, pause); hidden where phones can't vibrate
   if (canVibrate) {
     for (const m of document.querySelectorAll(".mute:not(.tutb)")) {
       const b = document.createElement("button");
-      b.className = "pfr-b pfr-vib"; b.type = "button";
+      b.className = "pfr-b pfr-vib";
+      b.type = "button";
       b.addEventListener("click", () => setVib(!vibOn));
       stopTap(b);
-      m.after(b); vibBtns.push(b);
+      m.after(b);
+      vibBtns.push(b);
     }
   }
 
@@ -154,12 +209,21 @@ export function initDevice() {
   const tut = document.getElementById("tutbtn");
   if (tut && topLevel) {
     instBtn = document.createElement("button");
-    instBtn.className = "pfr-b sm"; instBtn.type = "button"; instBtn.hidden = true;
+    instBtn.className = "pfr-b sm";
+    instBtn.type = "button";
+    instBtn.hidden = true;
     instBtn.addEventListener("click", install);
     tut.parentNode.appendChild(instBtn);
   }
-  addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); deferredPrompt = e; paint(); });
-  addEventListener("appinstalled", () => { deferredPrompt = null; paint(); });
+  addEventListener("beforeinstallprompt", (e) => {
+    e.preventDefault();
+    deferredPrompt = e;
+    paint();
+  });
+  addEventListener("appinstalled", () => {
+    deferredPrompt = null;
+    paint();
+  });
 
   // offline play: only when served as a real page (not inside a preview frame)
   if (topLevel && "serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
@@ -168,8 +232,11 @@ export function initDevice() {
     });
     checkUpdate();
     document.addEventListener("visibilitychange", () => {
-      if (document.hidden) { try { navigator.vibrate && navigator.vibrate(0); } catch (e) {} }
-      else checkUpdate();
+      if (document.hidden) {
+        try {
+          navigator.vibrate && navigator.vibrate(0);
+        } catch (e) {}
+      } else checkUpdate();
     });
   }
   paint();

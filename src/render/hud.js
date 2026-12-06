@@ -1,0 +1,74 @@
+import { hex } from "../../third_party/pixelfx/src/core/index.js";
+import { W, fill, painter } from "../core/screen.js";
+import { clamp } from "../core/util.js";
+import { COL } from "../data/palettes.js";
+import { debug, drawDebugInfo } from "../debug/debug-menu.js";
+import { game, run, world } from "../game/state.js";
+import { tr } from "../i18n/index.js";
+import { drawPaxHud } from "../passengers/draw.js";
+import { playerCar } from "../vehicles/vehicles.js";
+import { streetOf } from "../world/zones.js";
+
+// a life on two wheels: a clean helmet, or one with a dropping on it
+function hudHelmet(p, x, ok) {
+  const c = ok ? hex("#f0f0ec") : COL.poo;
+  p.circle(x + 6, 9, 6, COL.ink);
+  fill(x, 9, 13, 6, COL.ink);
+  p.circle(x + 6, 9, 5, c);
+  fill(x + 1, 9, 11, 5, c);
+  fill(x + 1, 13, 3, 1, COL.ink);
+  fill(x + 6, 8, 5, 3, ok ? hex("#2a3a4a") : COL.pooD);
+  fill(x + 6, 7, 5, 1, COL.ink);
+  if (ok) {
+    fill(x + 9, 8, 1, 1, COL.glassL);
+    fill(x + 5, 4, 2, 4, hex("#d6282a"));
+    fill(x + 2, 6, 2, 1, COL.white);
+  } else {
+    fill(x + 3, 4, 5, 2, COL.pooD);
+    fill(x + 4, 6, 3, 1, COL.poo);
+    fill(x + 4, 7, 1, 3, COL.poo);
+  }
+}
+export function drawHud() {
+  const p = painter();
+  fill(0, 0, W, 20, COL.hud);
+  fill(0, 20, W, 1, hex("#5a2a1a"));
+  const score = Math.floor(run.meters) + run.bonus;
+  p.text(String(score), 6, 4, COL.gold, { font: "big", scale: 1 });
+  p.text(Math.floor(run.meters) + " M", 6 + p.measure(String(score), { font: "big" })[0] + 6, 7, COL.cream);
+  p.text(String(run.coins), W - 20 - run.maxLives * 14, 7, COL.gold, { align: "right" });
+  p.circle(W - 15 - run.maxLives * 14, 9, 3, COL.gold);
+  fill(W - 16 - run.maxLives * 14, 8, 1, 1, hex("#fff6c4"));
+  for (let i = 0; i < run.maxLives; i++) {
+    const x = W - 16 - i * 14;
+    if (playerCar().bike) {
+      hudHelmet(p, x, i < run.lives);
+      continue;
+    }
+    fill(x, 4, 12, 11, COL.ink);
+    fill(x + 1, 5, 10, 9, i < run.lives ? COL.glass : COL.poo);
+    if (i < run.lives) fill(x + 2, 6, 3, 1, COL.glassL);
+    else {
+      fill(x + 4, 8, 4, 3, COL.pooD);
+      fill(x + 5, 11, 1, 2, COL.poo);
+    }
+  }
+  const name = game.screen === "title" ? streetOf(0) : streetOf(run.meters),
+    w = p.measure(name)[0] + 10,
+    x0 = Math.round(W / 2 - w / 2);
+  fill(x0 - 1, 25, w + 2, 11, COL.plaqueB);
+  fill(x0, 26, w, 9, COL.plaque);
+  p.text(name, W / 2, 28, COL.plaqueT, { align: "center" });
+  if (run.streak >= 3 && game.screen === "play")
+    p.text(tr("streak") + " " + run.streak, W / 2, 40, COL.cream, { align: "center", shadow: COL.ink });
+  drawPaxHud(p);
+  if (debug.on && debug.info) drawDebugInfo(p);
+  for (const q of world.popups)
+    p.text(q.s, q.x, q.y, q.c, {
+      font: q.big ? "big" : "mini",
+      scale: q.big ? 2 : 1,
+      align: "center",
+      outline: COL.ink,
+      a: clamp(q.t * 2, 0, 1),
+    });
+}

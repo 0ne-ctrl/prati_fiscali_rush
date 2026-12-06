@@ -1,0 +1,64 @@
+import { hex } from "../../third_party/pixelfx/src/core/index.js";
+import { cB, cG, cR, pack } from "../core/color.js";
+import { view } from "../core/screen.js";
+import { lerp } from "../core/util.js";
+import { game, run, sky } from "../game/state.js";
+
+// time of day runs with the distance: day, sunset, night, dawn. [position, night, sunset]
+export const DAY_LENGTH = 2600,
+  DAY_KEYS = [
+    [0, 0, 0],
+    [0.32, 0, 0],
+    [0.42, 0, 1],
+    [0.5, 1, 0.3],
+    [0.56, 1, 0],
+    [0.86, 1, 0],
+    [0.93, 0.35, 0.7],
+    [1, 0, 0],
+  ];
+export const SKY_SET = ["#3c3a78", "#5a4688", "#80508a", "#b05e80", "#d8706e", "#ec8a5a", "#f8a85a", "#ffc878"].map(
+  hex,
+);
+export const SKY_NIGHT = ["#070a1c", "#0a0e24", "#0e142e", "#121a38", "#182242", "#1e2a4c", "#263456", "#30405e"].map(
+  hex,
+);
+export const SKY_RAIN = ["#5a6270", "#626a78", "#6a727e", "#727a84", "#7a828a", "#828890", "#8a9096", "#92989c"].map(
+  hex,
+);
+const TINT_SET = [1.04, 0.84, 0.74],
+  TINT_NIGHT = [0.34, 0.4, 0.66],
+  TINT_RAIN = [0.8, 0.82, 0.88];
+export function updateDaylight() {
+  const ph = game.screen === "title" ? 0.1 : (sky.dayStart + run.meters / DAY_LENGTH) % 1;
+  let i = 0;
+  while (DAY_KEYS[i + 1][0] < ph) i++;
+  const [a, b] = [DAY_KEYS[i], DAY_KEYS[i + 1]],
+    k = (ph - a[0]) / (b[0] - a[0]);
+  sky.night = lerp(a[1], b[1], k);
+  sky.sunset = lerp(a[2], b[2], k);
+  sky.tint = [0, 1, 2].map((j) => {
+    let v = lerp(1, TINT_SET[j], sky.sunset);
+    v = lerp(v, TINT_NIGHT[j], sky.night);
+    return lerp(v, v * TINT_RAIN[j], sky.rain);
+  });
+}
+export function tintPx(c) {
+  return pack(cR(c) * sky.tint[0], cG(c) * sky.tint[1], cB(c) * sky.tint[2]);
+}
+export function tintFrame() {
+  if (sky.tint[0] > 0.995 && sky.tint[1] > 0.995 && sky.tint[2] > 0.995) return;
+  const Cc = view.frame.color,
+    n = Cc.length,
+    kr = sky.tint[0],
+    kg = sky.tint[1],
+    kb = sky.tint[2];
+  for (let i = 0; i < n; i++) {
+    const c = Cc[i];
+    if (!c || (view.emissive[i] && view.emissive[i] === c)) continue;
+    Cc[i] =
+      (c & 0xff000000) |
+      (Math.min(255, ((c >>> 16) & 255) * kb) << 16) |
+      (Math.min(255, ((c >>> 8) & 255) * kg) << 8) |
+      Math.min(255, (c & 255) * kr);
+  }
+}

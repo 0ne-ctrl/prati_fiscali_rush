@@ -1,0 +1,106 @@
+import { random } from "../core/util.js";
+import { settings } from "../data/settings.js";
+import { game } from "../game/state.js";
+
+export const audio = {
+  ctx: null,
+  master: null,
+  sfxBus: null,
+  musicBus: null,
+  noise: null,
+};
+
+export const sfxOn = () => settings.audioMode < 2,
+  musicOn = () => settings.audioMode === 0;
+export function initAudio() {
+  try {
+    if (!audio.ctx) {
+      try {
+        if (navigator.audioSession) navigator.audioSession.type = "playback";
+      } catch (e) {}
+      audio.ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const comp = audio.ctx.createDynamicsCompressor();
+      audio.master = audio.ctx.createGain();
+      audio.master.gain.value = 0.9;
+      audio.master.connect(comp).connect(audio.ctx.destination);
+      audio.sfxBus = audio.ctx.createGain();
+      audio.sfxBus.connect(audio.master);
+      audio.musicBus = audio.ctx.createGain();
+      audio.musicBus.gain.value = 0.5;
+      audio.musicBus.connect(audio.master);
+      const n = audio.ctx.sampleRate;
+      audio.noise = audio.ctx.createBuffer(1, n, n);
+      const d = audio.noise.getChannelData(0);
+      for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+    }
+    if (audio.ctx.state !== "running") {
+      audio.ctx.resume?.();
+      const s = audio.ctx.createBufferSource();
+      s.buffer = audio.ctx.createBuffer(1, 1, 22050);
+      s.connect(audio.ctx.destination);
+      s.start(0);
+    }
+  } catch (e) {
+    audio.ctx = null;
+  }
+}
+export function tone(f0, f1, dur, type = "square", vol = 0.08, when = 0, bus) {
+  if (!audio.ctx || !sfxOn()) return;
+  const t0 = audio.ctx.currentTime + when,
+    o = audio.ctx.createOscillator(),
+    g = audio.ctx.createGain();
+  o.type = type;
+  o.frequency.setValueAtTime(f0, t0);
+  o.frequency.exponentialRampToValueAtTime(Math.max(30, f1), t0 + dur);
+  g.gain.setValueAtTime(vol, t0);
+  g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+  o.connect(g).connect(bus || audio.sfxBus);
+  o.start(t0);
+  o.stop(t0 + dur + 0.02);
+}
+export function noise(dur, vol = 0.25, freq = 900, when = 0, ftype = "lowpass") {
+  if (!audio.ctx || !sfxOn()) return;
+  const t0 = audio.ctx.currentTime + when,
+    s = audio.ctx.createBufferSource(),
+    f = audio.ctx.createBiquadFilter(),
+    g = audio.ctx.createGain();
+  f.type = ftype;
+  f.frequency.value = freq;
+  g.gain.setValueAtTime(vol, t0);
+  g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+  s.buffer = audio.noise;
+  s.connect(f).connect(g).connect(audio.sfxBus);
+  s.start(t0, random() * 0.5);
+  s.stop(t0 + dur + 0.02);
+}
+// a car horn: two detuned square waves through a lowpass, so it sounds like a horn and not a beep
+export function honk(f, dur, vol = 0.05, when = 0) {
+  if (!audio.ctx || !sfxOn()) return;
+  const t0 = audio.ctx.currentTime + when,
+    f1 = audio.ctx.createBiquadFilter(),
+    g = audio.ctx.createGain();
+  f1.type = "lowpass";
+  f1.frequency.value = f * 4;
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.exponentialRampToValueAtTime(vol, t0 + 0.015);
+  g.gain.setValueAtTime(vol, t0 + dur - 0.03);
+  g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+  f1.connect(g).connect(audio.sfxBus);
+  for (const m of [1, 1.26]) {
+    const o = audio.ctx.createOscillator();
+    o.type = "square";
+    o.frequency.value = f * m;
+    o.connect(f1);
+    o.start(t0);
+    o.stop(t0 + dur + 0.02);
+  }
+}
+export function initAudioUnlock() {
+  for (const ev of ["pointerdown", "touchend", "keydown"]) addEventListener(ev, initAudio, { passive: true });
+  document.addEventListener("visibilitychange", () => {
+    if (audio.ctx) {
+      if (document.hidden) audio.ctx.suspend?.();
+      else if (game.screen === "play" || game.screen === "count") audio.ctx.resume?.();
+    }
+  });
+}

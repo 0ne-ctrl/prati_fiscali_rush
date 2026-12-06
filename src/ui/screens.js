@@ -1,0 +1,129 @@
+import { deviceLang } from "../device.js";
+import { startMusic, stopMusic } from "../audio/music.js";
+import { sfx } from "../audio/sfx.js";
+import { initAudio, musicOn } from "../audio/synth.js";
+import { $ } from "../core/dom.js";
+import { save, storeSave } from "../data/save.js";
+import { settings } from "../data/settings.js";
+import { renderDebugMenu } from "../debug/debug-menu.js";
+import { DIFFICULTY_IDS, setDifficulty } from "../game/difficulty.js";
+import { goToTitle, startRun } from "../game/flow.js";
+import { setPause } from "../game/loop.js";
+import { progress } from "../game/progress-setup.js";
+import { game, run, tutorial, zone } from "../game/state.js";
+import { endTutorial, showTutorialStep, startTutorial } from "../game/tutorial.js";
+import { tr } from "../i18n/index.js";
+import { closeShop, openShop, renderShop } from "./shop.js";
+import { rebuildScenery } from "../world/scenery.js";
+import { startZone, zoneIndexAt, zoneStart } from "../world/zones.js";
+
+export function applyLang() {
+  document.documentElement.lang = settings.lang;
+  for (const el of document.querySelectorAll("[data-t]")) el.innerHTML = tr(el.dataset.t);
+  for (const el of document.querySelectorAll("[data-ta]")) el.setAttribute("aria-label", tr(el.dataset.ta));
+  for (const el of document.querySelectorAll("[data-l]")) el.classList.toggle("on", el.dataset.l === settings.lang);
+  // (the Tutorial button shares the .mute look but is not an audio button)
+  for (const m of document.querySelectorAll(".mute:not(.tutb)")) m.textContent = tr("a" + settings.audioMode);
+  showTutorialStep();
+  $("t-best").textContent = game.best ? tr("best") + game.best : "";
+  $("t-card").hidden = tutorial.seen; // the rules card only until the first tutorial; afterwards the home screen stays compact
+  if (game.screen === "over") $("o-best").textContent = game.newBest ? tr("newBest") : tr("best") + game.best;
+  showWallet();
+  showStartZone();
+  deviceLang(settings.lang);
+  showDifficulty();
+  if (!$("shop").hidden) renderShop();
+  if (!$("dbg").hidden) renderDebugMenu();
+  progress.lang();
+}
+export function showWallet() {
+  $("t-wallet").textContent = tr("wallet") + save.coins;
+  $("s-coins").textContent = save.coins;
+}
+// the start-zone button on the title screen: shown once a zone beyond home has been reached; it cycles through them
+export function showStartZone() {
+  const b = $("zonebtn");
+  b.hidden = !(save.zone | 0);
+  b.textContent = tr("zStart") + tr("zn" + startZone());
+}
+function cycleStartZone() {
+  save.start = (startZone() + 1) % ((save.zone | 0) + 1);
+  storeSave();
+  zone.offset = zoneStart(save.start);
+  zone.current = zoneIndexAt(run.meters);
+  rebuildScenery();
+  initAudio();
+  sfx.click();
+  showStartZone();
+}
+function cycleDifficulty() {
+  setDifficulty(DIFFICULTY_IDS[(DIFFICULTY_IDS.indexOf(settings.difficulty) + 1) % DIFFICULTY_IDS.length]);
+  initAudio();
+  sfx.click();
+}
+export function showDifficulty() {
+  const b = $("diffbtn");
+  if (b) {
+    b.textContent = tr("df") + tr("df_" + settings.difficulty);
+    b.classList.toggle("hard", settings.difficulty === "roman");
+  }
+  const o = $("o-diff");
+  if (o) o.textContent = tr("df") + tr("df_" + settings.difficulty);
+}
+export function initButtons() {
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden && (game.screen === "play" || game.screen === "count")) setPause(true);
+  });
+  $("go").addEventListener("click", startRun);
+  $("tutbtn").addEventListener("click", startTutorial);
+  $("zonebtn").addEventListener("click", cycleStartZone);
+  $("diffbtn").addEventListener("click", cycleDifficulty);
+  $("tut-skip").addEventListener("click", (e) => {
+    e.stopPropagation();
+    endTutorial();
+  });
+  $("tut-skip").addEventListener("pointerdown", (e) => e.stopPropagation());
+  $("shopbtn").addEventListener("click", () => openShop("title"));
+  // options sheet (sound, vibration, language, tutorial, install) and the way back to the menu from game over
+  $("optbtn").addEventListener("click", () => {
+    initAudio();
+    sfx.click();
+    $("title").hidden = true;
+    $("opts").hidden = false;
+    $("opt-back").focus({ preventScroll: true });
+  });
+  $("opt-back").addEventListener("click", () => {
+    sfx.click();
+    $("opts").hidden = true;
+    $("title").hidden = false;
+  });
+  $("opts").addEventListener("pointerdown", (e) => e.stopPropagation());
+  $("menubtn").addEventListener("click", () => {
+    sfx.click();
+    goToTitle();
+  });
+  $("shopbtn2").addEventListener("click", () => openShop("over"));
+  $("s-back").addEventListener("click", closeShop);
+  $("again").addEventListener("click", startRun);
+  $("resume").addEventListener("click", () => setPause(false));
+  for (const b of document.querySelectorAll(".mute:not(.tutb)"))
+    b.addEventListener("click", () => {
+      settings.audioMode = (settings.audioMode + 1) % 3;
+      try {
+        localStorage.setItem("piccioni-audio", String(settings.audioMode));
+      } catch (e) {}
+      initAudio();
+      if (musicOn() && (game.screen === "play" || game.screen === "count")) startMusic();
+      else stopMusic(0.1);
+      sfx.click();
+      applyLang();
+    });
+  for (const b of document.querySelectorAll(".lang"))
+    b.addEventListener("click", () => {
+      settings.lang = settings.lang === "it" ? "en" : "it";
+      try {
+        localStorage.setItem("piccioni-lang", settings.lang);
+      } catch (e) {}
+      applyLang();
+    });
+}

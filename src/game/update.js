@@ -1,0 +1,124 @@
+import { W } from "../core/screen.js";
+import { clamp } from "../core/util.js";
+import { updateEncounters } from "../encounters/index.js";
+import { eventSpeedFactor } from "../encounters/road-events.js";
+import { spawnBirds, updateBirds } from "../entities/birds.js";
+import { updateDroppings } from "../entities/droppings.js";
+import { redLight, updateObs } from "../entities/obstacles.js";
+import { spawnRoadPickups, updatePickups } from "../entities/pickups.js";
+import { difficulty } from "./difficulty.js";
+import { gameOver } from "./flow.js";
+import { progress } from "./progress-setup.js";
+import { game, player, run, sky, turbo, tutorial, world } from "./state.js";
+import { updateTutorial } from "./tutorial.js";
+import { updateStreetAndZone } from "./zone-progress.js";
+import { paxUpdate } from "../passengers/passengers.js";
+import { TURBO_SPEED, updateShieldAndTurbo } from "../powerups/car-powers.js";
+import { playerCar } from "../vehicles/vehicles.js";
+import { growScenery } from "../world/scenery.js";
+import { updateWeather } from "../world/weather.js";
+import { zoneId } from "../world/zones.js";
+
+// ---------- update
+export function update(dt) {
+  game.time += dt;
+  const playing = game.screen === "play";
+  updateSpeed(dt, playing);
+
+  updateWeather(dt, playing);
+  updateSteering(dt, playing);
+  updateObs(dt, playing);
+  growScenery();
+
+  updateStreetAndZone(playing);
+
+  updateEncounters(dt);
+  spawnBirds(dt, playing);
+
+  updateBirds(dt);
+
+  updateDroppings(dt, playing);
+
+  spawnRoadPickups(dt, playing);
+  updateShieldAndTurbo(dt, playing);
+  paxUpdate(dt, playing);
+  updatePickups(dt, playing);
+
+  updateEffects(dt);
+  progress.tick(dt);
+}
+function updateSpeed(dt, playing) {
+  if (game.screen === "play" && tutorial.step >= 0) {
+    game.speed = 60;
+    updateTutorial(dt);
+  } else if (game.screen === "play") {
+    // traffic lights: brake to the stop line, wait for green
+    let target =
+      (90 + Math.min(120, run.meters * 0.09)) *
+      (turbo.t > 0 ? TURBO_SPEED : 1) *
+      difficulty().speed *
+      eventSpeedFactor();
+    const rl = redLight();
+    if (rl) {
+      // brake to the stop line; once stopped the car stays put until green, so you can drive back and dodge freely
+      if (rl.stopped) target = 0;
+      else {
+        const d = rl.x - (player.x + playerCar().hw + 12);
+        target = Math.min(target, Math.max(0, d) * 2.4);
+        if (rl.ph === "red" && game.speed < 3) {
+          rl.stopped = true;
+          progress.ev("red");
+        }
+      }
+    }
+    game.speed += (target - game.speed) * Math.min(1, dt * 3);
+  } else if (game.screen === "dying") {
+    game.speed = Math.max(0, game.speed - 110 * dt);
+    run.dyingT -= dt;
+    if (run.dyingT <= 0) gameOver();
+  } else if (game.screen === "count") {
+    game.speed = 50;
+    run.countdownT -= dt;
+    if (run.countdownT <= 0) game.screen = "play";
+  } else game.speed = game.screen === "over" ? 0 : 40;
+  game.scroll += game.speed * dt;
+  player.wheel += game.speed * dt * 0.25;
+  if (playing && tutorial.step < 0) run.meters += (game.speed * dt) / 10;
+}
+
+function updateSteering(dt, playing) {
+  // in the rain the car slides: steering and lane changes respond more slowly
+  // starling guano makes the Lungotevere slippery (in 2015 it was closed to traffic for it): a little less grip there
+  const grip = playerCar().steer * (1 - 0.6 * sky.rain) * (zoneId() === "tevere" ? 0.72 : 1);
+  if (playing || game.screen === "count") {
+    if (game.steerKey) player.tx += game.steerKey * 170 * playerCar().steer * dt;
+    player.tx = clamp(player.tx, 24, W - 24);
+    const rl = redLight();
+    if (rl) player.tx = Math.min(player.tx, rl.x - playerCar().hw - 6);
+    player.x += (player.tx - player.x) * Math.min(1, dt * 12 * grip);
+  }
+  player.lf += (player.lane - player.lf) * Math.min(1, dt * 14 * grip);
+  if (player.hop > 0) player.hop = Math.max(0, player.hop - dt);
+  if (Math.abs(player.lane - player.lf) < 0.01) player.lf = player.lane;
+}
+
+function updateEffects(dt) {
+  for (const f of world.effects) {
+    f.fx.update(dt);
+    if (f.rx !== null) f.fx.options.x = Math.round(f.rx - game.scroll);
+  }
+  world.effects = world.effects.filter((f) => !f.fx.done() && (f.rx === null || f.rx - game.scroll > -100));
+  for (const p of world.popups) {
+    p.t -= dt;
+    p.y -= 14 * dt;
+  }
+  world.popups = world.popups.filter((p) => p.t > 0);
+  run.shineT = Math.max(0, run.shineT - dt);
+  run.invulnT = Math.max(0, run.invulnT - dt);
+  game.shake = Math.max(0, game.shake - dt * 18);
+  if (run.splatFx) {
+    run.splatFx.age += dt;
+    run.splatFx.a -= dt * 0.9;
+    if (run.splatFx.a <= 0) run.splatFx = null;
+  }
+}

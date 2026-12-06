@@ -4,14 +4,31 @@
 // - Icons, manifest and the Silkscreen font are served from the cache and refreshed in the background.
 // Bump VERSION only when this file's own logic changes; game updates need no bump.
 const VERSION = "pfr-v1";
-const CORE = ["./", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png", "icons/favicon.png"];
+const CORE = [
+  "./",
+  "manifest.webmanifest",
+  "icons/icon-192.png",
+  "icons/icon-512.png",
+  "icons/apple-touch-icon.png",
+  "icons/favicon.png",
+];
 const SLOW_MS = 4000;
 
 self.addEventListener("install", (e) => {
-  e.waitUntil(caches.open(VERSION).then((c) => c.addAll(CORE.map((u) => new Request(u, { cache: "reload" })))).then(() => self.skipWaiting()));
+  e.waitUntil(
+    caches
+      .open(VERSION)
+      .then((c) => c.addAll(CORE.map((u) => new Request(u, { cache: "reload" }))))
+      .then(() => self.skipWaiting()),
+  );
 });
 self.addEventListener("activate", (e) => {
-  e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== VERSION).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(
+    caches
+      .keys()
+      .then((ks) => Promise.all(ks.filter((k) => k !== VERSION).map((k) => caches.delete(k))))
+      .then(() => self.clients.claim()),
+  );
 });
 
 function pageFirst(req) {
@@ -19,24 +36,51 @@ function pageFirst(req) {
   return new Promise((resolve) => {
     let done = false;
     const fallback = () => caches.match(key).then((r) => r || caches.match(req));
-    const timer = setTimeout(() => { fallback().then((r) => { if (r && !done) { done = true; resolve(r); } }); }, SLOW_MS);
-    fetch(req.url, { cache: "no-cache", credentials: "same-origin" }).then((res) => {
-      if (res.ok) { const copy = res.clone(); caches.open(VERSION).then((c) => c.put(key, copy)); }
-      if (!done) { done = true; clearTimeout(timer); resolve(res); }
-    }).catch(() => {
-      clearTimeout(timer);
-      fallback().then((r) => { if (!done) { done = true; resolve(r || Response.error()); } });
-    });
+    const timer = setTimeout(() => {
+      fallback().then((r) => {
+        if (r && !done) {
+          done = true;
+          resolve(r);
+        }
+      });
+    }, SLOW_MS);
+    fetch(req.url, { cache: "no-cache", credentials: "same-origin" })
+      .then((res) => {
+        if (res.ok) {
+          const copy = res.clone();
+          caches.open(VERSION).then((c) => c.put(key, copy));
+        }
+        if (!done) {
+          done = true;
+          clearTimeout(timer);
+          resolve(res);
+        }
+      })
+      .catch(() => {
+        clearTimeout(timer);
+        fallback().then((r) => {
+          if (!done) {
+            done = true;
+            resolve(r || Response.error());
+          }
+        });
+      });
   });
 }
 function cacheFirst(e) {
   const req = e.request;
   return caches.match(req).then((hit) => {
     const net = fetch(req).then((res) => {
-      if (res.ok || res.type === "opaque") { const copy = res.clone(); caches.open(VERSION).then((c) => c.put(req, copy)); }
+      if (res.ok || res.type === "opaque") {
+        const copy = res.clone();
+        caches.open(VERSION).then((c) => c.put(req, copy));
+      }
       return res;
     });
-    if (hit) { e.waitUntil(net.catch(() => {})); return hit; }
+    if (hit) {
+      e.waitUntil(net.catch(() => {}));
+      return hit;
+    }
     return net;
   });
 }
@@ -46,7 +90,10 @@ self.addEventListener("fetch", (e) => {
   if (req.method !== "GET") return;
   const url = new URL(req.url);
   const scope = new URL(self.registration.scope);
-  if (req.mode === "navigate" || (url.origin === scope.origin && (url.pathname === scope.pathname || url.pathname === scope.pathname + "index.html"))) {
+  if (
+    req.mode === "navigate" ||
+    (url.origin === scope.origin && (url.pathname === scope.pathname || url.pathname === scope.pathname + "index.html"))
+  ) {
     e.respondWith(pageFirst(req));
   } else if (url.origin === scope.origin && url.pathname.startsWith(scope.pathname)) {
     e.respondWith(cacheFirst(e));

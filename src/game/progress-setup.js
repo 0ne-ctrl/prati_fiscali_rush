@@ -1,0 +1,90 @@
+import * as BURST from "../../third_party/pixelfx/src/fx/pickups/collect-burst.js";
+import { buzz } from "../device.js";
+import { hex } from "../../third_party/pixelfx/src/core/index.js";
+import { makeProgress } from "../progress.js";
+import { sfx } from "../audio/sfx.js";
+import { initAudio } from "../audio/synth.js";
+import { $ } from "../core/dom.js";
+import { W } from "../core/screen.js";
+import { random } from "../core/util.js";
+import { PAL } from "../data/palettes.js";
+import { save, storeSave } from "../data/save.js";
+import { settings } from "../data/settings.js";
+import { renderDebugMenu } from "../debug/debug-menu.js";
+import { UPGRADES } from "./economy.js";
+import { addFx, game, run, sky, tutorial, world, zone } from "./state.js";
+import { tr } from "../i18n/index.js";
+import { showWallet } from "../ui/screens.js";
+import { CARS } from "../vehicles/vehicles.js";
+import { ZONES } from "../world/zones.js";
+
+// ---------- player progress (daily missions, trophies, statistics): see progress.js
+export let progress = null;
+export function initProgress() {
+  progress = makeProgress({
+    lang: () => settings.lang,
+    state: () => ({
+      st: game.screen,
+      tut: tutorial.step,
+      meters: run.meters,
+      dodged: run.dodged,
+      runCoins: run.coins,
+      cornetti: run.maritozzi,
+      streak: run.streak,
+      lives: run.lives,
+      maxLives: run.maxLives,
+      score: Math.floor(run.meters) + run.bonus,
+      zone: zone.current,
+      car: save.car,
+      night: sky.night,
+      rain: sky.rain,
+      diff: settings.difficulty,
+    }),
+    addCoins: (n) => {
+      save.coins += n;
+      storeSave();
+      showWallet();
+      if (game.screen === "over") $("o-wallet").textContent = save.coins;
+    },
+    toast: (s, c, big) => world.popups.push({ x: W / 2, y: big ? 118 : 124, s, t: 2.4, c: hex(c) }),
+    celebrate: (big) => {
+      addFx(BURST, { x: W / 2, y: 120, palette: PAL.gold, seed: (random() * 99) | 0 });
+      if (big) sfx.fanfare();
+      else sfx.combo();
+      buzz(big ? "big" : "pick");
+    },
+    snd: (k) => {
+      initAudio();
+      sfx[k]();
+    },
+    zoneName: (i) => tr("zn" + i),
+    zoneCount: ZONES.length,
+    reached: () => save.zone | 0,
+    allCars: () => Object.keys(CARS).every((id) => save.cars.includes(id)),
+    allUpgrades: () => UPGRADES.every((u) => save.up[u.id] >= u.cost.length),
+    carName: (id) => (CARS[id] ? tr("n_" + id) : id),
+    best: () => game.best,
+    refresh: () => showWallet(),
+    dbgRefresh: () => renderDebugMenu(),
+  });
+}
+// ---------- how the features talk to each other: bosses, events and power-ups feed the missions, trophies and
+// statistics, and the phone buzzes on the big moments
+export function initFeatureLinks() {
+  document.addEventListener("pfr:boss", (e) => {
+    const d = e.detail || {};
+    if (d.ph === "win") {
+      progress.ev("boss", 1, d);
+      buzz("big");
+    } else if (d.ph === "start") buzz("crash");
+  });
+  document.addEventListener("pfr:event", (e) => {
+    const d = e.detail || {};
+    if (d.ph === "end") progress.ev("events");
+  });
+  document.addEventListener("pfr:power", (e) => {
+    const d = e.detail || {};
+    progress.ev(d.k);
+    buzz("pick");
+  });
+}

@@ -1,0 +1,204 @@
+import { honk, noise, tone } from "./synth.js";
+import { random, rnd } from "../core/util.js";
+
+export const sfx = {
+  splat: () => {
+    noise(0.35, 0.4, 700);
+    noise(0.08, 0.25, 2500, 0.02, "bandpass");
+    tone(220, 60, 0.25, "sawtooth", 0.05);
+  },
+  plop: () => noise(0.1, 0.1, 1400),
+  horn: () => {
+    honk(392, 0.14, 0.05);
+    honk(392, 0.22, 0.05, 0.18);
+  },
+  coin: () => {
+    tone(988, 988, 0.06, "square", 0.035);
+    tone(1319, 1319, 0.16, "square", 0.035, 0.06);
+  },
+  pick: () => {
+    tone(660, 990, 0.09, "square", 0.05);
+    tone(990, 1320, 0.12, "square", 0.05, 0.08);
+  },
+  sponge: () => {
+    tone(900, 1700, 0.07, "sine", 0.07);
+    tone(1100, 2000, 0.08, "sine", 0.06, 0.09);
+    noise(0.15, 0.08, 3000, 0.02, "highpass");
+  },
+  cornetto: () => {
+    [523, 659, 784, 1047].forEach((f, i) => tone(f, f, 0.1, "square", 0.045, i * 0.07));
+  },
+  combo: () => {
+    tone(523, 523, 0.08, "square", 0.05);
+    tone(659, 659, 0.08, "square", 0.05, 0.08);
+    tone(784, 784, 0.14, "square", 0.05, 0.16);
+  },
+  beep: (hi) => tone(hi ? 880 : 440, hi ? 880 : 440, hi ? 0.3 : 0.12, "square", 0.05),
+  crash: () => {
+    noise(0.35, 0.45, 320);
+    noise(0.12, 0.2, 4000, 0.03, "highpass");
+    tone(140, 50, 0.3, "square", 0.06);
+  },
+  hole: () => {
+    tone(120, 45, 0.25, "sine", 0.18);
+    noise(0.18, 0.3, 250);
+    tone(300, 200, 0.06, "square", 0.03, 0.12);
+  },
+  lane: () => tone(300, 600, 0.08, "triangle", 0.04),
+  coo: () => {
+    for (let i = 0; i < 3; i++) {
+      tone(430, 330, 0.18, "sine", 0.06, i * 0.24);
+      tone(350, 300, 0.12, "sine", 0.04, i * 0.24 + 0.12);
+    }
+  },
+  whistle: () => tone(2000, 700, 0.35, "sine", 0.012),
+  carHonk: () => {
+    honk(rnd(380, 470), 0.12, 0.035);
+    if (random() < 0.6) honk(rnd(380, 470), 0.2, 0.035, 0.16);
+  },
+  busHonk: () => {
+    honk(175, 0.5, 0.045);
+    noise(0.4, 0.06, 5000, 0.55, "highpass");
+  },
+  shield: () => {
+    tone(1200, 600, 0.12, "triangle", 0.05);
+    noise(0.06, 0.08, 3000, 0, "highpass");
+  },
+  buy: () => {
+    tone(1568, 1568, 0.05, "square", 0.04);
+    tone(2093, 2093, 0.05, "square", 0.04, 0.06);
+    noise(0.15, 0.1, 6000, 0.1, "highpass");
+    [988, 1319].forEach((f, i) => tone(f, f, 0.12, "square", 0.04, 0.12 + i * 0.08));
+  },
+  over: () => {
+    [392, 370, 349, 330].forEach((f, i) =>
+      tone(f, f * (i === 3 ? 0.5 : 1), i === 3 ? 0.8 : 0.22, "square", 0.05, i * 0.26),
+    );
+  },
+  fanfare: () => {
+    [523, 659, 784, 1047, 784, 1047].forEach((f, i) =>
+      tone(f, f, i === 5 ? 0.5 : 0.12, "square", 0.05, 0.3 + i * (i < 4 ? 0.1 : 0.15)),
+    );
+  },
+  click: () => tone(1200, 1200, 0.03, "square", 0.03),
+  brake: () => {
+    noise(0.5, 0.12, 3500, 0, "bandpass");
+    tone(1500, 1100, 0.45, "sawtooth", 0.012);
+  },
+  moto: () => {
+    honk(640, 0.07, 0.03);
+    honk(640, 0.07, 0.03, 0.1);
+  },
+  ding: () => {
+    tone(1319, 1319, 0.35, "sine", 0.06);
+    tone(1047, 1047, 0.5, "sine", 0.06, 0.28);
+  },
+  wash: () => {
+    noise(1.1, 0.16, 1100, 0, "bandpass");
+    noise(0.9, 0.08, 5000, 0.1, "highpass");
+    for (let i = 0; i < 7; i++) tone(rnd(700, 1400), rnd(1500, 2600), 0.06, "sine", 0.035, 0.12 + i * 0.11);
+  },
+  shine: () => {
+    [1568, 2093, 2637, 3136].forEach((f, i) => tone(f, f, 0.12, "triangle", 0.035, i * 0.06));
+  },
+  scudo: () => {
+    [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, f * 1.01, 0.12, "triangle", 0.06, i * 0.06));
+    tone(262, 523, 0.5, "square", 0.03, 0.05);
+    noise(0.5, 0.06, 6000, 0.1, "highpass");
+  },
+  ting: () => {
+    tone(2400, 1800, 0.18, "triangle", 0.05);
+    tone(3200, 2600, 0.1, "sine", 0.03, 0.02);
+  },
+  bonk: () => {
+    tone(1600, 900, 0.15, "triangle", 0.06);
+    noise(0.18, 0.18, 900);
+    tone(200, 120, 0.15, "square", 0.04);
+  },
+  scudoTick: () => tone(1760, 1760, 0.04, "triangle", 0.035),
+  turbo: () => {
+    tone(110, 880, 0.55, "sawtooth", 0.035);
+    tone(220, 1760, 0.5, "square", 0.02, 0.05);
+    noise(0.6, 0.12, 2500, 0, "bandpass");
+    [784, 1047, 1568].forEach((f, i) => tone(f, f, 0.08, "square", 0.035, 0.45 + i * 0.06));
+  },
+  turboTick: () => tone(1175, 1175, 0.04, "square", 0.03),
+  turboEnd: () => {
+    tone(700, 140, 0.45, "sawtooth", 0.03);
+    noise(0.3, 0.08, 1200, 0, "bandpass");
+  },
+  whoosh: () => noise(0.18, 0.1, 1800, 0, "bandpass"),
+  scudoEnd: () => {
+    [1047, 784, 523].forEach((f, i) => tone(f, f * 0.98, 0.12, "triangle", 0.05, i * 0.08));
+  },
+  // a chattering of starlings, and a seagull's laugh
+  chirp: () => {
+    for (let i = 0; i < 9; i++) {
+      const f = rnd(2600, 4200);
+      tone(f, f * rnd(0.7, 1.3), 0.05, "sine", 0.02, i * 0.06 + rnd(0, 0.03));
+    }
+  },
+  gull: () => {
+    for (let i = 0; i < 4; i++) tone(1300 - i * 60, 700, 0.16, "sawtooth", 0.018, i * 0.19);
+  },
+  kick: () => {
+    noise(0.2, 0.3, 1800, 0, "bandpass");
+    [900, 700, 1100].forEach((f, i) => tone(f, f * 0.8, 0.05, "square", 0.03, i * 0.05));
+  },
+  bossIn: () => {
+    [196, 185, 175, 147].forEach((f, i) =>
+      tone(f, f * (i === 3 ? 0.7 : 1), i === 3 ? 0.6 : 0.18, "square", 0.05, i * 0.2),
+    );
+    noise(0.7, 0.22, 220, 0.6);
+  },
+  warn: () => {
+    tone(880, 880, 0.07, "square", 0.035);
+    tone(660, 660, 0.09, "square", 0.035, 0.1);
+  },
+  bigHorn: () => {
+    honk(330, 0.22, 0.07);
+    honk(440, 0.4, 0.07, 0.25);
+  },
+  roof: () => {
+    tone(500, 1000, 0.12, "triangle", 0.05);
+    noise(0.12, 0.12, 2200, 0.03, "bandpass");
+    tone(1200, 1200, 0.06, "square", 0.03, 0.14);
+  },
+  thump: () => {
+    tone(260, 160, 0.09, "triangle", 0.07);
+    noise(0.06, 0.1, 1200);
+  },
+  magnet: () => {
+    tone(200, 1200, 0.45, "sine", 0.05);
+    tone(400, 2400, 0.4, "sine", 0.02, 0.05);
+    [1319, 1568].forEach((f, i) => tone(f, f, 0.08, "square", 0.03, 0.42 + i * 0.07));
+  },
+  strike: () => {
+    for (let i = 0; i < 3; i++) tone(2700, 2500, i === 2 ? 0.45 : 0.15, "square", 0.025, i * 0.22);
+  },
+  espresso: () => {
+    noise(0.7, 0.12, 2400, 0, "bandpass");
+    noise(0.5, 0.06, 600, 0.15);
+    tone(2093, 2093, 0.12, "sine", 0.05, 0.75);
+    tone(2637, 2637, 0.2, "sine", 0.04, 0.82);
+  },
+  derby: () => {
+    [0, 0.2, 0.4, 0.55, 0.7].forEach((w, i) => honk(i < 2 ? 392 : 466, i < 2 ? 0.16 : 0.1, 0.045, w));
+  },
+  paxCall: () => {
+    tone(880, 880, 0.08, "square", 0.04);
+    tone(660, 660, 0.12, "square", 0.04, 0.1);
+  },
+  paxOn: () => {
+    honk(520, 0.06, 0.03);
+    [659, 784, 988].forEach((f, i) => tone(f, f, 0.08, "triangle", 0.05, 0.08 + i * 0.07));
+  },
+  paxPay: () => {
+    [784, 988, 1175, 1568].forEach((f, i) => tone(f, f, 0.09, "square", 0.04, i * 0.07));
+    [1319, 1760].forEach((f, i) => tone(f, f, 0.12, "triangle", 0.035, 0.32 + i * 0.08));
+  },
+  paxOff: () => {
+    tone(440, 220, 0.3, "square", 0.04);
+    tone(330, 165, 0.35, "square", 0.03, 0.15);
+  },
+};

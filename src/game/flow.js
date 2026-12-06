@@ -1,0 +1,188 @@
+import * as CONFETTI from "../../third_party/pixelfx/src/fx/ui/confetti.js";
+import * as COUNT from "../../third_party/pixelfx/src/fx/ui/countdown.js";
+import * as SHIELD from "../../third_party/pixelfx/src/fx/holy/divine-shield.js";
+import { createFx } from "../../third_party/pixelfx/src/core/index.js";
+import { turboSound } from "../audio/ambience.js";
+import { startMusic, stopMusic } from "../audio/music.js";
+import { sfx } from "../audio/sfx.js";
+import { initAudio } from "../audio/synth.js";
+import { $ } from "../core/dom.js";
+import { W, view } from "../core/screen.js";
+import { pick, random, rnd } from "../core/util.js";
+import { PAL } from "../data/palettes.js";
+import { save, storeSave } from "../data/save.js";
+import { settings } from "../data/settings.js";
+import { resetEncounters } from "../encounters/index.js";
+import { spawnBird } from "../entities/birds.js";
+import { difficulty } from "./difficulty.js";
+import { PIGGY, WIPE } from "./economy.js";
+import { progress } from "./progress-setup.js";
+import { addFx, game, player, run, shield, sky, spawn, taxi, turbo, tutorial, umbrella, world, zone } from "./state.js";
+import { showTutorialStep, startTutorial } from "./tutorial.js";
+import { workshop } from "./workshop-setup.js";
+import { tr } from "../i18n/index.js";
+import { paxOver, paxReset } from "../passengers/passengers.js";
+import { applyLang, showWallet } from "../ui/screens.js";
+import { playerCar } from "../vehicles/vehicles.js";
+import { rebuildScenery } from "../world/scenery.js";
+import { startZone, zoneIndexAt, zoneStart } from "../world/zones.js";
+
+// ---------- game flow
+export function resetRun() {
+  world.birds = [];
+  world.droppings = [];
+  world.decals = [];
+  world.items = [];
+  world.effects = [];
+  world.popups = [];
+  run.maxLives = 3 + save.up.glass + playerCar().lives + difficulty().lives;
+  sky.dayStart = pick([0, 0, 0.3, 0.52]);
+  sky.raining = false;
+  spawn.weatherAt = rnd(250, 650);
+  run.rainWashT = 7;
+  spawn.lightAt = rnd(300, 450);
+  sky.phase = "";
+  spawn.washAt = rnd(450, 700);
+  run.shineT = 0;
+  run.meters = 0;
+  run.bonus = 0;
+  run.lives = run.maxLives;
+  run.invulnT = 0;
+  run.dodged = 0;
+  run.streak = 0;
+  run.maritozzi = 0;
+  run.splatFx = null;
+  run.coins = 0;
+  player.splats = [];
+  player.x = player.tx = W / 2;
+  player.lane = 0;
+  player.lf = 0;
+  player.hop = 0;
+  world.obstacles = [];
+  spawn.obstacleT = 5;
+  spawn.birdT = 2.4;
+  spawn.itemT = 9;
+  spawn.flockAt = 400;
+  run.street = "";
+  spawn.coinT = 3.5;
+  zone.offset = zoneStart(startZone());
+  zone.current = zoneIndexAt(0);
+  rebuildScenery();
+  run.wiperT = WIPE[save.up.wipers];
+  umbrella.hits = 0;
+  umbrella.fx = null;
+  shield.t = 0;
+  shield.fx = null;
+  spawn.shieldAt = rnd(350, 600);
+  turbo.t = 0;
+  turbo.metres = 0;
+  turbo.gain = 0;
+  spawn.turboAt = rnd(550, 850);
+  paxReset();
+  resetEncounters();
+  if (save.umb > 0) {
+    save.umb--;
+    storeSave();
+    umbrella.hits = 3;
+    umbrella.fx = createFx(SHIELD, { palette: PAL.bubble, seed: 4 });
+  }
+  progress.runStart();
+}
+export function startRun() {
+  if (!tutorial.seen && tutorial.step < 0) {
+    startTutorial();
+    return;
+  }
+  tutorial.step = -1;
+  showTutorialStep();
+  initAudio();
+  stopMusic(0.05);
+  resetRun();
+  $("title").hidden = true;
+  $("over").hidden = true;
+  $("shop").hidden = true;
+  game.screen = "count";
+  run.countdownT = 2.25;
+  addFx(COUNT, { x: W / 2, y: Math.round(view.H * 0.4), palette: PAL.countBlue, word: tr("gogo"), seed: 5 });
+  sfx.beep(false);
+  setTimeout(() => sfx.beep(false), 730);
+  setTimeout(() => sfx.beep(false), 1460);
+  setTimeout(() => {
+    sfx.beep(true);
+    sfx.horn();
+    if (game.screen === "play" || game.screen === "count") startMusic();
+  }, 2200);
+}
+// back to the home screen from game over (to change the start zone or the difficulty, or open the options)
+export function goToTitle() {
+  game.screen = "title";
+  tutorial.step = -1;
+  showTutorialStep();
+  world.birds = [];
+  world.droppings = [];
+  world.decals = [];
+  world.items = [];
+  world.obstacles = [];
+  world.popups = [];
+  player.splats = [];
+  run.meters = 0;
+  turbo.t = 0;
+  shield.t = 0;
+  shield.fx = null;
+  player.x = player.tx = W / 2;
+  player.lane = 0;
+  player.lf = 0;
+  player.hop = 0;
+  zone.offset = zoneStart(startZone());
+  zone.current = zoneIndexAt(0);
+  rebuildScenery();
+  for (let i = 0; i < 3; i++) spawnBird(false);
+  for (const id of ["over", "shop", "opts"]) $(id).hidden = true;
+  $("title").hidden = false;
+  applyLang();
+  $("go").focus({ preventScroll: true });
+}
+export function gameOver() {
+  game.screen = "over";
+  stopMusic(0.2);
+  shield.t = 0;
+  shield.fx = null;
+  turbo.t = 0;
+  turboSound(false);
+  paxOver();
+  const score = Math.floor(run.meters) + run.bonus,
+    isBest = score > game.best;
+  if (isBest) {
+    game.best = score;
+    try {
+      localStorage.setItem("piccioni-best", String(game.best));
+    } catch (e) {}
+  }
+  $("o-score").textContent = score;
+  $("o-m").textContent = Math.floor(run.meters) + " m";
+  $("o-d").textContent = run.dodged;
+  $("o-c").textContent = run.maritozzi;
+  const earned = Math.round(
+    (run.coins + Math.floor(run.meters / 25)) * PIGGY[save.up.piggy] * playerCar().coins * difficulty().coins,
+  );
+  save.coins += earned;
+  storeSave();
+  progress.runEnd({ score, earned });
+  $("o-coins").textContent = "+" + earned;
+  $("o-wallet").textContent = save.coins;
+  showWallet();
+  game.newBest = isBest;
+  $("o-best").textContent = isBest ? tr("newBest") : tr("best") + game.best;
+  workshop.runOver({
+    s: score,
+    m: Math.floor(run.meters),
+    d: run.dodged,
+    best: isBest,
+    df: settings.difficulty,
+    px: taxi.delivered,
+  });
+  $("over").hidden = false;
+  $("again").focus({ preventScroll: true });
+  if (isBest) sfx.fanfare();
+  if (isBest) addFx(CONFETTI, { x: W / 2, y: Math.round(view.H * 0.62), palette: PAL.roma, seed: (random() * 99) | 0 });
+}

@@ -1,0 +1,140 @@
+import { composite, createFrame, painterFor } from "../../third_party/pixelfx/src/core/index.js";
+import { engine } from "../audio/engine-setup.js";
+import { sfx } from "../audio/sfx.js";
+import { initAudio } from "../audio/synth.js";
+import { $, makeEl } from "../core/dom.js";
+import { view } from "../core/screen.js";
+import { save, storeSave } from "../data/save.js";
+import { UMB_COST, UMB_MAX, UPGRADES } from "../game/economy.js";
+import { workshop } from "../game/workshop-setup.js";
+import { tr } from "../i18n/index.js";
+import { showWallet } from "./screens.js";
+import { CARS } from "../vehicles/vehicles.js";
+
+// ---------- the shop: upgrades, umbrellas and the garage
+// ECONOMY (rebalanced when missions, trophies, passengers, bosses and the workshop arrived): a normal 1 km run earns
+// about 60-80 coins (coins on the road + 1 per 25 m, times piggy bank, vehicle and difficulty); daily missions add up
+// to 200 a day, trophies about 3,000 once; passengers 16-28 each, bosses 12-20. Prices went up a little to match.
+// Saves keep what was already bought.
+function carPreview(id) {
+  const keep = view.frame,
+    c = document.createElement("canvas");
+  view.frame = createFrame(70, 46);
+  workshop.drawLook(id, painterFor(view.frame).place(0, 0), 36, 41, 0.6);
+  const img = new ImageData(70, 46);
+  composite(view.frame, img.data, null);
+  view.frame = keep;
+  c.width = 70;
+  c.height = 46;
+  c.getContext("2d").putImageData(img, 0, 0);
+  return c;
+}
+function shopRow(name, desc, extra, btnText, can, onBuy, pic) {
+  const it = makeEl("div", "item" + (pic ? " pic" : ""));
+  if (pic) it.append(pic);
+  const tx = makeEl("div", "tx");
+  tx.append(makeEl("b", "", name), makeEl("p", "", desc));
+  if (extra) tx.append(makeEl("p", "lv", extra));
+  const b = makeEl("button", "buy", btnText);
+  b.disabled = !can;
+  b.addEventListener("click", onBuy);
+  tx.append(b);
+  it.append(tx);
+  return it;
+}
+export function renderShop() {
+  const list = $("s-list"),
+    top = list.scrollTop;
+  list.textContent = "";
+  showWallet();
+  list.append(makeEl("h3", "", tr("upH")));
+  for (const u of UPGRADES) {
+    const lv = save.up[u.id],
+      max = lv >= u.cost.length,
+      cost = u.cost[lv];
+    const pips = "\u25A0".repeat(lv) + "\u25A1".repeat(u.cost.length - lv);
+    list.append(
+      shopRow(
+        tr("n_" + u.id),
+        tr("d_" + u.id),
+        tr("level") + " " + pips,
+        max ? tr("maxed") : tr("buy") + " \u00B7 " + cost,
+        !max && save.coins >= cost,
+        () => {
+          if (save.up[u.id] >= u.cost.length || save.coins < u.cost[save.up[u.id]]) return;
+          save.coins -= u.cost[save.up[u.id]];
+          save.up[u.id]++;
+          storeSave();
+          initAudio();
+          sfx.buy();
+          renderShop();
+        },
+      ),
+    );
+  }
+  list.append(
+    shopRow(
+      tr("n_umb"),
+      tr("d_umb"),
+      tr("have") + save.umb + "/" + UMB_MAX,
+      save.umb >= UMB_MAX ? tr("maxed") : tr("buy") + " \u00B7 " + UMB_COST,
+      save.umb < UMB_MAX && save.coins >= UMB_COST,
+      () => {
+        if (save.umb >= UMB_MAX || save.coins < UMB_COST) return;
+        save.coins -= UMB_COST;
+        save.umb++;
+        storeSave();
+        initAudio();
+        sfx.buy();
+        renderShop();
+      },
+    ),
+  );
+  list.append(makeEl("h3", "", tr("carH")));
+  for (const id of Object.keys(CARS)) {
+    const c = CARS[id],
+      owned = save.cars.includes(id),
+      using = save.car === id;
+    const text = using ? tr("using") : owned ? tr("pick") : tr("buy") + " \u00B7 " + c.cost;
+    list.append(
+      shopRow(
+        tr("n_" + id),
+        tr("d_" + id),
+        "",
+        text,
+        !using && (owned || save.coins >= c.cost),
+        () => {
+          if (!save.cars.includes(id)) {
+            if (save.coins < c.cost) return;
+            save.coins -= c.cost;
+            save.cars.push(id);
+          }
+          save.car = id;
+          storeSave();
+          initAudio();
+          engine.rev(id);
+          renderShop();
+        },
+        carPreview(id),
+      ),
+    );
+  }
+  workshop.shop(list);
+  list.scrollTop = top;
+}
+let shopFrom = "title";
+export function openShop(from) {
+  shopFrom = from;
+  $("title").hidden = true;
+  $("over").hidden = true;
+  $("shop").hidden = false;
+  $("s-list").scrollTop = 0;
+  renderShop();
+  $("s-back").focus({ preventScroll: true });
+}
+export function closeShop() {
+  $("shop").hidden = true;
+  $(shopFrom).hidden = false;
+  if (shopFrom === "over") $("o-wallet").textContent = save.coins;
+  showWallet();
+}
