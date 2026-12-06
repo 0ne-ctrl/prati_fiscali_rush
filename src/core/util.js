@@ -1,5 +1,15 @@
-export const random = Math.random,
-  rnd = (a, b) => a + random() * (b - a),
-  pick = (a) => a[(random() * a.length) | 0];
+// Small maths helpers used everywhere.
+
+// One shared source of randomness, so a test can replace Math.random before the game loads and replay a run.
+export const random = Math.random;
+
+/** A random number from a (inclusive) to b (exclusive). */
+export const rnd = (a, b) => a + random() * (b - a);
+
+/** A random element of the array. */
+export const pick = (a) => a[(random() * a.length) | 0];
+
 export const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
+
+/** Linear interpolation: a at k = 0, b at k = 1. */
 export const lerp = (a, b, k) => a + (b - a) * k;

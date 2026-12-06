@@ -8,8 +8,8 @@ import { initInput } from "./game/input.js";
 import { frame } from "./game/loop.js";
 import { initFeatureLinks, initProgress } from "./game/progress-setup.js";
 import { zone } from "./game/state.js";
-import { initCustom } from "./game/workshop-setup.js";
 import { applyLang, initButtons } from "./ui/screens.js";
+import { initWorkshop } from "./workshop/index.js";
 import { startZone, zoneIndexAt, zoneStart } from "./world/zones.js";
 
 function boot() {
@@ -22,7 +22,7 @@ function boot() {
   initDevice();
   initProgress();
   initFeatureLinks();
-  initCustom();
+  initWorkshop();
   applyLang();
   addEventListener("resize", resize);
   resize();

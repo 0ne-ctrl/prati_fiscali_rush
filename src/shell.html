@@ -149,6 +149,36 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .optlist .orow{justify-content:flex-start}
 .optlist a{color:inherit}
 @media (max-height:600px){#title .card{display:none}#title h1{font-size:28px}}
+/* workshop, records and share sheet (src/workshop/) */
+.cu-btn{font:400 12px Silkscreen,ui-monospace,monospace;min-height:44px;padding:10px 14px;background:transparent;color:var(--ink);border:2px solid #e3a948;cursor:pointer}
+.cu-btn.gold{background:rgba(227,169,72,.18);color:var(--gold)}
+.tutb.cu-btn{min-height:36px;padding:6px 12px}
+.cu-prev{display:flex;align-items:center;justify-content:space-between;gap:6px;width:100%;position:sticky;top:0;z-index:1;background:rgb(36,16,12);padding-bottom:2px}
+.cu-prev canvas{width:210px;height:138px;image-rendering:pixelated;flex:none}
+.cu-arrow{font:700 18px Silkscreen,ui-monospace,monospace;min-width:44px;min-height:44px;background:transparent;color:var(--gold);border:2px solid #8a5a2a;cursor:pointer}
+.cu-name{margin:0;text-align:center;font-size:13px;color:var(--gold)}
+.cu-name small{display:block;font-size:10px;color:#ffe6b0}
+.chips{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.chip{display:flex;flex-direction:column;align-items:center;gap:3px;font:400 10px/1.2 Silkscreen,ui-monospace,monospace;min-height:58px;padding:5px 2px;background:rgba(255,244,220,.07);color:var(--ink);border:2px solid #8a5a2a;cursor:pointer}
+.chip .sw{width:26px;height:14px;border:2px solid #2b1410;image-rendering:pixelated}
+.chip .pr{color:var(--gold);font-size:9px}
+.chip.lock .sw{opacity:.75}
+.chip.on{border-color:var(--gold);background:rgba(255,216,96,.22)}
+.chip.try{border-color:#fff;border-style:dashed}
+.cu-bar{width:100%;max-width:340px;display:flex;gap:8px;align-items:center;justify-content:center;min-height:44px}
+.cu-bar[hidden]{display:none}
+.cu-bar p{margin:0;font-size:11px;color:#ffe6b0}
+.rec{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:8px;align-items:center;background:rgba(255,244,220,.07);border:2px solid #8a5a2a;padding:6px 8px;text-align:left}
+.rec.pic{grid-template-columns:70px minmax(0,1fr) auto}
+.rec canvas{width:70px;height:46px;image-rendering:pixelated}
+.rec.new{border-color:var(--gold);background:rgba(255,216,96,.18)}
+.rec .n{color:#ffe6b0;font-size:13px}
+.rec .s{color:var(--gold);font-size:16px;font-weight:700;text-align:right}
+.rec p{margin:0;font-size:10px;line-height:1.45;color:var(--ink)}
+.rec b{color:var(--gold);font-size:12px}
+.cu-empty{font-size:11px;color:#ffe6b0;margin:4px 0;text-align:left}
+#cu-img{max-width:100%;max-height:52vh;image-rendering:pixelated;border:3px solid #e3a948;-webkit-touch-callout:default;user-select:auto;-webkit-user-select:auto;touch-action:auto}
+#share .row{max-width:340px}
 </style>
 </head>
 <body>
@@ -193,7 +223,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
     <div class="ov" id="over" hidden>
       <h1 class="long" data-t="over"></h1>
       <p class="score" id="o-score">0</p>
-      <p class="where" id="o-best"></p>
+      <p class="where" id="o-best"></p><p class="small" id="o-rec"></p>
       <p class="small" id="o-diff"></p>
       <dl class="stats ostats">
         <dt data-t="dist"></dt><dd id="o-m">0 m</dd>
@@ -224,6 +254,12 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
       <div class="list" id="p-list"></div>
       <button class="big" id="p-back" data-tp="back"></button>
     </div>
+    <!-- the workshop, the records and the share sheet (src/workshop/). Their children are written without
+         spaces between the tags on purpose: the screens are compared byte for byte in the regression runs. -->
+    <div class="ov shop" id="cust" hidden><div class="shop-h"><h2 data-t="cu_ws"></h2><p class="wallet"><span class="coin"></span><b class="cu-wallet">0</b></p></div><div class="list" id="cu-list"></div><div class="cu-bar" id="cu-bar" hidden><p id="cu-need"></p><button class="buy" id="cu-buy"></button></div><button class="big" data-t="back"></button></div>
+    <div class="ov shop" id="recs" hidden><div class="shop-h"><h2 data-t="cu_recs"></h2><p class="wallet"><span class="coin"></span><b class="cu-wallet">0</b></p></div><div class="list" id="rec-list"></div><button class="big" data-t="back"></button></div>
+    <div class="ov shop" id="share" hidden><div class="shop-h"><h2 data-t="cu_share"></h2></div><img id="cu-img" alt=""><p class="small" data-t="cu_shareHint"></p>
+<div class="row"><button class="cu-btn gold" id="cu-sh-link" data-t="cu_shareLink"></button><button class="cu-btn" id="cu-sh-save" data-t="cu_save"></button><button class="cu-btn" id="cu-sh-copy" data-t="cu_copy"></button></div><button class="big" data-t="back"></button></div>
     <div class="ov" id="pause" hidden>
       <h1 data-t="pause"></h1>
       <button class="big" id="resume" data-t="resume"></button>

@@ -1,3 +1,5 @@
+import { recordRun } from "../workshop/records.js";
+import { KEYS, writeText } from "../core/storage.js";
 import * as CONFETTI from "../../third_party/pixelfx/src/fx/ui/confetti.js";
 import * as COUNT from "../../third_party/pixelfx/src/fx/ui/countdown.js";
 import * as SHIELD from "../../third_party/pixelfx/src/fx/holy/divine-shield.js";
@@ -19,7 +21,6 @@ import { PIGGY, WIPE } from "./economy.js";
 import { progress } from "./progress-setup.js";
 import { addFx, game, player, run, shield, sky, spawn, taxi, turbo, tutorial, umbrella, world, zone } from "./state.js";
 import { showTutorialStep, startTutorial } from "./tutorial.js";
-import { workshop } from "./workshop-setup.js";
 import { tr } from "../i18n/index.js";
 import { paxOver, paxReset } from "../passengers/passengers.js";
 import { applyLang, showWallet } from "../ui/screens.js";
@@ -154,9 +155,7 @@ export function gameOver() {
     isBest = score > game.best;
   if (isBest) {
     game.best = score;
-    try {
-      localStorage.setItem("piccioni-best", String(game.best));
-    } catch (e) {}
+    writeText(KEYS.best, game.best);
   }
   $("o-score").textContent = score;
   $("o-m").textContent = Math.floor(run.meters) + " m";
@@ -173,7 +172,7 @@ export function gameOver() {
   showWallet();
   game.newBest = isBest;
   $("o-best").textContent = isBest ? tr("newBest") : tr("best") + game.best;
-  workshop.runOver({
+  recordRun({
     s: score,
     m: Math.floor(run.meters),
     d: run.dodged,

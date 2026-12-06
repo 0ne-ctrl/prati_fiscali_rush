@@ -1,0 +1,11 @@
+import { initPanels } from "./panels.js";
+import { initRecordsScreen } from "./records.js";
+import { initShareScreen } from "./share.js";
+import { initWorkshopScreen } from "./workshop-screen.js";
+
+export function initWorkshop() {
+  initPanels();
+  initWorkshopScreen();
+  initRecordsScreen();
+  initShareScreen();
+}

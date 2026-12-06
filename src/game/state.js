@@ -1,152 +1,183 @@
+// The state of the game, shared by every module. It is grouped into a few plain objects by subject, so a line
+// like `run.lives--` or `sky.rain` says what it touches. Modules import the groups they need and read or change
+// the fields directly; nothing here has behaviour apart from addFx().
+//
+// Units: positions are in frame pixels (the frame is W = 240 wide), times in seconds, distances along the road in
+// metres (10 pixels of scroll = 1 metre). Fields ending in "T" count seconds down (or up, where noted); fields
+// ending in "At" are the distance (run.meters) at which the next one of something is due.
 import { createFx } from "../../third_party/pixelfx/src/core/index.js";
 import { W } from "../core/screen.js";
+import { KEYS, readText } from "../core/storage.js";
 
+/** The session: which screen is showing and the clock everything animates on. */
 export const game = {
-  screen: "title",
-  time: 0,
+  screen: "title", // "title" | "count" (3-2-1) | "play" | "dying" (skidding to a stop) | "over"
+  time: 0, // seconds of game time since the page loaded (stops while paused)
   paused: false,
-  best: 0,
-  newBest: false,
-  scroll: 0,
-  speed: 40,
-  shake: 0,
-  steerKey: 0,
-  lastFrameAt: performance.now(),
+  best: +readText(KEYS.best) || 0, // best score ever
+  newBest: false, // whether the run that just ended set it
+  scroll: 0, // how far the road has scrolled, in pixels
+  speed: 40, // current road speed, pixels per second
+  shake: 0, // screen shake, in pixels, decaying
+  steerKey: 0, // -1 / 0 / 1 while a left / right key is held
+  lastFrameAt: performance.now(), // time of the previous animation frame
 };
 
+/** The run in progress (reset by resetRun in flow.js). */
 export const run = {
-  meters: 0,
-  bonus: 0,
-  lives: 3,
+  meters: 0, // distance driven
+  bonus: 0, // points on top of the distance (score = floor(meters) + bonus)
+  lives: 3, // clean windscreens (or helmets) left
   maxLives: 3,
-  invulnT: 0,
-  dodged: 0,
-  streak: 0,
-  maritozzi: 0,
-  coins: 0,
-  splatFx: null,
-  dyingT: 0,
-  countdownT: 0,
-  street: "",
-  wiperT: 0,
-  shineT: 0,
-  rainWashT: 7,
+  invulnT: 0, // seconds of invulnerability left after a hit
+  dodged: 0, // droppings that landed on the road
+  streak: 0, // dodges in a row
+  maritozzi: 0, // maritozzi eaten
+  coins: 0, // coins picked up (fares and boss prizes go in here too)
+  splatFx: null, // the big splat sliding down the screen after a hit: { x, y, blobs, a, age }
+  dyingT: 0, // seconds left of the final skid
+  countdownT: 0, // seconds left of the 3-2-1
+  street: "", // the street name on the plaque
+  wiperT: 0, // until the automatic wipers clean a splat
+  shineT: 0, // sparkle after the car wash
+  rainWashT: 7, // until heavy rain washes a splat off
 };
 
+/**
+ * Everything on screen that comes and goes. World x positions ("wx", used by scenery, items and decals) scroll
+ * with the road: screen x = wx - game.scroll (times the layer's parallax for scenery). Birds, droppings and
+ * obstacles keep screen x directly.
+ *
+ *  birds      { x, y, y0, vx, ph, gull, star, dropT, tries, aim, flee, fx }   (entities/birds.js)
+ *  droppings  { x, y, vx, vy, big, star, lane, gy (ground y), boss, dead }    (entities/droppings.js)
+ *  decals     { x (world), y, big, star }   splats left on the road
+ *  items      { x (world), k (kind), ph, lane, v, dead }                      (entities/pickups.js)
+ *  obstacles  { k (kind), lane, lf (lane, fractional while weaving), home, x, hw (half width), hit, ... }
+ *                                                                              (entities/obstacles.js)
+ *  popups     { x, y, s (text), t (seconds left), c (colour), big }   floating words such as "TURBO!"
+ *  effects    { fx, layer: "world" | "top", rx }   running pixelfx effects; rx pins one to a world x
+ */
 export const world = {
   birds: [],
   droppings: [],
   decals: [],
   items: [],
   obstacles: [],
-  buildings: [],
-  skyline: [],
-  props: [],
-  trees: [],
-  effects: [],
   popups: [],
+  effects: [],
+  // scenery, generated ahead of the camera by world/scenery.js, each layer with the world x it is built up to
+  buildings: [],
   buildingsEnd: -20,
+  skyline: [],
   skylineEnd: -30,
+  props: [],
   propsEnd: 0,
+  trees: [],
   treesEnd: 30,
+  // one landmark, one traffic warden and one big dome per visit to a zone: the visit they were last built for
   landmarkVisit: "",
   vigileVisit: "",
   domeVisit: "",
 };
 
+/** When the next of each thing arrives: timers in seconds, the rest in metres along the run. */
 export const spawn = {
   birdT: 0.5,
-  itemT: 10,
+  itemT: 10, // sponge or maritozzo
   coinT: 3,
   obstacleT: 5,
   flockAt: 400,
-  weatherAt: 400,
+  weatherAt: 400, // next change between rain and dry
   washAt: 600,
   lightAt: 350,
   shieldAt: 450,
   turboAt: 700,
-  powerUpAt: 500,
-  eventAt: 1400,
+  powerUpAt: 500, // horn, pop-up roof or super magnet
+  eventAt: 1400, // derby, strike or market
   passengerAt: 350,
 };
 
+/** Time of day and weather (world/daylight.js, world/weather.js). */
 export const sky = {
-  dayStart: 0,
-  rain: 0,
-  raining: false,
-  phase: "day",
-  night: 0,
-  sunset: 0,
-  tint: [1, 1, 1],
-  rows: [],
+  dayStart: 0, // where in the day (0-1) the run began
+  rain: 0, // how hard it is raining, 0-1, easing towards the target
+  raining: false, // the target
+  phase: "day", // "day" | "sunset" | "night": the last one announced
+  night: 0, // 0-1
+  sunset: 0, // 0-1
+  tint: [1, 1, 1], // red, green and blue multipliers applied to the finished frame
+  rows: [], // the sky's colour for each row of the frame, recomputed when the light changes
 };
 
+/** Where the run is in the cycle of zones (world/zones.js). */
 export const zone = {
-  offset: 0,
-  current: 0,
-  previous: 0,
-  edgeX: -1e9,
+  offset: 0, // metres added to run.meters to place the run in the cycle (the chosen start zone)
+  current: 0, // index of the zone coming into view
+  previous: 0, // the zone still on screen to the left of edgeX
+  edgeX: -1e9, // world x where the current zone begins
 };
 
-export const umbrella = {
-  hits: 0,
-  fx: null,
-};
+/** The umbrella bought in the shop: a bubble that blocks the first droppings of a run. */
+export const umbrella = { hits: 0, fx: null };
 
-export const shield = {
-  t: 0,
-  fx: null,
-  tickT: 0,
-};
+/** The road shield: for a few seconds nothing can hurt the car (powerups/car-powers.js). */
+export const shield = { t: 0, fx: null, tickT: 0 };
 
+/** The turbo (powerups/car-powers.js). */
 export const turbo = {
-  t: 0,
-  tickT: 0,
-  metres: 0,
-  gain: 0,
-  popupAt: 0,
+  t: 0, // seconds left
+  tickT: 0, // until the next warning tick in the last 2 seconds
+  metres: 0, // fraction of a bonus metre carried over between frames
+  gain: 0, // bonus points earned by this turbo, shown when it ends
+  popupAt: 0, // game time before which no new "blown away" word pops up
 };
 
+/** Shared by the horn, the pop-up roof, the super magnet and the coffee break (powerups/). */
 export const powerUps = {
-  tickT: 0,
-  roofPopupAt: 0,
-  hornRing: 0,
-  coffeeT: 0,
+  tickT: 0, // until the next warning tick when one is about to run out
+  roofPopupAt: 0, // game time before which no new "+10" pops up
+  hornRing: 0, // seconds left of the horn's sound rings
+  coffeeT: 0, // seconds left of the coffee break
 };
 
-export const bossFight = {
-  boss: null,
-  visit: "",
-};
+/** The zone boss on screen, if any, and the visit it belongs to (encounters/boss.js). */
+export const bossFight = { boss: null, visit: "" };
 
-export const roadEvent = {
-  current: null,
-};
+/** The special road event in progress, if any (encounters/road-events.js). */
+export const roadEvent = { current: null };
 
-export const taxi = {
-  pax: { st: "none" },
-  delivered: 0,
-};
+/** The passenger being picked up or carried, and how many were delivered this run (passengers/). */
+export const taxi = { pax: { st: "none" }, delivered: 0 };
 
+/** The guided first drive (game/tutorial.js). */
 export const tutorial = {
-  step: -1,
-  t: 0,
-  acc: 0,
-  lastX: 0,
-  mark: 0,
-  seen: false,
+  step: -1, // -1 when not in the tutorial
+  t: 0, // seconds spent on the current step
+  acc: 0, // step 0: distance steered so far; step 3: seconds until the next practice bird
+  lastX: 0, // the car's x last frame
+  mark: 0, // a counter's value when the step began (dodges or coins), to measure progress from
+  seen: !!readText(KEYS.tutorial), // whether the tutorial has ever been finished or skipped
 };
 
+/**
+ * The player's vehicle on the road. Which vehicle it is comes from save.car (vehicles/vehicles.js).
+ *  x, tx    position and the position being steered towards
+ *  lane     0 = near lane, 1 = far lane; lf follows it smoothly while changing lane
+ *  splats   what is stuck to the windscreen: { dx, dy, big } or { crack: 1, dx, dy }
+ *  wheel    wheel rotation
+ *  hop      seconds left of a hop over a pothole
+ */
 export const player = { x: W / 2, tx: W / 2, splats: [], wheel: 0, lane: 0, lf: 0, hop: 0 };
-try {
-  game.best = +localStorage.getItem("piccioni-best") || 0;
-} catch (e) {}
 
+/**
+ * Starts a pixelfx effect and keeps it running until it is done.
+ * @param mod    the effect module (for example the collect-burst)
+ * @param o      its options (x, y, palette, seed...)
+ * @param layer  "top" draws over everything, "world" under the traffic
+ * @param rx     a world x to pin the effect to, so it scrolls away with the road
+ */
 export function addFx(mod, o, layer = "top", rx = null) {
   const fx = createFx(mod, o);
   world.effects.push({ fx, layer, rx });
   return fx;
 }
-try {
-  tutorial.seen = !!localStorage.getItem("piccioni-tut");
-} catch (e) {}

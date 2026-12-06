@@ -4,10 +4,10 @@ import { clamp } from "../core/util.js";
 import { COL } from "../data/palettes.js";
 import { Y } from "../game/layout.js";
 import { game, player, run, shield, turbo, umbrella } from "../game/state.js";
-import { workshop } from "../game/workshop-setup.js";
 import { drawPaxSeat } from "../passengers/draw.js";
 import { SHIELD_TIME, TURBO_TIME } from "../powerups/car-powers.js";
 import { playerCar } from "../vehicles/vehicles.js";
+import { drawPlayer } from "../workshop/look.js";
 
 export function drawCar() {
   if (run.invulnT > 0 && Math.floor(game.time * 20) % 2 && game.screen !== "dying") return;
@@ -29,7 +29,7 @@ export function drawCar() {
     fill(ex - 4, ey, 4, 1, hex("#ffe066"));
     fill(ex - 2, ey, 2, 1, hex("#a3dcff"));
   }
-  workshop.drawPlayer(p, cx, by, player.wheel);
+  drawPlayer(p, cx, by, player.wheel);
   drawPaxSeat(p, cx, by);
   for (const s of player.splats) {
     if (s.crack) {

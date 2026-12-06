@@ -1,3 +1,4 @@
+import { KEYS, writeText } from "../core/storage.js";
 import * as BURST from "../../third_party/pixelfx/src/fx/pickups/collect-burst.js";
 import { startMusic, stopMusic } from "../audio/music.js";
 import { sfx } from "../audio/sfx.js";
@@ -59,9 +60,7 @@ export function endTutorial() {
   tutorial.step = -1;
   showTutorialStep();
   tutorial.seen = true;
-  try {
-    localStorage.setItem("piccioni-tut", "1");
-  } catch (e) {}
+  writeText(KEYS.tutorial, "1");
   startRun();
 }
 export function updateTutorial(dt) {

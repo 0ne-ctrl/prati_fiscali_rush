@@ -1,4 +1,10 @@
+// The text in the player's language. Every string the player reads goes through tr(key); the tables are in
+// strings.js (the feature modules progress/, workshop/, audio/engine.js and device/ keep their own next to their code).
 import { settings } from "../data/settings.js";
 import { STRINGS } from "./strings.js";
 
-export const tr = (k) => STRINGS[settings.lang][k];
+/** The string for `key` in the current language (Italian or English, never mixed). */
+export const tr = (key) => STRINGS[settings.lang][key];
+
+/** tr(key) with its {x} placeholders filled in from `values`, for example format("cu_recTop", { n: 3 }). */
+export const format = (key, values) => tr(key).replace(/\{(\w)\}/g, (_, name) => values[name]);

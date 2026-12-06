@@ -1,3 +1,7 @@
+import { workshopDebugGrid } from "../workshop/debug.js";
+import { unlockWorkshop, wipeWorkshop } from "../workshop/store.js";
+import { showDifficulty } from "../ui/screens.js";
+import { KEYS, forget, readJson, writeJson, writeText } from "../core/storage.js";
 import * as SHIELD from "../../third_party/pixelfx/src/fx/holy/divine-shield.js";
 import { createFx, hex } from "../../third_party/pixelfx/src/core/index.js";
 import { engine } from "../audio/engine-setup.js";
@@ -21,7 +25,6 @@ import { setPause } from "../game/loop.js";
 import { progress } from "../game/progress-setup.js";
 import { game, player, run, shield, sky, spawn, taxi, turbo, tutorial, umbrella, world, zone } from "../game/state.js";
 import { showTutorialStep, startTutorial } from "../game/tutorial.js";
-import { workshop } from "../game/workshop-setup.js";
 import { zoneBanner } from "../game/zone-progress.js";
 import { tr } from "../i18n/index.js";
 import { passengerDebugLine, paxSpawnStop } from "../passengers/passengers.js";
@@ -52,20 +55,14 @@ function debugPassenger(type) {
 // ---------- debug menu, for testing: hidden from players. Turn it on with ?debug in the address
 // or #debug (?debug=0 turns it off) or with 7 quick taps on the title; it then stays on in this browser.
 export const debug = { on: false, god: false, info: false, ts: 1 };
-try {
-  Object.assign(debug, JSON.parse(localStorage.getItem("piccioni-debug") || "{}"));
-} catch (e) {}
+Object.assign(debug, readJson(KEYS.debug));
 try {
   const q = new URLSearchParams(location.search).get("debug");
   if (q !== null) debug.on = q !== "0";
   if (location.hash === "#debug") debug.on = true;
 } catch (e) {}
 if (!debug.on) Object.assign(debug, { god: false, info: false, ts: 1 });
-const storeDebug = () => {
-  try {
-    localStorage.setItem("piccioni-debug", JSON.stringify(debug));
-  } catch (e) {}
-};
+const storeDebug = () => writeJson(KEYS.debug, debug);
 export function initDebugState() {
   storeDebug();
 }
@@ -260,6 +257,17 @@ function debugForceEvent(k) {
   debugEnsureRun();
   DEBUG_EVENTS[k]();
 }
+// a save as the live game wrote it before the big update (coins, upgrades, vehicles, zones and nothing newer),
+// to check by hand that old saves still load
+const OLD_SAVE = {
+  coins: 640,
+  up: { repel: 1, wipers: 2, glass: 1, magnet: 0, piggy: 1 },
+  umb: 2,
+  cars: ["red", "jeep", "micro", "scoot"],
+  car: "micro",
+  zone: 2,
+  start: 1,
+};
 let allArm = 0;
 function debugSaveAction(k) {
   if (k === "c100" || k === "c1000") save.coins += k === "c100" ? 100 : 1000;
@@ -268,7 +276,7 @@ function debugSaveAction(k) {
     save.umb = UMB_MAX;
     save.cars = Object.keys(CARS);
     save.zone = ZONES.length - 1;
-    workshop.unlock();
+    unlockWorkshop();
   } else if (k === "wipe") {
     const s = freshSave();
     save.up = s.up;
@@ -279,34 +287,16 @@ function debugSaveAction(k) {
     save.start = 0;
   } else if (k === "tut") {
     tutorial.seen = false;
-    try {
-      localStorage.removeItem("piccioni-tut");
-    } catch (e) {}
+    forget(KEYS.tutorial);
   } else if (k === "best") {
     game.best = 0;
-    try {
-      localStorage.removeItem("piccioni-best");
-    } catch (e) {}
+    forget(KEYS.best);
   } else if (k === "old") {
     // a save as the live game wrote it before this update (coins, upgrades, cars, zones, no new keys): reload with it
-    try {
-      for (const n of ["piccioni-progress", "piccioni-custom", "piccioni-records", "piccioni-diff", "piccioni-vibra"])
-        localStorage.removeItem(n);
-      localStorage.setItem(
-        "piccioni-save",
-        JSON.stringify({
-          coins: 640,
-          up: { repel: 1, wipers: 2, glass: 1, magnet: 0, piggy: 1 },
-          umb: 2,
-          cars: ["red", "jeep", "micro", "scoot"],
-          car: "micro",
-          zone: 2,
-          start: 1,
-        }),
-      );
-      localStorage.setItem("piccioni-best", "2150");
-      localStorage.setItem("piccioni-tut", "1");
-    } catch (e) {}
+    forget(KEYS.progress, KEYS.workshop, KEYS.records, KEYS.difficulty, KEYS.vibration);
+    writeJson(KEYS.save, OLD_SAVE);
+    writeText(KEYS.best, "2150");
+    writeText(KEYS.tutorial, "1");
     location.reload();
     return;
   } else if (k === "all") {
@@ -322,10 +312,8 @@ function debugSaveAction(k) {
     game.best = 0;
     tutorial.seen = false;
     progress.reset();
-    workshop.wipe();
-    try {
-      for (const n of ["piccioni-save", "piccioni-best", "piccioni-tut"]) localStorage.removeItem(n);
-    } catch (e) {}
+    wipeWorkshop();
+    forget(KEYS.save, KEYS.best, KEYS.tutorial);
   }
   storeSave();
   initAudio();
@@ -405,6 +393,7 @@ export function renderDebugMenu() {
       tr("df_" + d),
       () => {
         setDifficulty(d);
+        showDifficulty();
         sfx.click();
         renderDebugMenu();
       },
@@ -483,7 +472,7 @@ export function renderDebugMenu() {
     ],
   ]);
   progress.dbg(grid);
-  workshop.dbg(grid);
+  workshopDebugGrid(grid);
   grid("", [
     [
       tr("dgOff"),

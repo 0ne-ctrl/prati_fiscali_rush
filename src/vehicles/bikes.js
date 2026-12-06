@@ -1,17 +1,17 @@
 import { hex } from "../../third_party/pixelfx/src/core/index.js";
 import { fill, view } from "../core/screen.js";
 import { COL } from "../data/palettes.js";
-import { workshop } from "../game/workshop-setup.js";
 import { wheel } from "./cars.js";
+import { drawHelmetExtras, playerHelmet } from "../workshop/look.js";
 
 // ---------- two-wheelers: a rider in full gear, drawn with the painter's beams; the player's bikes face right
 // the player's helmet comes from the workshop; the paint swap is off while the rider is drawn
 export function rider(p, o) {
   const m = view.paintMap;
   view.paintMap = null;
-  o = workshop.helmet(o);
+  o = playerHelmet(o);
   riderBase(p, o);
-  workshop.helmetPost(p, o);
+  drawHelmetExtras(p, o);
   view.paintMap = m;
 }
 function riderBase(p, o) {

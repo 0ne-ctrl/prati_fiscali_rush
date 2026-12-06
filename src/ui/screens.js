@@ -1,3 +1,4 @@
+import { KEYS, writeText } from "../core/storage.js";
 import { deviceLang } from "../device.js";
 import { startMusic, stopMusic } from "../audio/music.js";
 import { sfx } from "../audio/sfx.js";
@@ -58,6 +59,7 @@ function cycleStartZone() {
 }
 function cycleDifficulty() {
   setDifficulty(DIFFICULTY_IDS[(DIFFICULTY_IDS.indexOf(settings.difficulty) + 1) % DIFFICULTY_IDS.length]);
+  showDifficulty();
   initAudio();
   sfx.click();
 }
@@ -109,9 +111,7 @@ export function initButtons() {
   for (const b of document.querySelectorAll(".mute:not(.tutb)"))
     b.addEventListener("click", () => {
       settings.audioMode = (settings.audioMode + 1) % 3;
-      try {
-        localStorage.setItem("piccioni-audio", String(settings.audioMode));
-      } catch (e) {}
+      writeText(KEYS.audio, settings.audioMode);
       initAudio();
       if (musicOn() && (game.screen === "play" || game.screen === "count")) startMusic();
       else stopMusic(0.1);
@@ -121,9 +121,7 @@ export function initButtons() {
   for (const b of document.querySelectorAll(".lang"))
     b.addEventListener("click", () => {
       settings.lang = settings.lang === "it" ? "en" : "it";
-      try {
-        localStorage.setItem("piccioni-lang", settings.lang);
-      } catch (e) {}
+      writeText(KEYS.lang, settings.lang);
       applyLang();
     });
 }

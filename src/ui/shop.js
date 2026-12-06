@@ -6,10 +6,11 @@ import { $, makeEl } from "../core/dom.js";
 import { view } from "../core/screen.js";
 import { save, storeSave } from "../data/save.js";
 import { UMB_COST, UMB_MAX, UPGRADES } from "../game/economy.js";
-import { workshop } from "../game/workshop-setup.js";
 import { tr } from "../i18n/index.js";
 import { showWallet } from "./screens.js";
 import { CARS } from "../vehicles/vehicles.js";
+import { drawLook } from "../workshop/look.js";
+import { workshopShopRow } from "../workshop/workshop-screen.js";
 
 // ---------- the shop: upgrades, umbrellas and the garage
 // ECONOMY (rebalanced when missions, trophies, passengers, bosses and the workshop arrived): a normal 1 km run earns
@@ -20,7 +21,7 @@ function carPreview(id) {
   const keep = view.frame,
     c = document.createElement("canvas");
   view.frame = createFrame(70, 46);
-  workshop.drawLook(id, painterFor(view.frame).place(0, 0), 36, 41, 0.6);
+  drawLook(id, painterFor(view.frame).place(0, 0), 36, 41, 0.6);
   const img = new ImageData(70, 46);
   composite(view.frame, img.data, null);
   view.frame = keep;
@@ -119,7 +120,7 @@ export function renderShop() {
       ),
     );
   }
-  workshop.shop(list);
+  workshopShopRow(list);
   list.scrollTop = top;
 }
 let shopFrom = "title";
