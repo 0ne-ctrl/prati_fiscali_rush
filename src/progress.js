@@ -25,7 +25,7 @@ const TXP = {
     m_rain: "Guida {n} sotto la pioggia", m_night: "Guida {n} di notte", m_score: "Fai {n} punti", m_sponge: "Usa {n} spugne",
     m_zoneM: "Guida {n} a {z}",
     m_pax: "Porta a destinazione {n} passeggeri", m_boss: "Sconfiggi {n} boss", m_bossR: "Sconfiggi {n} boss", m_event: "Arriva alla fine di {n} eventi",
-    tHead: "Trofei", tCount: "{a} trofei su {b}", tReward: "Premio: {n} monete", tLocked: "Da sbloccare",
+    tHead: "Trofei", tCount: "Trofei: {a} su {b}", tReward: "Premio: {n} monete", tLocked: "Da sbloccare",
     tierB: "Bronzo", tierS: "Argento", tierG: "Oro", tierX: "Speciale", next: "Prossimo: {n}",
     t_dodge: "Schivatore", td_dodge: "Cacche schivate in tutto",
     t_km: "Macinachilometri", td_km: "Distanza percorsa in tutto",
@@ -82,7 +82,7 @@ const TXP = {
     m_rain: "Drive {n} in the rain", m_night: "Drive {n} at night", m_score: "Score {n} points", m_sponge: "Use {n} sponges",
     m_zoneM: "Drive {n} in {z}",
     m_pax: "Drop off {n} passengers", m_boss: "Beat {n} bosses", m_bossR: "Beat {n} bosses", m_event: "Reach the end of {n} events",
-    tHead: "Trophies", tCount: "{a} of {b} trophies", tReward: "Reward: {n} coins", tLocked: "Locked",
+    tHead: "Trophies", tCount: "Trophies: {a} of {b}", tReward: "Reward: {n} coins", tLocked: "Locked",
     tierB: "Bronze", tierS: "Silver", tierG: "Gold", tierX: "Special", next: "Next: {n}",
     t_dodge: "Dodger", td_dodge: "Droppings dodged in total",
     t_km: "Road warrior", td_km: "Distance driven in total",
@@ -498,8 +498,9 @@ export function makeProgress(A) {
     checkDay();
     const left = P.day.list.filter((x) => !x.done).length;
     for (const b of document.querySelectorAll(".progbtn")) {
-      const lbl = b.querySelector(".plbl") || b;
-      lbl.textContent = T("prog") + (left ? " · " + (3 - left) + "/3" : " ✔");
+      const lbl = b.querySelector(".plbl") || b, cnt = left ? (3 - left) + "/3" : "✔";
+      if (lbl !== b) { lbl.textContent = T("prog"); lbl.append(el("small", "pcnt", cnt)); } // tile: count on its own line
+      else lbl.textContent = T("prog") + " · " + cnt;
       const dot = b.querySelector(".pdot"); if (dot) dot.remove();
       if (P.unseen > 0) b.append(el("span", "pdot", "!"));
     }
