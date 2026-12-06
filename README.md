@@ -1,0 +1,17 @@
+# Prati Fiscali Rush
+
+Mini gioco pixel art per telefono (verticale): guida per Roma, tra Jonio e Via dei Prati Fiscali, schivando i regali dei piccioni. Italiano e inglese, con selettore in gioco.
+
+A pixel-art phone game (portrait): drive through Rome, from Jonio to Via dei Prati Fiscali, dodging pigeon droppings. Italian and English, switchable in game.
+
+**Gioca / Play:** https://0ne-ctrl.github.io/prati_fiscali_rush/
+
+## Struttura / Layout
+
+- `index.html` – il gioco completo in un'unica pagina (servito da GitHub Pages) / the whole game in one page.
+- `src/game.js`, `src/shell.html` – sorgenti; `game.js` importa pixelfx e viene impacchettato con esbuild dentro `shell.html` per creare `index.html` / sources, bundled with esbuild into `index.html`.
+- I salvataggi (monete, potenziamenti, auto, lingua) restano nel `localStorage` del browser / saves live in the browser's localStorage.
+
+## Licenze / Credits
+
+Effetti grafici realizzati con [pixelfx](https://github.com/patch-gg/pixelfx) (MIT License, © 2026 Patch, Hugo Duprez). Licenza e note in `third_party/pixelfx/`. Una copia di pixelfx è inclusa nel file `index.html`.

@@ -1,0 +1,899 @@
+// Prati Fiscali Rush: a pixel driving game on Via dei Prati Fiscali, Rome.
+// Everything is drawn into a pixelfx frame and composited by pixelfx; the pigeons, splats, countdown,
+// pickups and celebrations are pixelfx effects. pixelfx: MIT License, (c) 2026 Patch; parts adapt Sprite Fusion's
+// open-source pixel art VFX, MIT License, (c) 2026 Hugo Duprez.
+import { createFrame, clearFrame, createFx, composite, painterFor, hex } from "/home/user/patch-gg/pixelfx/src/core/index.js";
+import * as BIRD from "/home/user/patch-gg/pixelfx/src/fx/critters/bird.js";
+import * as POW from "/home/user/patch-gg/pixelfx/src/fx/explosions/cartoon-pow.js";
+import * as SPLASH from "/home/user/patch-gg/pixelfx/src/fx/water/splash.js";
+import * as BURST from "/home/user/patch-gg/pixelfx/src/fx/pickups/collect-burst.js";
+import * as POOF from "/home/user/patch-gg/pixelfx/src/fx/spawn/poof.js";
+import * as COUNT from "/home/user/patch-gg/pixelfx/src/fx/ui/countdown.js";
+import * as COMBO from "/home/user/patch-gg/pixelfx/src/fx/ui/combo-counter.js";
+import * as CONFETTI from "/home/user/patch-gg/pixelfx/src/fx/ui/confetti.js";
+import * as COIN from "/home/user/patch-gg/pixelfx/src/fx/pickups/coin-spin.js";
+import * as SHIELD from "/home/user/patch-gg/pixelfx/src/fx/holy/divine-shield.js";
+import * as SPARK from "/home/user/patch-gg/pixelfx/src/fx/impacts/hit-spark.js";
+
+const $ = (id) => document.getElementById(id);
+const cv = $("cv"), ctx = cv.getContext("2d"), cab = $("cab");
+const off = document.createElement("canvas"), octx = off.getContext("2d");
+const W = 240;
+let H = 420, K = 2, F = null, IMG = null;
+const R0 = Math.random, rnd = (a, b) => a + R0() * (b - a), pick = (a) => a[(R0() * a.length) | 0];
+const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
+const h = hex;
+
+// ---------- palettes
+const PAL = {
+  pigeon: ["#121418", "#262a32", "#3c424c", "#59606c", "#7c8490", "#a8b0bc", "#e2e6ec"],
+  pigeonNeck: ["#1e2a3a", "#2f6a56", "#6a5a9a", "#a8d0b8"],
+  gull: ["#2a2e36", "#5a626e", "#8a94a0", "#b8c0ca", "#dde2e8", "#f2f4f6", "#ffffff"],
+  gullBreast: ["#9aa2ac", "#d8dde2", "#f4f6f8", "#ffffff"],
+  poop: ["#141a0c", "#3a3a1a", "#6e6a3a", "#b4ae7a", "#e6e2c0", "#fbfae8", "#ffffff"],
+  splash: ["#2a2824", "#5a564e", "#8e8a80", "#bdb9ae", "#e2dfd4", "#f6f4ec", "#ffffff"],
+  soap: ["#1a2a40", "#3a5a80", "#6a9ac0", "#a8d4f0", "#e0f4ff", "#ffffff"],
+  gold: ["#2a1405", "#5c3008", "#9a5a0e", "#d48e18", "#f5b92c", "#ffde5e", "#fff4bc", "#ffffff"],
+  roma: ["#8a1a1a", "#c8282a", "#f0a020", "#ffd040", "#8a1a1a", "#ffd040", "#c8282a"],
+  bubble: ["#0e2236", "#1e4a6e", "#3a7aa8", "#6ab0d8", "#a8dcf4", "#e0f6ff", "#ffffff"],
+  bubbleSpark: ["#1e4a6e", "#3a7aa8", "#6ab0d8", "#a8dcf4", "#e0f6ff", "#ffffff", "#ffffff"],
+  wax: ["#4a2a08", "#8a5a14", "#c8962a", "#f0c850", "#ffe890", "#fff8d0", "#ffffff"],
+  countBlue: ["#1a0e08", "#4a1c0e", "#8a2c14", "#c8461e", "#f07a30", "#ffb45a", "#ffe6b0", "#ffffff"],
+};
+const C = Object.fromEntries(Object.entries({
+  sun: "#fff2c4", sunGlow: "#ffb860", haze: "#e9c4a0", haze2: "#dcb08c", pine: "#2c5130", pineL: "#4a7a40", trunk: "#5a3e2a",
+  walk: "#cfc4b0", walkL: "#b8ad98", curb: "#e4dccb", road: "#55525a", roadD: "#47444c", roadL: "#625f68", dash: "#efe9da",
+  car: "#c8312f", carD: "#8a1f1d", carL: "#ec5a4a", glass: "#9fd4e8", glassL: "#dff4fb", tire: "#1a1a20", hub: "#a8aeb6",
+  bumper: "#9a9aa2", head: "#fff1b0", tail: "#ff3a2a", poo: "#f4f4ea", pooD: "#9a9a84", ink: "#1a1214", white: "#ffffff",
+  cream: "#fff4dc", gold: "#ffd860", plaque: "#efe9dc", plaqueB: "#8c8474", plaqueT: "#2a2622", shadow: "#1c1418",
+  hud: "#2b1410", red: "#c8202a", metroW: "#f4f4f4", pole: "#3a3a42", bin: "#3d6a3a", binD: "#2c4f2b", bag: "#22222a",
+}).map(([k, v]) => [k, h(v)]));
+const SKY = ["#5e9ad6", "#6fa6da", "#82b2de", "#98bfe0", "#b2cbdc", "#d0d2cc", "#ead6b8", "#ffd6a0"].map(h);
+const BC = [["#e0a94a", "#b9812c"], ["#d0703f", "#a3522a"], ["#ecc77d", "#c29b52"], ["#e39a73", "#b9714f"], ["#d9b38c", "#ad8763"], ["#c98a5a", "#9e643a"]].map((p) => p.map(h));
+const SH = ["#3f6e4f", "#5b7e3a", "#7a4a2c", "#4f6f7a", "#3a5a40"].map(h);
+const SHOPS = [["BAR", "#1f4a35"], ["PIZZA", "#7a1f1a"], ["TABACCHI", "#1d2a52"], ["FARMACIA", "#1f5a3a"], ["FORNO", "#6a3a1a"], ["", ""], ["", ""]].map(([t, c]) => [t, c && h(c)]);
+const AWN = [["#2f7a4a", "#f0ead8"], ["#b8322a", "#f0ead8"], ["#2a4a8a", "#f0ead8"], ["#c99a2a", "#f0ead8"]].map((p) => p.map(h));
+const SCOOT = ["#d84a3a", "#3a8ad8", "#f0f0e8", "#7ac04a", "#f0c030"].map(h);
+
+// ---------- layout (from the bottom)
+const Y = {
+  get base() { return H - 104; }, get road() { return H - 86; }, get front() { return H - 16; },
+  get dash() { return H - 52; }, get car() { return Math.round(laneBase(0) + (laneBase(1) - laneBase(0)) * car.lf); }, get carTop() { return this.car - CARS[SAVE.car].h; },
+};
+
+const laneBase = (l) => (l ? H - 55 : H - 22);
+const landY = (l) => laneBase(l) - 4;
+const carLane = () => (car.lf >= 0.5 ? 1 : 0);
+
+// ---------- sizing
+function resize() {
+  const vw = innerWidth, vh = innerHeight;
+  let cw = vw, ch = vh, boxed = false;
+  if (vw / vh > 0.66) { boxed = true; ch = vh - 24; cw = Math.round(ch * 0.5625); }
+  H = Math.round(clamp((W * ch) / cw, 400, 520));
+  const fitH = Math.round((cw * H) / W);
+  if (fitH > ch) cw = Math.round((ch * W) / H); else ch = fitH;
+  cab.style.width = cw + "px"; cab.style.height = ch + "px";
+  cab.classList.toggle("boxed", boxed);
+  K = Math.max(1, Math.round((cw * (devicePixelRatio || 1)) / W));
+  cv.width = W * K; cv.height = H * K;
+  off.width = W; off.height = H;
+  F = createFrame(W, H); IMG = new ImageData(W, H);
+  ctx.imageSmoothingEnabled = false;
+}
+
+// ---------- drawing helpers: direct opaque fills into the frame, and the pixelfx painter for the rest
+function R(x, y, w, hh, c) {
+  x = Math.round(x); y = Math.round(y);
+  const FW = F.w, x0 = Math.max(0, x), x1 = Math.min(FW, x + Math.round(w)), y0 = Math.max(0, y), y1 = Math.min(F.h, y + Math.round(hh));
+  if (x1 <= x0) return;
+  const B = F.color;
+  for (let yy = y0; yy < y1; yy++) B.fill(c, yy * FW + x0, yy * FW + x1);
+}
+const P = () => painterFor(F).place(0, 0);
+
+// ---------- save: coins, upgrades and cars, kept in this browser
+const SAVE = { coins: 0, up: { repel: 0, wipers: 0, glass: 0, magnet: 0, piggy: 0 }, umb: 0, cars: ["red", "jeep"], car: "red" };
+try { const s = JSON.parse(localStorage.getItem("piccioni-save") || "null"); if (s) { Object.assign(SAVE, s); SAVE.up = Object.assign({ repel: 0, wipers: 0, glass: 0, magnet: 0, piggy: 0 }, s.up); } } catch (e) {}
+const store = () => { try { localStorage.setItem("piccioni-save", JSON.stringify(SAVE)); } catch (e) {} };
+const UPG = [
+  { id: "repel", cost: [60, 150, 320] },
+  { id: "wipers", cost: [80, 190, 380] },
+  { id: "glass", cost: [150, 400] },
+  { id: "magnet", cost: [50, 120, 260] },
+  { id: "piggy", cost: [120, 300] },
+];
+const REPEL = [0, 0.2, 0.35, 0.5], WIPE = [0, 45, 32, 20], MAGNET = [0, 32, 56, 84], PIGGY = [1, 1.5, 2];
+const UMB_COST = 40, UMB_MAX = 5;
+// ---------- the cars: hw is half the width that droppings hit, h the height of the roof
+const CARS = {
+  red: { cost: 0, hw: 19, h: 26, steer: 1, lives: 0, coins: 1, draw: drawRed },
+  jeep: { cost: 0, hw: 21, h: 31, steer: 0.85, lives: 1, coins: 1, draw: drawJeep },
+  micro: { cost: 250, hw: 14, h: 28, steer: 1.25, lives: 0, coins: 1, draw: drawMicro },
+  cabrio: { cost: 400, hw: 18, h: 23, steer: 1.15, lives: 0, coins: 1.5, draw: drawCabrio },
+};
+if (!CARS[SAVE.car]) SAVE.car = "red";
+const curCar = () => CARS[SAVE.car];
+let maxLives = 3, runCoins = 0, wipeT = 0, shieldHits = 0, shieldFx = null, coinT = 3;
+const coinFx = createFx(COIN, { seed: 3 });
+
+// ---------- state
+let st = "title", t = 0, scroll = 0, speed = 40, meters = 0, bonus = 0, lives = 3, inv = 0, shake = 0;
+let dodged = 0, streak = 0, cornetti = 0, splatFx = null, dieT = 0, countT = 0, paused = false, best = 0;
+let birds = [], poops = [], decals = [], items = [], bldgs = [], far = [], props = [], fxs = [], pops = [];
+let spawnT = 0.5, itemT = 10, bLast = -20, fLast = -30, pLast = 0, seg = "", keyDir = 0, flockAt = 400;
+const car = { x: W / 2, tx: W / 2, splats: [], wheel: 0, lane: 0, lf: 0 };
+let obs = [], obsT = 5;
+try { best = +localStorage.getItem("piccioni-best") || 0; } catch (e) {}
+
+function addFx(mod, o, layer = "top", rx = null) {
+  const fx = createFx(mod, o);
+  fxs.push({ fx, layer, rx });
+  return fx;
+}
+
+// ---------- world generation
+function mkB(x) {
+  const [c, d] = pick(BC), maxH = Math.min(190, H - 104 - 150);
+  return { x, w: rnd(50, 84) | 0, h: rnd(100, Math.max(110, maxH)) | 0, c, d, sh: pick(SH), bal: R0() < 0.6, shop: pick(SHOPS), awn: pick(AWN), ant: R0() < 0.65, s: (R0() * 99) | 0 };
+}
+function gen() {
+  const bs = scroll * 0.55, fs = scroll * 0.2;
+  while (bLast < bs + W + 30) { const b = mkB(bLast); bldgs.push(b); bLast += b.w + (R0() < 0.3 ? rnd(6, 18) | 0 : 0); }
+  bldgs = bldgs.filter((b) => b.x + b.w > bs - 6);
+  while (fLast < fs + W + 40) { far.push({ x: fLast, k: R0() < 0.45 ? "haze" : "pine", h: rnd(110, 210) | 0, w: rnd(30, 60) | 0 }); fLast += rnd(16, 38); }
+  far = far.filter((f) => f.x > fs - 70);
+  while (pLast < scroll + W + 40) {
+    const k = R0() < 0.45 ? "lamp" : pick(["bin", "scooter", "lamp", "bus", "bush", "scooter"]);
+    props.push({ x: pLast, k, c: pick(SCOOT) }); pLast += rnd(34, 74);
+  }
+  props = props.filter((p) => p.x > scroll - 60);
+}
+const streetOf = (m) => (m % 1300 < 900 ? "VIA DEI PRATI FISCALI" : "VIALE JONIO");
+
+// ---------- spawning
+function spawnBird(fromFlock) {
+  const gull = meters > 350 && R0() < Math.min(0.3, meters / 3000);
+  const dir = R0() < 0.5 ? 1 : -1, sp = rnd(34, 62) * (gull ? 0.8 : 1);
+  const y0 = rnd(44, Math.max(80, H - 210));
+  const b = {
+    x: dir > 0 ? -24 : W + 24, y0, y: y0, vx: dir * sp, ph: rnd(0, 6), gull, dropT: rnd(0.4, 1.4), tries: 0, aim: false,
+    fx: createFx(BIRD, gull ? { palette: PAL.gull, breast: PAL.gullBreast, flip: dir < 0, seed: (R0() * 999) | 0 } : { palette: PAL.pigeon, breast: PAL.pigeonNeck, flip: dir < 0, seed: (R0() * 999) | 0 }),
+  };
+  b.fx.update(rnd(0, 2.4));
+  if (fromFlock) b.x = dir > 0 ? rnd(-90, -20) : rnd(W + 20, W + 90);
+  birds.push(b);
+}
+function schedule(b) {
+  const playing = st === "play";
+  b.aim = playing && R0() < Math.min(0.8, 0.2 + meters / 1800);
+  b.dropT = rnd(0.9, 2.2) * (b.gull ? 1.3 : 1); b.tries = 0;
+}
+function drop(b) {
+  const lane = b.aim ? car.lane : R0() < 0.5 ? 0 : 1;
+  poops.push({ x: b.x + (b.vx > 0 ? -3 : 3), y: b.y + 8, vx: b.vx * 0.3, vy: 18, big: b.gull, lane, gy: landY(lane) });
+  schedule(b);
+}
+function spawnItem() {
+  const k = lives < maxLives && R0() < 0.65 ? "sponge" : "cornetto";
+  items.push({ x: scroll + W + 20, k, ph: rnd(0, 6), lane: R0() < 0.5 ? 0 : 1 });
+}
+
+// ---------- audio (Web Audio, started from the Drive tap)
+let AC = null, muted = false;
+function initAudio() { try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); AC.resume?.(); } catch (e) { AC = null; } }
+function tone(f0, f1, dur, type = "square", vol = 0.08, when = 0) {
+  if (!AC || muted) return;
+  const t0 = AC.currentTime + when, o = AC.createOscillator(), g = AC.createGain();
+  o.type = type; o.frequency.setValueAtTime(f0, t0); o.frequency.exponentialRampToValueAtTime(Math.max(30, f1), t0 + dur);
+  g.gain.setValueAtTime(vol, t0); g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+  o.connect(g).connect(AC.destination); o.start(t0); o.stop(t0 + dur + 0.02);
+}
+function noise(dur, vol = 0.25, freq = 900) {
+  if (!AC || muted) return;
+  const n = Math.floor(AC.sampleRate * dur), buf = AC.createBuffer(1, n, AC.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n) ** 2;
+  const s = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain();
+  f.type = "lowpass"; f.frequency.value = freq; g.gain.value = vol;
+  s.buffer = buf; s.connect(f).connect(g).connect(AC.destination); s.start();
+}
+const SND = {
+  splat: () => { noise(0.35, 0.35, 700); tone(220, 60, 0.25, "sawtooth", 0.05); },
+  plop: () => noise(0.12, 0.08, 1200),
+  horn: () => { tone(392, 392, 0.14, "square", 0.06); tone(330, 330, 0.18, "square", 0.06, 0.16); },
+  pick: () => { tone(660, 990, 0.09, "square", 0.05); tone(990, 1320, 0.12, "square", 0.05, 0.08); },
+  combo: () => { tone(523, 523, 0.08, "square", 0.05); tone(659, 659, 0.08, "square", 0.05, 0.08); tone(784, 784, 0.14, "square", 0.05, 0.16); },
+  beep: (hi) => tone(hi ? 880 : 440, hi ? 880 : 440, hi ? 0.3 : 0.12, "square", 0.05),
+  over: () => { tone(392, 98, 0.9, "sawtooth", 0.06); },
+};
+
+
+// ---------- languages: Italian and English, switchable, remembered
+const TX = {
+  it: {
+    aria: "Schermo di gioco: una macchina rossa in una strada di Roma, piccioni in volo",
+    c1: "I piccioni di Montesacro hanno puntato la tua macchina appena lavata.",
+    c2: "<b>Trascina</b> il dito per andare avanti e indietro, fai <b>swipe su o giù</b> per cambiare corsia (o usa le frecce). Occhio alle ombre, alle buche e al traffico.",
+    c3: "Tre cacche sul vetro e hai finito. Prendi una <b>spugna</b> per pulirne una, un <b>cornetto</b> vale +50.",
+    go: "Guida", again: "Riprova", over: "Spiaccicato!", pause: "Pausa", resume: "Riprendi", fx: "Effetti:",
+    dist: "Distanza", dodged: "Schivate", on: "Audio: attivo", off: "Audio: spento", best: "Record: ", newBest: "Nuovo record!",
+    splat: "SPIACC!", gogo: "VAI!", flock: "STORMO!", clean: "PULITO!", streak: "SCHIVATE",
+    shop: "Negozio", back: "Indietro", buy: "Compra", maxed: "Al massimo", pick: "Scegli", using: "In uso", level: "Livello",
+    upH: "Upgrade", carH: "Garage", coinsRow: "Monete", total: "Totale", wallet: "Monete: ", have: "Ne hai: ",
+    umbPop: "OMBRELLO", repelled: "RESPINTA!", wiped: "TERGI!", hole: "BUCA!", crash: "BANG!",
+    n_repel: "Cera repellente", d_repel: "Le cacche scivolano via: 20%, 35%, 50% di possibilità di respingerle.",
+    n_wipers: "Tergicristalli automatici", d_wipers: "Puliscono da soli una cacca ogni 45, 32, 20 secondi.",
+    n_glass: "Vetro rinforzato", d_glass: "Un vetro in più per livello: resisti a una botta in più.",
+    n_magnet: "Calamita", d_magnet: "Attira monete, spugne e cornetti nella tua corsia, sempre più da lontano.",
+    n_piggy: "Salvadanaio", d_piggy: "Più monete a fine corsa: +50%, poi +100%.",
+    n_umb: "Ombrello antipiccione", d_umb: "Usa e getta: alla prossima partita ti para 3 cacche.",
+    n_red: "Utilitaria rossa", d_red: "Equilibrata, la macchina di sempre.",
+    n_jeep: "Jeep nera 3 porte", d_jeep: "Alta e robusta, ruota di scorta dietro. +1 vetro, ma è più larga e sterza più piano.",
+    n_micro: "Microcar", d_micro: "Piccolissima e scattante: le cacche la prendono di meno.",
+    n_cabrio: "Cabrio", d_cabrio: "Scattante e alla moda: +50% monete. Niente tetto, però.",
+  },
+  en: {
+    aria: "Game screen: a red car on a Roman street, pigeons overhead",
+    c1: "The pigeons of Montesacro have spotted your freshly washed car.",
+    c2: "<b>Drag</b> to move forward and back, <b>swipe up or down</b> to change lane (or use the arrow keys). Watch the shadows, the potholes and the traffic.",
+    c3: "Three splats on the glass and you're done. Grab a <b>sponge</b> to clean one off, a <b>cornetto</b> for +50.",
+    go: "Drive", again: "Drive again", over: "Splat!", pause: "Paused", resume: "Resume", fx: "Effects:",
+    dist: "Distance", dodged: "Dodged", on: "Sound: on", off: "Sound: off", best: "Best: ", newBest: "New best!",
+    splat: "SPLAT!", gogo: "GO!", flock: "FLOCK!", clean: "CLEAN!", streak: "DODGES",
+    shop: "Shop", back: "Back", buy: "Buy", maxed: "Maxed out", pick: "Choose", using: "In use", level: "Level",
+    upH: "Upgrades", carH: "Garage", coinsRow: "Coins", total: "Total", wallet: "Coins: ", have: "You have: ",
+    umbPop: "UMBRELLA", repelled: "BOUNCED!", wiped: "WIPED!", hole: "POTHOLE!", crash: "BANG!",
+    n_repel: "Repellent wax", d_repel: "Droppings slide right off: 20%, 35%, 50% chance to bounce them.",
+    n_wipers: "Auto wipers", d_wipers: "Clean one splat by themselves every 45, 32, 20 seconds.",
+    n_glass: "Tough glass", d_glass: "One more windscreen per level: take one more hit.",
+    n_magnet: "Magnet", d_magnet: "Pulls coins, sponges and cornetti in your lane, from further away each level.",
+    n_piggy: "Piggy bank", d_piggy: "More coins at the end of a run: +50%, then +100%.",
+    n_umb: "Pigeon umbrella", d_umb: "Single use: blocks 3 droppings in your next run.",
+    n_red: "Red runabout", d_red: "Balanced, the classic.",
+    n_jeep: "Black 3-door 4x4", d_jeep: "Tall and tough, spare wheel on the back. +1 windscreen, but wider and slower to steer.",
+    n_micro: "Microcar", d_micro: "Tiny and nippy: droppings hit it less.",
+    n_cabrio: "Convertible", d_cabrio: "Nippy and stylish: +50% coins. No roof, though.",
+  },
+};
+let lang = "it";
+try { lang = localStorage.getItem("piccioni-lang") || ((navigator.language || "it").toLowerCase().startsWith("it") ? "it" : "en"); } catch (e) {}
+if (!TX[lang]) lang = "it";
+const L = (k) => TX[lang][k];
+function applyLang() {
+  document.documentElement.lang = lang;
+  for (const el of document.querySelectorAll("[data-t]")) el.innerHTML = L(el.dataset.t);
+  for (const el of document.querySelectorAll("[data-ta]")) el.setAttribute("aria-label", L(el.dataset.ta));
+  for (const el of document.querySelectorAll("[data-l]")) el.classList.toggle("on", el.dataset.l === lang);
+  for (const m of document.querySelectorAll(".mute")) m.textContent = muted ? L("off") : L("on");
+  $("t-best").textContent = best ? L("best") + best : "";
+  if (st === "over") $("o-best").textContent = lastBest ? L("newBest") : L("best") + best;
+  showWallet();
+  if (!$("shop").hidden) renderShop();
+}
+function showWallet() {
+  $("t-wallet").textContent = L("wallet") + SAVE.coins;
+  $("s-coins").textContent = SAVE.coins;
+}
+// ---------- the shop: upgrades, umbrellas and the garage
+function carPreview(id) {
+  const keep = F, c = document.createElement("canvas");
+  F = createFrame(70, 46);
+  CARS[id].draw(painterFor(F).place(0, 0), 36, 41, 0.6);
+  const img = new ImageData(70, 46); composite(F, img.data, null);
+  F = keep; c.width = 70; c.height = 46; c.getContext("2d").putImageData(img, 0, 0);
+  return c;
+}
+function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }
+function row(name, desc, extra, btnText, can, onBuy, pic) {
+  const it = el("div", "item" + (pic ? " pic" : ""));
+  if (pic) it.append(pic);
+  const tx = el("div", "tx");
+  tx.append(el("b", "", name), el("p", "", desc));
+  if (extra) tx.append(el("p", "lv", extra));
+  const b = el("button", "buy", btnText); b.disabled = !can; b.addEventListener("click", onBuy);
+  tx.append(b); it.append(tx);
+  return it;
+}
+function renderShop() {
+  const list = $("s-list"), top = list.scrollTop; list.textContent = "";
+  showWallet();
+  list.append(el("h3", "", L("upH")));
+  for (const u of UPG) {
+    const lv = SAVE.up[u.id], max = lv >= u.cost.length, cost = u.cost[lv];
+    const pips = "\u25A0".repeat(lv) + "\u25A1".repeat(u.cost.length - lv);
+    list.append(row(L("n_" + u.id), L("d_" + u.id), L("level") + " " + pips, max ? L("maxed") : L("buy") + " \u00B7 " + cost, !max && SAVE.coins >= cost, () => {
+      if (SAVE.up[u.id] >= u.cost.length || SAVE.coins < u.cost[SAVE.up[u.id]]) return;
+      SAVE.coins -= u.cost[SAVE.up[u.id]]; SAVE.up[u.id]++; store(); initAudio(); SND.pick(); renderShop();
+    }));
+  }
+  list.append(row(L("n_umb"), L("d_umb"), L("have") + SAVE.umb + "/" + UMB_MAX, SAVE.umb >= UMB_MAX ? L("maxed") : L("buy") + " \u00B7 " + UMB_COST, SAVE.umb < UMB_MAX && SAVE.coins >= UMB_COST, () => {
+    if (SAVE.umb >= UMB_MAX || SAVE.coins < UMB_COST) return;
+    SAVE.coins -= UMB_COST; SAVE.umb++; store(); initAudio(); SND.pick(); renderShop();
+  }));
+  list.append(el("h3", "", L("carH")));
+  for (const id of Object.keys(CARS)) {
+    const c = CARS[id], owned = SAVE.cars.includes(id), using = SAVE.car === id;
+    const text = using ? L("using") : owned ? L("pick") : L("buy") + " \u00B7 " + c.cost;
+    list.append(row(L("n_" + id), L("d_" + id), "", text, !using && (owned || SAVE.coins >= c.cost), () => {
+      if (!SAVE.cars.includes(id)) { if (SAVE.coins < c.cost) return; SAVE.coins -= c.cost; SAVE.cars.push(id); }
+      SAVE.car = id; store(); initAudio(); SND.horn(); renderShop();
+    }, carPreview(id)));
+  }
+  list.scrollTop = top;
+}
+let shopFrom = "title";
+function openShop(from) {
+  shopFrom = from; $("title").hidden = true; $("over").hidden = true; $("shop").hidden = false;
+  $("s-list").scrollTop = 0; renderShop(); $("s-back").focus({ preventScroll: true });
+}
+function closeShop() {
+  $("shop").hidden = true; $(shopFrom).hidden = false;
+  if (shopFrom === "over") $("o-wallet").textContent = SAVE.coins;
+  showWallet();
+}
+let lastBest = false;
+
+// ---------- game flow
+function reset() {
+  birds = []; poops = []; decals = []; items = []; fxs = []; pops = [];
+  maxLives = 3 + SAVE.up.glass + curCar().lives;
+  meters = 0; bonus = 0; lives = maxLives; inv = 0; dodged = 0; streak = 0; cornetti = 0; splatFx = null; runCoins = 0;
+  car.splats = []; car.x = car.tx = W / 2; car.lane = 0; car.lf = 0; obs = []; obsT = 5; spawnT = 2.4; itemT = 9; flockAt = 400; seg = ""; coinT = 3.5;
+  wipeT = WIPE[SAVE.up.wipers]; shieldHits = 0; shieldFx = null;
+  if (SAVE.umb > 0) { SAVE.umb--; store(); shieldHits = 3; shieldFx = createFx(SHIELD, { palette: PAL.bubble, seed: 4 }); }
+}
+function start() {
+  initAudio(); reset();
+  $("title").hidden = true; $("over").hidden = true; $("shop").hidden = true;
+  st = "count"; countT = 2.25;
+  addFx(COUNT, { x: W / 2, y: Math.round(H * 0.4), palette: PAL.countBlue, word: L("gogo"), seed: 5 });
+  SND.beep(false); setTimeout(() => SND.beep(false), 730); setTimeout(() => SND.beep(false), 1460); setTimeout(() => { SND.beep(true); SND.horn(); }, 2200);
+}
+function gameOver() {
+  st = "over";
+  const score = Math.floor(meters) + bonus, isBest = score > best;
+  if (isBest) { best = score; try { localStorage.setItem("piccioni-best", String(best)); } catch (e) {} }
+  $("o-score").textContent = score;
+  $("o-m").textContent = Math.floor(meters) + " m";
+  $("o-d").textContent = dodged;
+  $("o-c").textContent = cornetti;
+  const earned = Math.round((runCoins + Math.floor(meters / 25)) * PIGGY[SAVE.up.piggy] * curCar().coins);
+  SAVE.coins += earned; store();
+  $("o-coins").textContent = "+" + earned;
+  $("o-wallet").textContent = SAVE.coins;
+  showWallet();
+  lastBest = isBest;
+  $("o-best").textContent = isBest ? L("newBest") : L("best") + best;
+  $("over").hidden = false;
+  $("again").focus({ preventScroll: true });
+  if (isBest) addFx(CONFETTI, { x: W / 2, y: Math.round(H * 0.62), palette: PAL.roma, seed: (R0() * 99) | 0 });
+}
+function hit(p) {
+  if (inv > 0) return;
+  if (shieldHits > 0) {
+    shieldHits--; shake = 2;
+    addFx(SPARK, { x: Math.round(p.x), y: Y.carTop - 8, palette: PAL.bubbleSpark, seed: (R0() * 99) | 0 });
+    pops.push({ x: car.x, y: Y.carTop - 40, s: L("umbPop") + " " + shieldHits, t: 1, c: C.glassL });
+    if (!shieldHits) { addFx(POOF, { x: Math.round(car.x), y: Y.carTop + 4, palette: PAL.soap, seed: 9 }); shieldFx = null; }
+    SND.plop(); return;
+  }
+  if (R0() < REPEL[SAVE.up.repel]) {
+    addFx(SPARK, { x: Math.round(p.x), y: Y.carTop, palette: PAL.wax, seed: (R0() * 99) | 0 });
+    pops.push({ x: car.x, y: Y.carTop - 34, s: L("repelled"), t: 1, c: C.gold });
+    decals.push({ x: p.x + scroll + (p.x < car.x ? -24 : 24), y: landY(carLane()) + 2, big: p.big });
+    SND.pick(); return;
+  }
+  lives--; inv = 1.1; shake = 6; streak = 0;
+  const cc = curCar(); car.splats.push({ dx: rnd(-cc.hw * 0.6, cc.hw * 0.3) | 0, dy: -(rnd(cc.h * 0.5, cc.h * 0.85) | 0), big: p.big });
+  addFx(POW, { x: Math.round(car.x), y: Y.carTop - 18, text: L("splat"), palette: PAL.poop, seed: (R0() * 99) | 0 });
+  splatFx = mkSplat();
+  SND.splat();
+  if (lives <= 0) { st = "dying"; dieT = 1.3; setTimeout(SND.over, 250); }
+}
+function mkSplat() {
+  const x = rnd(50, W - 50), y = rnd(80, H - 190), blobs = [];
+  for (let i = 0; i < 9; i++) blobs.push({ dx: rnd(-26, 26), dy: rnd(-18, 18), r: rnd(5, i ? 11 : 20), d: rnd(10, 40) });
+  return { x, y, blobs, a: 1, age: 0 };
+}
+
+// ---------- road obstacles: potholes (fixed to the road) and slower cars in traffic
+const TRAFFIC = ["red", "jeep", "micro", "cabrio"];
+// a red Roman city bus, as long as two cars
+function drawBus(p, cx, by, a) {
+  const RD = h("#c8202a"), RL = h("#e8483c"), RK = h("#8a1218"), GL = h("#2c3c4a"), GH = h("#7a9cb0");
+  p.rect(cx - 48, by - 1, 96, 4, C.shadow, 0.5);
+  R(cx - 46, by - 35, 92, 29, RD); R(cx - 46, by - 36, 90, 1, RL); R(cx - 46, by - 35, 92, 1, RL);
+  R(cx - 22, by - 39, 30, 3, h("#a4a8b0")); R(cx - 20, by - 40, 26, 1, h("#c8ccd2"));
+  R(cx - 43, by - 31, 80, 11, GL);
+  for (let x = cx - 43 + 12; x < cx + 37; x += 13) R(x, by - 31, 2, 11, RD);
+  R(cx - 41, by - 30, 4, 1, GH); R(cx - 15, by - 30, 4, 1, GH); R(cx + 11, by - 30, 4, 1, GH);
+  R(cx + 39, by - 32, 6, 18, GL); R(cx + 40, by - 31, 2, 3, GH);
+  R(cx + 18, by - 35, 22, 4, h("#141414")); p.text("63", cx + 29, by - 35, h("#ffb020"), { align: "center" });
+  R(cx - 8, by - 20, 9, 14, GL); R(cx - 4, by - 20, 1, 14, RK); R(cx + 26, by - 20, 9, 14, GL); R(cx + 30, by - 20, 1, 14, RK);
+  R(cx - 46, by - 9, 92, 3, RK); R(cx - 46, by - 15, 92, 1, RK);
+  R(cx + 44, by - 12, 3, 4, C.head); R(cx - 47, by - 13, 2, 5, C.tail); p.glow(cx + 48, by - 10, 8, C.head, 0.25);
+  for (const wx of [cx - 30, cx + 27]) { R(wx - 8, by - 10, 16, 3, RK); wheel(p, wx, by - 4, 6, a, h("#a4a8b0")); }
+}
+const relSpeed = (o) => (o.k === "hole" ? speed : speed * 0.5);
+function updateObs(dt, playing) {
+  if (playing && meters > 120) {
+    obsT -= dt;
+    if (obsT <= 0) {
+      const r = R0(), k = r < 0.45 ? "hole" : r < 0.78 ? "car" : "bus";
+      let lane = R0() < 0.5 ? 0 : 1;
+      const o = { k, lane, x: W + (k === "bus" ? 60 : 40), hw: k === "hole" ? 9 : k === "bus" ? 44 : 20, hit: 0, model: pick(TRAFFIC.filter((m) => m !== SAVE.car)) };
+      const eta = (o.x - car.x) / relSpeed(o);
+      // never block both lanes at once: if something in the other lane arrives at about the same time, share its lane
+      for (const q of obs) if (q.lane !== lane && Math.abs((q.x - car.x) / relSpeed(q) - eta) < (k === "bus" || q.k === "bus" ? 1.8 : 1.1)) lane = q.lane;
+      o.lane = lane; obs.push(o);
+      obsT = rnd(1.6, 3) * Math.max(0.55, 1 - meters / 3000);
+    }
+  }
+  for (const o of obs) {
+    o.x -= relSpeed(o) * dt;
+    if (playing && !o.hit && o.lane === carLane() && Math.abs(o.x - car.x) < curCar().hw + o.hw - 4) { o.hit = 1; crash(o); }
+  }
+  obs = obs.filter((o) => o.x > -80);
+}
+function crash(o) {
+  if (inv > 0) return;
+  lives--; inv = 1.2; shake = 8; streak = 0;
+  const cc = curCar(); car.splats.push({ crack: 1, dx: rnd(-cc.hw * 0.5, cc.hw * 0.2) | 0, dy: -(rnd(cc.h * 0.55, cc.h * 0.8) | 0) });
+  addFx(POW, { x: Math.round(car.x), y: Y.carTop - 18, text: o.k === "hole" ? L("hole") : L("crash"), seed: (R0() * 99) | 0 });
+  noise(0.3, 0.4, 300); tone(140, 50, 0.3, "square", 0.06);
+  if (lives <= 0) { st = "dying"; dieT = 1.3; setTimeout(SND.over, 250); }
+}
+function setLane(l) { if (car.lane !== l && (st === "play" || st === "count")) { car.lane = l; tone(300, 600, 0.08, "triangle", 0.04); } }
+
+// ---------- update
+function update(dt) {
+  t += dt;
+  const playing = st === "play";
+  if (st === "play") speed = 90 + Math.min(120, meters * 0.09);
+  else if (st === "dying") { speed = Math.max(0, speed - 110 * dt); dieT -= dt; if (dieT <= 0) gameOver(); }
+  else if (st === "count") { speed = 50; countT -= dt; if (countT <= 0) st = "play"; }
+  else speed = st === "over" ? 0 : 40;
+  scroll += speed * dt; car.wheel += speed * dt * 0.25;
+  if (playing) meters += (speed * dt) / 10;
+
+  if (playing || st === "count") {
+    if (keyDir) car.tx += keyDir * 170 * curCar().steer * dt;
+    car.tx = clamp(car.tx, 24, W - 24);
+    car.x += (car.tx - car.x) * Math.min(1, dt * 12 * curCar().steer);
+  }
+  car.lf += (car.lane - car.lf) * Math.min(1, dt * 14 * curCar().steer);
+  if (Math.abs(car.lane - car.lf) < 0.01) car.lf = car.lane;
+  updateObs(dt, playing);
+  gen();
+
+  const s = streetOf(meters);
+  if (s !== seg) { if (seg && s === "VIALE JONIO") props.push({ x: scroll + W + 30, k: "metro" }); seg = s; }
+
+  spawnT -= dt;
+  if (spawnT <= 0) { spawnBird(false); spawnT = playing ? Math.max(0.42, 1.9 - meters * 0.001) * rnd(0.7, 1.3) : rnd(1.6, 3); }
+  if (playing && meters >= flockAt) { flockAt += 500; for (let i = 0; i < 6; i++) spawnBird(true); pops.push({ x: W / 2, y: 70, s: L("flock"), t: 1.8, c: C.gold, big: 1 }); }
+
+  for (const b of birds) {
+    b.x += b.vx * dt; b.y = b.y0 + Math.sin(t * 3 + b.ph) * 3;
+    b.fx.update(dt); b.fx.options.x = Math.round(b.x); b.fx.options.y = Math.round(b.y);
+    if (st === "title" || st === "count" || st === "over") continue;
+    if (st === "dying") continue;
+    b.dropT -= dt;
+    if (b.dropT <= 0 && b.x > 8 && b.x < W - 8) {
+      if (b.aim) {
+        const fall = Math.sqrt((2 * (Y.carTop - b.y)) / grav()), land = b.x + b.vx * 0.3 * fall;
+        if (Math.abs(land - car.x) < 16 || ++b.tries > 25) drop(b); else b.dropT = 0.06;
+      } else drop(b);
+    }
+  }
+  birds = birds.filter((b) => b.x > -110 && b.x < W + 110);
+
+  const g = grav();
+  for (const p of poops) {
+    p.vy += g * dt; p.y += p.vy * dt; p.x += p.vx * dt;
+    const hw = curCar().hw + (p.big ? 6 : 3);
+    if (playing && p.lane === carLane() && p.y >= Y.carTop && p.y <= Y.car - 4 && Math.abs(p.x - car.x) < hw) { p.dead = 1; hit(p); continue; }
+    if (p.y >= p.gy) {
+      p.dead = 1;
+      decals.push({ x: p.x + scroll, y: p.gy + rnd(-2, 3), big: p.big });
+      if (fxs.filter((f) => f.fx.meta === SPLASH.meta).length < 5) addFx(SPLASH, { x: Math.round(p.x), y: Math.round(p.gy), palette: PAL.splash, stone: false, seed: (R0() * 999) | 0 }, "world", p.x + scroll);
+      if (playing) {
+        dodged++; streak++; SND.plop();
+        if (streak % 10 === 0) { bonus += streak; addFx(COMBO, { x: W / 2, y: 104, count: streak, label: L("streak"), palette: PAL.gold, seed: streak }); SND.combo(); }
+      }
+    }
+  }
+  poops = poops.filter((p) => !p.dead);
+  decals = decals.filter((d) => d.x - scroll > -20);
+
+  if (playing) {
+    itemT -= dt; if (itemT <= 0) { spawnItem(); itemT = rnd(8, 14); }
+    coinT -= dt;
+    if (coinT <= 0) { const n = 3 + ((R0() * 4) | 0), x0 = scroll + W + 20; const ln = R0() < 0.5 ? 0 : 1; for (let i = 0; i < n; i++) items.push({ x: x0 + i * 16, k: "coin", ph: i, lane: ln }); coinT = rnd(2.5, 4.5); }
+    if (WIPE[SAVE.up.wipers] && lives < maxLives) {
+      wipeT -= dt;
+      if (wipeT <= 0) {
+        wipeT = WIPE[SAVE.up.wipers]; lives++; car.splats.pop();
+        addFx(POOF, { x: Math.round(car.x), y: Y.carTop + 6, palette: PAL.soap, seed: (R0() * 99) | 0 });
+        pops.push({ x: car.x, y: Y.carTop - 34, s: L("wiped"), t: 1.2, c: C.glassL }); SND.pick();
+      }
+    } else wipeT = WIPE[SAVE.up.wipers];
+  }
+  coinFx.update(dt); if (shieldFx) shieldFx.update(dt);
+  const mag = MAGNET[SAVE.up.magnet];
+  for (const it of items) {
+    let ix = it.x - scroll;
+    if (playing && mag && Math.abs(ix - car.x) < mag) { const d = car.x - ix; it.x += Math.sign(d) * Math.min(Math.abs(d), 160 * dt); ix = it.x - scroll; }
+    if (playing && it.lane === carLane() && Math.abs(ix - car.x) < (it.k === "coin" ? curCar().hw : 20)) {
+      it.dead = 1;
+      if (it.k === "coin") {
+        runCoins++; tone(1320, 1760, 0.06, "square", 0.03);
+        if (fxs.filter((f) => f.fx.meta === BURST.meta).length < 2) addFx(BURST, { x: Math.round(ix), y: landY(it.lane) - 6, palette: PAL.gold, seed: runCoins });
+        continue;
+      }
+      if (it.k === "sponge") {
+        lives = Math.min(maxLives, lives + 1); car.splats.pop();
+        addFx(POOF, { x: Math.round(car.x), y: Y.carTop + 6, palette: PAL.soap, seed: (R0() * 99) | 0 });
+        addFx(BURST, { x: Math.round(car.x), y: Y.carTop, palette: PAL.soap, seed: 3 });
+        pops.push({ x: car.x, y: Y.carTop - 34, s: L("clean"), t: 1.2, c: C.glassL });
+      } else {
+        bonus += 50; cornetti++;
+        addFx(BURST, { x: Math.round(car.x), y: Y.carTop, palette: PAL.gold, seed: 7 });
+        pops.push({ x: car.x, y: Y.carTop - 34, s: "+50", t: 1.2, c: C.gold });
+      }
+      SND.pick();
+    }
+    if (ix < -20) it.dead = 1;
+  }
+  items = items.filter((i) => !i.dead);
+
+  for (const f of fxs) { f.fx.update(dt); if (f.rx !== null) f.fx.options.x = Math.round(f.rx - scroll); }
+  fxs = fxs.filter((f) => !f.fx.done() && (f.rx === null || f.rx - scroll > -100));
+  for (const p of pops) { p.t -= dt; p.y -= 14 * dt; }
+  pops = pops.filter((p) => p.t > 0);
+  inv = Math.max(0, inv - dt); shake = Math.max(0, shake - dt * 18);
+  if (splatFx) { splatFx.age += dt; splatFx.a -= dt * 0.9; if (splatFx.a <= 0) splatFx = null; }
+}
+const grav = () => 150 + Math.min(130, meters * 0.09);
+
+// ---------- draw
+function drawSky() {
+  const top = Y.base, n = SKY.length;
+  for (let i = 0; i < n; i++) R(0, Math.floor((i * top) / n), W, Math.ceil(top / n) + 1, SKY[i]);
+  const p = P(), sx = W - 46, sy = 58;
+  p.glow(sx, sy, 46, C.sunGlow, 0.35);
+  p.circle(sx, sy, 9, C.sun);
+  // little pixel clouds drifting slowly
+  for (let i = 0; i < 4; i++) {
+    const w = 30 + i * 9, x = ((i * 97 - scroll * 0.04) % (W + 80) + W + 80) % (W + 80) - 40, y = 30 + i * 26;
+    R(x, y, w, 4, C.white); R(x + 6, y - 3, w - 14, 3, C.white); R(x + 4, y + 4, w - 6, 2, h("#e8eef4"));
+  }
+}
+function drawFar() {
+  const fs = scroll * 0.2, base = Y.base;
+  for (const f of far) if (f.k === "haze") { const x = f.x - fs; R(x, base - f.h, f.w, f.h, C.haze); R(x, base - f.h, f.w, 2, C.haze2); }
+  for (const f of far) if (f.k === "pine") {
+    const x = Math.round(f.x - fs), top = base - f.h;
+    R(x, top + 6, 2, f.h - 6, C.trunk);
+    R(x - 9, top, 20, 3, C.pineL); R(x - 14, top + 3, 30, 4, C.pine); R(x - 16, top + 7, 34, 4, C.pine); R(x - 12, top + 11, 26, 2, C.pine);
+  }
+}
+function drawB(b, ox) {
+  const x = Math.round(b.x - ox), base = Y.base, top = base - b.h, w = b.w;
+  if (x > W || x + w < 0) return;
+  R(x, top, w, b.h, b.c);
+  R(x - 1, top - 3, w + 2, 3, b.d);
+  R(x + w - 3, top, 3, b.h, b.d);
+  if (b.ant) { R(x + 8, top - 13, 1, 10, C.pole); R(x + 4, top - 12, 9, 1, C.pole); R(x + 5, top - 9, 7, 1, C.pole); }
+  const cols = Math.floor((w - 8) / 11), ox2 = x + Math.floor((w - cols * 11) / 2) + 2;
+  let r = 0;
+  for (let y = top + 9; y < base - 34; y += 15, r++) {
+    for (let c = 0; c < cols; c++) {
+      const wx = ox2 + c * 11, k = (r * 7 + c * 13 + b.s) % 6;
+      R(wx, y, 7, 9, C.ink);
+      if (k < 2) { R(wx, y, 7, 9, b.sh); R(wx + 3, y, 1, 9, b.d); }
+      else if (k < 4) { R(wx, y, 2, 9, b.sh); R(wx + 5, y, 2, 9, b.sh); }
+      else if (k === 4) { R(wx + 2, y + 1, 3, 3, C.cream); }
+    }
+    if (b.bal && r % 2 === 1) {
+      R(x + 3, y + 9, w - 7, 1, C.ink); R(x + 3, y + 13, w - 7, 1, C.ink);
+      for (let i = x + 4; i < x + w - 4; i += 2) R(i, y + 10, 1, 3, C.ink);
+    }
+  }
+  const sy = base - 22;
+  R(x + 2, sy + 7, w - 6, 15, h("#3a2a2a"));
+  R(x + 4, sy + 9, w - 10, 6, h("#5a4a4a"));
+  const [a1, a2] = b.awn;
+  for (let i = 0; i < w - 4; i += 4) { R(x + 1 + i, sy + 1, 2, 6, a1); R(x + 3 + i, sy + 1, Math.min(2, w - 4 - i - 2), 6, a2); }
+  if (b.shop[0]) {
+    const p = P(); R(x + 3, sy - 8, w - 8, 8, b.shop[1]);
+    p.text(b.shop[0], x + (w - 2) / 2, sy - 6, C.cream, { align: "center" });
+  }
+}
+function drawProps() {
+  const p = P(), by = Y.road;
+  for (const q of props) {
+    const x = Math.round(q.x - scroll);
+    if (x < -40 || x > W + 40) continue;
+    if (q.k === "lamp") { R(x, by - 66, 2, 66, C.pole); R(x, by - 66, 9, 2, C.pole); R(x + 7, by - 64, 4, 3, C.head); R(x - 1, by - 3, 4, 3, C.pole); }
+    else if (q.k === "bin") {
+      R(x, by - 15, 22, 13, C.bin); R(x - 1, by - 17, 24, 3, C.binD); R(x + 2, by - 2, 2, 2, C.ink); R(x + 18, by - 2, 2, 2, C.ink);
+      R(x + 20, by - 9, 7, 7, C.bag); R(x + 22, by - 11, 3, 2, C.bag); R(x - 6, by - 6, 6, 5, h("#e8e8e0")); R(x + 4, by - 20, 6, 4, C.bag);
+    } else if (q.k === "scooter") {
+      R(x, by - 10, 14, 4, q.c); R(x + 2, by - 13, 7, 3, C.ink); R(x + 12, by - 18, 2, 9, C.pole); R(x + 10, by - 19, 5, 1, C.pole);
+      p.circle(x + 1, by - 4, 3, C.tire); p.circle(x + 13, by - 4, 3, C.tire);
+    } else if (q.k === "bus") {
+      R(x, by - 50, 2, 50, C.pole); R(x - 8, by - 58, 18, 10, h("#e8e8e8")); R(x - 8, by - 58, 18, 2, h("#d0602a"));
+      p.text("BUS", x + 1, by - 55, C.ink, { align: "center" });
+    } else if (q.k === "bush") {
+      R(x - 9, by - 12, 20, 12, h("#3f6e3a")); R(x - 6, by - 16, 14, 4, h("#4f823f"));
+      for (let i = 0; i < 6; i++) R(x - 7 + ((i * 7) % 17), by - 14 + ((i * 5) % 10), 2, 2, h("#f07aa8"));
+    } else if (q.k === "metro") {
+      R(x, by - 74, 3, 74, h("#5a5a60"));
+      R(x - 7, by - 92, 17, 17, C.red); p.text("M", x + 2, by - 88, C.metroW, { font: "big", align: "center" });
+      R(x - 16, by - 73, 35, 9, C.metroW); p.text("JONIO", x + 2, by - 71, C.red, { align: "center" });
+      R(x + 10, by - 10, 34, 10, h("#2a2a2a")); R(x + 10, by - 16, 34, 1, C.red); R(x + 10, by - 16, 1, 6, C.red); R(x + 43, by - 16, 1, 6, C.red);
+    }
+  }
+}
+function drawRoad() {
+  const by = Y.road;
+  R(0, Y.base, W, by - Y.base, C.walk);
+  for (let x = -(Math.floor(scroll) % 12); x < W; x += 12) R(x, Y.base, 1, by - Y.base, C.walkL);
+  R(0, Y.base + 8, W, 1, C.walkL);
+  R(0, by, W, Y.front - by, C.road);
+  R(0, by, W, 2, C.curb); R(0, by + 2, W, 1, C.roadD);
+  for (let x = -(Math.floor(scroll) % 30); x < W; x += 30) R(x, Y.dash, 15, 2, C.dash);
+  // the famous potholes, and patches
+  const s0 = Math.floor(scroll / 70);
+  for (let i = s0; i < s0 + 6; i++) {
+    const hsh = ((i * 2654435761) >>> 0) / 4294967296, x = i * 70 - scroll + hsh * 40;
+    if (hsh > 0.8) R(x, by + 40 + (hsh - 0.8) * 50, 16, 4, C.roadL);
+  }
+}
+function drawFront() {
+  const y = Y.front;
+  R(0, y, W, 2, C.curb); R(0, y + 2, W, H - y - 2, C.walk);
+  for (let x = -(Math.floor(scroll * 1.1) % 14); x < W; x += 14) R(x, y + 2, 1, H - y, C.walkL);
+}
+function drawDecals() {
+  for (const d of decals) {
+    const x = d.x - scroll, y = d.y, k = d.big ? 2 : 1;
+    R(x - 3 * k, y, 7 * k, 2, C.poo); R(x - 1 * k, y - 1, 3 * k, 1, C.poo); R(x + 4 * k, y + 1, 2, 1, C.poo); R(x - 5 * k, y + 2, 2, 1, C.poo); R(x, y + 1, 1, 1, C.pooD);
+  }
+}
+function drawItems(lane) {
+  const p = P();
+  for (const it of items) {
+    if (it.lane !== lane) continue;
+    const gy = landY(lane);
+    if (it.k === "coin") { coinFx.options.x = Math.round(it.x - scroll); coinFx.options.y = gy + 3; coinFx.draw(F); continue; }
+    const x = Math.round(it.x - scroll), y = Math.round(gy - 6 + Math.sin(t * 5 + it.ph) * 2);
+    p.rect(x - 6, gy + 2, 12, 2, C.shadow, 0.5);
+    p.glow(x, y, 10, it.k === "sponge" ? h("#a8e0ff") : h("#ffcf60"), 0.35);
+    if (it.k === "sponge") {
+      R(x - 6, y - 4, 12, 7, h("#f2d23a")); R(x - 6, y + 1, 12, 2, h("#3a9a4a"));
+      R(x - 4, y - 3, 1, 1, h("#c9a820")); R(x + 1, y - 2, 2, 1, h("#c9a820")); R(x + 3, y - 4, 1, 1, h("#c9a820"));
+      const bb = (t * 2) % 1; p.circle(x - 3, y - 7 - bb * 6, 1.5, h("#e8f6ff")); p.circle(x + 3, y - 9 - ((bb + 0.5) % 1) * 6, 1, h("#e8f6ff"));
+    } else {
+      R(x - 6, y - 2, 12, 4, h("#d99a3e")); R(x - 4, y - 4, 8, 2, h("#e8b45a")); R(x - 8, y, 2, 2, h("#b97a28")); R(x + 6, y, 2, 2, h("#b97a28"));
+      R(x - 3, y - 3, 1, 1, C.white); R(x + 1, y - 4, 1, 1, C.white); R(x + 3, y - 2, 1, 1, C.white);
+    }
+  }
+}
+function drawMarkers() {
+  const p = P(), g = grav();
+  for (const q of poops) {
+    const d = q.gy - q.y; if (d < 0) continue;
+    const tl = (-q.vy + Math.sqrt(q.vy * q.vy + 2 * g * d)) / g, lx = q.x + q.vx * tl, k = clamp(1 - tl / 1.4, 0, 1);
+    const w = 4 + k * (q.big ? 16 : 11);
+    p.rect(lx - w / 2, q.gy - 1, w, 3, C.shadow, 0.45 + k * 0.5);
+  }
+}
+function drawCar() {
+  if (inv > 0 && Math.floor(t * 20) % 2 && st !== "dying") return;
+  const p = P(), cx = Math.round(car.x), by = Y.car + (st === "play" && Math.floor(t * 8) % 4 === 0 ? -1 : 0);
+  curCar().draw(p, cx, by, car.wheel);
+  for (const s of car.splats) {
+    if (s.crack) { const x = cx + s.dx, y = by + s.dy; for (let i = 0; i < 5; i++) { R(x + i, y + i, 1, 1, C.ink); R(x - i, y + (i >> 1), 1, 1, C.ink); R(x + (i >> 1), y - i, 1, 1, C.ink); } continue; }
+    const x = cx + s.dx, y = by + s.dy, k = s.big ? 3 : 2;
+    R(x - 1, y - 1, 4 * k + 2, 2 * k + 2, C.pooD); R(x, y, 4 * k, 2 * k, C.poo); R(x + 1, y - 1, 2 * k, 1, C.poo); R(x + 1, y + 2 * k, 1, 2 + k, C.poo); R(x + 3 * k, y + 2 * k, 1, 1 + k, C.poo); R(x + 2, y + 1, 1, 1, C.pooD);
+  }
+  if (shieldFx) { shieldFx.options.x = cx; shieldFx.options.y = Y.car + 4; shieldFx.draw(F); }
+}
+function wheel(p, wx, wy, r, a, hub) {
+  p.circle(wx, wy, r, C.tire); p.circle(wx, wy, r * 0.45, hub || C.hub);
+  R(Math.round(wx + Math.cos(a) * r * 0.45), Math.round(wy + Math.sin(a) * r * 0.45), 1, 1, C.tire);
+}
+function drawRed(p, cx, by, a) {
+  p.rect(cx - 23, by - 1, 46, 4, C.shadow, 0.5);
+  R(cx - 20, by - 16, 40, 11, C.car); R(cx - 22, by - 14, 44, 8, C.car);
+  R(cx - 20, by - 16, 40, 1, C.carL); R(cx - 22, by - 7, 44, 2, C.carD);
+  R(cx - 13, by - 27, 24, 11, C.car); R(cx - 12, by - 28, 21, 1, C.carL);
+  R(cx + 11, by - 25, 2, 9, C.car); R(cx + 13, by - 22, 2, 6, C.car);
+  R(cx - 11, by - 25, 10, 8, C.glass); R(cx + 1, by - 25, 9, 8, C.glass); R(cx + 10, by - 23, 2, 6, C.glass); R(cx + 12, by - 20, 2, 3, C.glass);
+  R(cx - 10, by - 24, 2, 1, C.glassL); R(cx - 9, by - 23, 1, 1, C.glassL); R(cx + 2, by - 24, 2, 1, C.glassL); R(cx + 3, by - 23, 1, 1, C.glassL);
+  R(cx - 1, by - 15, 1, 9, C.carD); R(cx + 3, by - 13, 4, 1, C.carD); R(cx - 9, by - 13, 4, 1, C.carD);
+  R(cx - 23, by - 9, 3, 3, C.bumper); R(cx + 20, by - 9, 3, 3, C.bumper);
+  R(cx + 19, by - 13, 3, 3, C.head); R(cx - 22, by - 13, 2, 3, C.tail);
+  p.glow(cx + 23, by - 12, 7, C.head, 0.25);
+  for (const wx of [cx - 12, cx + 12]) { R(wx - 6, by - 8, 12, 3, C.carD); wheel(p, wx, by - 3, 4.5, a); }
+}
+// a black three-door 4x4: tall boxy cabin, roof rails, grey flared arches, spare wheel on the tailgate
+function drawJeep(p, cx, by, a) {
+  const B = h("#1c1d22"), BL = h("#464a55"), BD = h("#0b0b0e"), G = h("#3e5560"), GL = h("#9ab8c4"), S = h("#a4a8b0"), PL = h("#34343a");
+  p.rect(cx - 27, by - 1, 54, 4, C.shadow, 0.5);
+  R(cx - 22, by - 18, 44, 12, B); R(cx - 23, by - 16, 46, 8, B);
+  R(cx - 22, by - 18, 44, 1, BL);
+  R(cx - 20, by - 31, 34, 13, B); R(cx - 20, by - 32, 33, 1, BL);
+  R(cx - 18, by - 34, 29, 1, S); R(cx - 17, by - 33, 1, 1, S); R(cx - 4, by - 33, 1, 1, S); R(cx + 9, by - 33, 1, 1, S);
+  R(cx + 14, by - 30, 2, 12, B); R(cx + 16, by - 27, 2, 9, B);
+  R(cx - 17, by - 29, 11, 9, G); R(cx - 2, by - 29, 13, 9, G); R(cx + 11, by - 28, 3, 8, G); R(cx + 14, by - 26, 2, 6, G);
+  R(cx - 16, by - 28, 3, 1, GL); R(cx - 1, by - 28, 3, 1, GL); R(cx, by - 27, 1, 1, GL);
+  R(cx - 4, by - 30, 1, 23, BD); R(cx + 17, by - 17, 1, 10, BD); R(cx + 1, by - 15, 4, 1, S);
+  R(cx + 12, by - 23, 3, 2, B);
+  R(cx - 22, by - 10, 44, 2, PL);
+  R(cx + 21, by - 12, 4, 6, PL); R(cx - 25, by - 12, 4, 6, PL);
+  R(cx + 21, by - 17, 3, 3, C.head); R(cx + 21, by - 14, 2, 1, S); R(cx - 23, by - 18, 2, 4, C.tail);
+  p.glow(cx + 25, by - 16, 8, C.head, 0.25);
+  p.circle(cx - 26, by - 21, 6.5, BD); p.circle(cx - 26, by - 21, 4.5, PL); p.circle(cx - 26, by - 21, 2, S);
+  for (const wx of [cx - 13, cx + 13]) { R(wx - 8, by - 12, 16, 3, PL); R(wx - 9, by - 10, 2, 3, PL); R(wx + 7, by - 10, 2, 3, PL); wheel(p, wx, by - 4, 6, a, S); }
+}
+// a tiny yellow city car
+function drawMicro(p, cx, by, a) {
+  const Y1 = h("#f2c230"), Y2 = h("#c8961a"), Y3 = h("#ffe27a");
+  p.rect(cx - 17, by - 1, 34, 4, C.shadow, 0.5);
+  R(cx - 15, by - 15, 30, 10, Y1); R(cx - 16, by - 13, 32, 7, Y1); R(cx - 15, by - 15, 30, 1, Y3);
+  R(cx - 11, by - 28, 20, 13, Y1); R(cx - 10, by - 29, 17, 1, Y3); R(cx + 9, by - 25, 2, 10, Y1); R(cx + 11, by - 21, 2, 6, Y1);
+  R(cx - 9, by - 26, 8, 8, C.glass); R(cx + 1, by - 26, 7, 8, C.glass); R(cx + 8, by - 24, 2, 6, C.glass); R(cx + 10, by - 20, 1, 3, C.glass);
+  R(cx - 8, by - 25, 2, 1, C.glassL); R(cx + 2, by - 25, 2, 1, C.glassL);
+  R(cx - 16, by - 7, 32, 1, Y2); R(cx, by - 15, 1, 8, Y2); R(cx + 3, by - 13, 3, 1, Y2);
+  R(cx + 14, by - 13, 2, 3, C.head); R(cx - 16, by - 13, 2, 3, C.tail); p.glow(cx + 17, by - 12, 6, C.head, 0.25);
+  for (const wx of [cx - 9, cx + 9]) wheel(p, wx, by - 3, 4, a);
+}
+// a teal convertible: no roof, a driver in sunglasses
+function drawCabrio(p, cx, by, a) {
+  const T1 = h("#2aa0a0"), T2 = h("#17686a"), T3 = h("#7adcd2");
+  p.rect(cx - 24, by - 1, 48, 4, C.shadow, 0.5);
+  R(cx - 21, by - 15, 42, 10, T1); R(cx - 23, by - 13, 46, 7, T1); R(cx - 21, by - 15, 42, 1, T3); R(cx - 23, by - 6, 46, 1, T2);
+  R(cx - 13, by - 16, 22, 2, h("#3a1a12"));
+  R(cx - 9, by - 21, 4, 6, h("#7a3020")); R(cx - 4, by - 23, 6, 7, h("#e0a878")); R(cx - 4, by - 24, 7, 2, h("#3a2418")); R(cx - 1, by - 21, 4, 1, C.ink);
+  R(cx + 8, by - 23, 1, 8, h("#c8ccd2")); R(cx + 9, by - 21, 1, 6, C.glass); R(cx + 10, by - 19, 1, 4, C.glass);
+  R(cx + 1, by - 12, 4, 1, T2); R(cx - 1, by - 14, 1, 8, T2);
+  R(cx + 20, by - 12, 3, 3, C.head); R(cx - 23, by - 12, 2, 3, C.tail); p.glow(cx + 24, by - 11, 7, C.head, 0.25);
+  for (const wx of [cx - 13, cx + 13]) { R(wx - 6, by - 8, 12, 3, T2); wheel(p, wx, by - 3, 4.5, a); }
+}
+function drawObs(lane) {
+  const p = P();
+  for (const o of obs) {
+    if (o.lane !== lane) continue;
+    const x = Math.round(o.x), gy = laneBase(lane);
+    if (o.k === "hole") {
+      R(x - 11, gy - 5, 22, 5, C.roadD); R(x - 9, gy - 6, 18, 1, C.roadD); R(x - 8, gy - 4, 16, 3, h("#232127")); R(x - 6, gy - 5, 10, 1, h("#2e2b33"));
+      R(x - 11, gy, 22, 1, C.roadL); R(x - 13, gy - 3, 2, 1, C.roadD); R(x + 11, gy - 2, 3, 1, C.roadD);
+      R(x + 13, gy - 13, 5, 10, h("#ff6a1a")); R(x + 14, gy - 10, 3, 2, C.white); R(x + 11, gy - 3, 9, 2, h("#ff6a1a"));
+    } else if (o.k === "bus") drawBus(p, x, gy, car.wheel * 0.5);
+    else CARS[o.model].draw(p, x, gy, car.wheel * 0.5);
+  }
+}
+const POOP = ["...k...", "..kwk..", ".kwwwk.", "kwwwwwk", "kwwgwwk", "kwwwwgk", ".kwwwk.", "..kkk.."];
+const POOP_PAL = { k: "#2a2218", w: "#fbfbf2", g: "#8a9a5a" };
+function drawPoops() {
+  for (const q of poops) {
+    const x = Math.round(q.x), y = Math.round(q.y);
+    const k = q.big ? 3 : 2, p = P();
+    p.rect(x - 1, y - 7 * k - 8, 1, 6, C.white, 0.35); p.rect(x + 1, y - 7 * k - 5, 1, 4, C.white, 0.25);
+    p.glow(x, y - 3 * k, 6 * k, C.white, 0.18);
+    p.sprite(POOP, POOP_PAL, x - 3 * k, y - 7 * k, { scale: k });
+  }
+}
+function drawSplatFx() {
+  if (!splatFx) return;
+  const p = P(), s = splatFx, a = clamp(s.a * 1.2, 0, 1);
+  for (const b of s.blobs) {
+    p.circle(s.x + b.dx, s.y + b.dy, b.r, C.poo, a);
+    p.rect(s.x + b.dx - 1, s.y + b.dy, 3, Math.min(b.d, s.age * 50), C.poo, a);
+  }
+  p.circle(s.x, s.y, 6, C.pooD, a * 0.6);
+}
+function drawHud() {
+  const p = P();
+  R(0, 0, W, 20, C.hud); R(0, 20, W, 1, h("#5a2a1a"));
+  const score = Math.floor(meters) + bonus;
+  p.text(String(score), 6, 4, C.gold, { font: "big", scale: 1 });
+  p.text(Math.floor(meters) + " M", 6 + p.measure(String(score), { font: "big" })[0] + 6, 7, C.cream);
+  p.text(String(runCoins), W - 20 - maxLives * 14, 7, C.gold, { align: "right" });
+  p.circle(W - 15 - maxLives * 14, 9, 3, C.gold); R(W - 16 - maxLives * 14, 8, 1, 1, h("#fff6c4"));
+  for (let i = 0; i < maxLives; i++) {
+    const x = W - 16 - i * 14;
+    R(x, 4, 12, 11, C.ink); R(x + 1, 5, 10, 9, i < lives ? C.glass : C.poo);
+    if (i < lives) R(x + 2, 6, 3, 1, C.glassL); else { R(x + 4, 8, 4, 3, C.pooD); R(x + 5, 11, 1, 2, C.poo); }
+  }
+  const name = st === "title" ? "VIA DEI PRATI FISCALI" : streetOf(meters), w = p.measure(name)[0] + 10, x0 = Math.round(W / 2 - w / 2);
+  R(x0 - 1, 25, w + 2, 11, C.plaqueB); R(x0, 26, w, 9, C.plaque);
+  p.text(name, W / 2, 28, C.plaqueT, { align: "center" });
+  if (streak >= 3 && st === "play") p.text(L("streak") + " " + streak, W / 2, 40, C.cream, { align: "center", shadow: C.ink });
+  for (const q of pops) p.text(q.s, q.x, q.y, q.c, { font: q.big ? "big" : "mini", scale: q.big ? 2 : 1, align: "center", outline: C.ink, a: clamp(q.t * 2, 0, 1) });
+}
+
+function draw() {
+  clearFrame(F);
+  drawSky(); drawFar();
+  const bs = scroll * 0.55;
+  for (const b of bldgs) drawB(b, bs);
+  drawRoad(); drawProps(); drawDecals();
+  for (const f of fxs) if (f.layer === "world") f.fx.draw(F);
+  drawMarkers();
+  for (const l of [1, 0]) { drawItems(l); drawObs(l); if (carLane() === l) drawCar(); }
+  for (const b of birds) b.fx.draw(F);
+  drawPoops(); drawFront();
+  for (const f of fxs) if (f.layer === "top") f.fx.draw(F);
+  drawSplatFx();
+  drawHud();
+  composite(F, IMG.data, null);
+  octx.putImageData(IMG, 0, 0);
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.imageSmoothingEnabled = false;
+  ctx.fillStyle = "#2b1410"; ctx.fillRect(0, 0, cv.width, cv.height);
+  const sx = shake ? Math.round(rnd(-shake, shake)) * K : 0, sy = shake ? Math.round(rnd(-shake, shake)) * K : 0;
+  ctx.drawImage(off, sx, sy, W * K, H * K);
+}
+
+// ---------- loop and input
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  if (!paused) update(dt);
+  draw();
+  requestAnimationFrame(frame);
+}
+let drag = null, lx = 0, sx0 = 0, sy0 = 0, swiped = false;
+cab.addEventListener("pointerdown", (e) => {
+  if (st !== "play" && st !== "count") return;
+  drag = e.pointerId; lx = e.clientX; sx0 = e.clientX; sy0 = e.clientY; swiped = false;
+  try { cab.setPointerCapture(e.pointerId); } catch (er) {}
+});
+cab.addEventListener("pointermove", (e) => {
+  if (drag !== e.pointerId) return;
+  car.tx += ((e.clientX - lx) * W) / cab.clientWidth * 1.5; lx = e.clientX;
+  const dy = e.clientY - sy0, dx = e.clientX - sx0;
+  if (Math.abs(dy) > 26 && Math.abs(dy) > Math.abs(dx) * 1.2) { setLane(dy < 0 ? 1 : 0); sy0 = e.clientY; sx0 = e.clientX; }
+});
+const endDrag = (e) => { if (drag === e.pointerId) drag = null; };
+cab.addEventListener("pointerup", endDrag); cab.addEventListener("pointercancel", endDrag);
+addEventListener("keydown", (e) => {
+  if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") { keyDir = -1; e.preventDefault(); }
+  if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") { keyDir = 1; e.preventDefault(); }
+  if (e.key === "ArrowUp" || e.key === "w" || e.key === "W") { setLane(1); e.preventDefault(); }
+  if (e.key === "ArrowDown" || e.key === "s" || e.key === "S") { setLane(0); e.preventDefault(); }
+  if ((e.key === "p" || e.key === "Escape") && (st === "play" || paused)) setPause(!paused);
+});
+addEventListener("keyup", (e) => {
+  if ((e.key === "ArrowLeft" || e.key === "a" || e.key === "A") && keyDir < 0) keyDir = 0;
+  if ((e.key === "ArrowRight" || e.key === "d" || e.key === "D") && keyDir > 0) keyDir = 0;
+});
+function setPause(v) {
+  paused = v; $("pause").hidden = !v;
+  if (v) $("resume").focus({ preventScroll: true }); else last = performance.now();
+}
+document.addEventListener("visibilitychange", () => { if (document.hidden && (st === "play" || st === "count")) setPause(true); });
+$("go").addEventListener("click", start);
+$("shopbtn").addEventListener("click", () => openShop("title"));
+$("shopbtn2").addEventListener("click", () => openShop("over"));
+$("s-back").addEventListener("click", closeShop);
+$("again").addEventListener("click", start);
+$("resume").addEventListener("click", () => setPause(false));
+for (const b of document.querySelectorAll(".mute")) b.addEventListener("click", () => {
+  muted = !muted;
+  applyLang();
+});
+for (const b of document.querySelectorAll(".lang")) b.addEventListener("click", () => {
+  lang = lang === "it" ? "en" : "it";
+  try { localStorage.setItem("piccioni-lang", lang); } catch (e) {}
+  applyLang();
+});
+applyLang();
+addEventListener("resize", resize);
+resize();
+for (let i = 0; i < 3; i++) spawnBird(false);
+requestAnimationFrame(frame);
