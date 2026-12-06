@@ -1,6 +1,6 @@
 // Prati Fiscali Rush: player progress. Daily missions, trophies and lifetime statistics.
-// Kept apart from game.js: the game calls PROG.ev("...") when something happens, PROG.tick(dt) every frame,
-// PROG.runStart() / PROG.runEnd() around a run; everything else (counting, saving, the Progress screen,
+// Kept apart from the game itself: the game calls progress.ev("...") when something happens, progress.tick(dt)
+// every frame, progress.runStart() / progress.runEnd() around a run (see game/progress-setup.js); everything else (counting, saving, the Progress screen,
 // rewards, its own Italian and English text) lives here. Saved in localStorage "piccioni-progress".
 // The medals are drawn with pixelfx, like everything else in the game.
 import { TXP } from "./strings.js";

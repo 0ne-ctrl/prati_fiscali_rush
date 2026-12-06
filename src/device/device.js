@@ -6,6 +6,7 @@
 //    title screen (Android prompt, or a how-to card on iPhone), and reloads to a new version when
 //    the game comes back to the foreground on the title screen.
 // Text lives here in Italian and English; the game calls deviceLang(lang) from applyLang().
+import { KEYS, readText, writeText } from "../core/storage.js";
 
 const TX = {
   it: {
@@ -36,10 +37,7 @@ const L = (k) => (TX[lang] || TX.it)[k];
 
 // vibration
 const canVibrate = typeof navigator !== "undefined" && typeof navigator.vibrate === "function";
-let vibOn = true;
-try {
-  vibOn = localStorage.getItem("piccioni-vibra") !== "0";
-} catch {}
+let vibOn = readText(KEYS.vibration) !== "0";
 // patterns in ms: [buzz, pause, buzz, ...]
 const PATTERNS = {
   splat: [35],
@@ -64,9 +62,7 @@ export const vibraOn = () => canVibrate && vibOn;
 
 function setVib(v) {
   vibOn = v;
-  try {
-    localStorage.setItem("piccioni-vibra", v ? "1" : "0");
-  } catch {}
+  writeText(KEYS.vibration, v ? "1" : "0");
   if (v) buzz("tap");
   else
     try {

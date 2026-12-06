@@ -53,7 +53,7 @@ export function drawLook(id, p, cx, by, a, look = lookOf(id), helmet = workshopD
   drawSticker(id, look, cx, by);
 }
 export const drawPlayer = (p, cx, by, a) => drawLook(save.car, p, cx, by, a);
-// called by game.js's rider() with the paint swap turned off, so a helmet keeps its colours
+// called by the rider drawing in vehicles/bikes.js with the paint swap turned off, so a helmet keeps its colours
 export function playerHelmet(o) {
   if (!drawingPlayer || helmetNow === "def" || !HELMET[helmetNow]) return o;
   const d = HELMET[helmetNow];

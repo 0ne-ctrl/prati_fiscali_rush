@@ -7,9 +7,9 @@
   "scripts": {
     "build": "node tools/build.mjs",
     "dev": "node tools/dev.mjs",
-    "test": "node --test tests/",
+    "test": "node --test \"tests/*.test.js\"",
     "format": "prettier --write \"src/**/*.js\" \"tests/**/*.js\" \"tools/**/*.mjs\" sw.js",
-    "check": "prettier --check \"src/**/*.js\" \"tests/**/*.js\" \"tools/**/*.mjs\" sw.js && node --test tests/ && node tools/build.mjs --check"
+    "check": "prettier --check \"src/**/*.js\" \"tests/**/*.js\" \"tools/**/*.mjs\" sw.js && eslint . && node --test \"tests/*.test.js\" && node tools/build.mjs --check"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

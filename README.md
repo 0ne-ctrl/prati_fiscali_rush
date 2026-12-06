@@ -6,19 +6,85 @@ A pixel-art phone game (portrait): drive through Rome, from Jonio to Via dei Pra
 
 **Gioca / Play:** https://0ne-ctrl.github.io/prati_fiscali_rush/
 
+## Come si costruisce / Build
+
+```
+npm ci          # una volta / once
+npm run build   # src/ -> index.html
+npm run dev     # server di sviluppo / dev server, http://localhost:8080 (moduli non impacchettati / unbundled modules)
+npm test        # test automatici / automated tests
+npm run check   # formato, lint, test, e index.html aggiornato / format, lint, tests, and index.html up to date
+```
+
+`index.html` nella radice è il gioco completo in un'unica pagina, quella che GitHub Pages serve: `tools/build.mjs` impacchetta `src/main.js` con esbuild e lo incolla dentro `src/shell.html`. Dopo ogni modifica ai sorgenti va rigenerato e messo nel commit.
+
+`index.html` at the root is the whole game in one page, the one GitHub Pages serves: `tools/build.mjs` bundles `src/main.js` with esbuild and pastes it into `src/shell.html`. Rebuild and commit it after every change to the sources.
+
 ## Struttura / Layout
 
-- `index.html` – il gioco completo in un'unica pagina (servito da GitHub Pages) / the whole game in one page.
-- `src/game.js`, `src/shell.html` – sorgenti; `game.js` importa pixelfx e viene impacchettato con esbuild dentro `shell.html` per creare `index.html` / sources, bundled with esbuild into `index.html`.
-- `src/device.js` – vibrazione (`buzz()`), installazione e aggiornamenti / vibration, install and updates.
-- `manifest.webmanifest`, `sw.js`, `icons/` – gioco installabile e giocabile offline; le icone si rigenerano con `python3 tools/make-icons.py icons` / installable, offline web app; icons rebuilt with that script.
-- `src/progress.js` – missioni giornaliere, trofei e statistiche (salvati in `piccioni-progress`) / daily missions, trophies and stats.
-- `src/custom.js` – officina (vernici, adesivi, caschi), record e condivisione (`piccioni-custom`, `piccioni-records`) / workshop, records and sharing.
-- `src/engine.js` – il suono del motore di ogni mezzo / engine sound per vehicle.
-- Debug: `#debug` nell'indirizzo o 7 tocchi sul titolo / debug menu: `#debug` or 7 taps on the title.
-- Suoni e musica chiptune generati con Web Audio, nessun file audio / sound and chiptune music made with Web Audio, no audio files.
-- I salvataggi (monete, potenziamenti, auto, lingua, audio) restano nel `localStorage` del browser / saves live in the browser's localStorage.
+```
+src/
+  main.js      avvio / start-up: wires everything in order and starts the frame loop
+  shell.html   pagina, CSS e pannelli / page, CSS and panels; the build pastes the game in at /*__GAME__*/
+
+  core/        mattoni senza regole di gioco / building blocks with no game rules
+               storage (localStorage), dom, util, color, events, screen
+  data/        save (monete e acquisti / coins and purchases), settings, palettes
+  i18n/        strings (tutti i testi IT e EN / every string), index (tr, format)
+
+  game/        la partita / the run itself
+               state (tutto lo stato / all state), loop, update, flow, input, layout,
+               damage, difficulty, economy, tutorial, zone-progress, progress-setup
+  world/       zone-map, zones, scenery, weather, daylight
+  entities/    birds, droppings, obstacles, pickups, carwash
+  powerups/    car-powers (scudo, turbo / shield, turbo), road-powerups, coffee-break
+  encounters/  boss, road-events (derby, sciopero, mercato) + drawing
+  passengers/  passengers, draw
+  vehicles/    vehicles (catalogo / catalogue), cars, bikes (pixel art)
+
+  render/      solo disegno / drawing only: frame, backdrop, road, landmarks, trees, props,
+               traffic, player, droppings, pickups, powerups, carwash, hud
+  audio/       synth, sfx, music (MusicPlayer), ambience (LoopingSound), engine, engine-setup
+  ui/          screens (home, game over, opzioni), shop
+  progress/    missioni, trofei, statistiche / missions, trophies, stats
+  workshop/    officina, record, condivisione / workshop, records, sharing
+  device/      installazione e vibrazione / install and vibration
+  debug/       menu di debug / debug menu
+
+tests/         controlli automatici / automated checks (node --test)
+tools/         build.mjs, dev.mjs, make-icons.py
+third_party/pixelfx/   la libreria degli effetti (MIT) / the effects library, vendored
+```
+
+Come è organizzato / How it fits together:
+
+- **Stato / State.** Tutto ciò che cambia durante una partita sta in `game/state.js`, in oggetti con nome (`run`, `world`, `player`, `shield`, `turbo`, `bossFight`...). / Everything that changes during a run lives in `game/state.js`, in named objects.
+- **Ciclo / Loop.** `game/loop.js` chiama a ogni fotogramma `update(dt)` (`game/update.js`, un elenco di passi con nome) e poi `render/frame.js`. Le regole non disegnano e il disegno non cambia le regole. / Each frame calls `update(dt)`, a list of named steps, then `render/frame.js`. Rules do not draw, drawing does not change rules.
+- **Funzioni attorno alla partita / Features around the run.** Missioni, officina, vibrazione e motori ascoltano la partita tramite pochi agganci e gli eventi `pfr:boss`, `pfr:event`, `pfr:power` (`core/events.js`). / Missions, workshop, vibration and engines follow the run through a few hooks and those events.
+- **Testi / Text.** Ogni frase esiste in italiano e in inglese (`i18n/strings.js`, `progress/strings.js`); un test controlla che le due lingue abbiano le stesse chiavi. / Every string exists in both languages; a test checks the keys match.
+- **Grafica / Graphics.** Tutto è disegnato in un fotogramma pixelfx di 240 pixel di larghezza; gli effetti (uccelli, esplosioni, coriandoli...) vengono da pixelfx. / Everything is drawn into a 240-pixel-wide pixelfx frame; effects come from pixelfx.
+- **Suoni / Sound.** Effetti, musica chiptune e motori sono generati con Web Audio, senza file audio. / Effects, chiptune music and engines are made with Web Audio, no audio files.
+
+## Salvataggi / Saves
+
+Tutto resta nel `localStorage` del browser. Le chiavi si chiamano ancora `piccioni-*`, dal primo nome del gioco: **non vanno rinominate**, altrimenti chi gioca perde i progressi. L'elenco è in `src/core/storage.js`. I salvataggi delle versioni precedenti vengono completati al caricamento (`normaliseSave`, `normaliseProgress`, `normaliseLooks`), con test in `tests/saves.test.js`.
+
+Everything stays in the browser's `localStorage`. The keys are still called `piccioni-*`, after the game's first name: **do not rename them**, or players lose their progress. They are listed in `src/core/storage.js`. Saves from older versions are completed on load, with tests in `tests/saves.test.js`.
+
+## Debug
+
+Aggiungi `#debug` all'indirizzo oppure tocca 7 volte il titolo: si apre un menu per saltare a una zona, provocare boss, eventi e power-up, provare i suoni, caricare un salvataggio vecchio o azzerare tutto.
+
+Add `#debug` to the address or tap the title 7 times: a menu to jump to a zone, trigger bosses, events and power-ups, try the sounds, load an old save or wipe everything.
+
+## App installabile / Installable app
+
+`manifest.webmanifest`, `sw.js` e `icons/` rendono il gioco installabile e giocabile offline; le icone si rigenerano con `python3 tools/make-icons.py icons`.
+
+`manifest.webmanifest`, `sw.js` and `icons/` make the game installable and playable offline; icons are rebuilt with `python3 tools/make-icons.py icons`.
 
 ## Licenze / Credits
 
-Effetti grafici realizzati con [pixelfx](https://github.com/patch-gg/pixelfx) (MIT License, © 2026 Patch, Hugo Duprez). Licenza e note in `third_party/pixelfx/`. Una copia di pixelfx è inclusa nel file `index.html`.
+Effetti grafici realizzati con [pixelfx](https://github.com/patch-gg/pixelfx) (MIT License, © 2026 Patch, Hugo Duprez). La parte usata è in `third_party/pixelfx/` con licenza e note, e una copia è inclusa in `index.html`.
+
+Pixel effects by [pixelfx](https://github.com/patch-gg/pixelfx) (MIT License, © 2026 Patch, Hugo Duprez). The part used is in `third_party/pixelfx/` with its licence and notice, and a copy is bundled into `index.html`.

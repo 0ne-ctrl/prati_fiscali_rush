@@ -36,7 +36,7 @@ export const HELMET = {
   tri: { cost: 160, hm: "#f4f4f0", hmD: "#c4c6c8" },
   gold: { cost: 320, hm: "#e8b830", hmD: "#9a7214", visor: "#5a3a10" },
 };
-// each vehicle's own body colours [main, dark, light] (as drawn in game.js) and where stickers go: [x, y, w, h] from (cx, by)
+// each vehicle's own body colours [main, dark, light] (as drawn in vehicles/) and where stickers go: [x, y, w, h] from (cx, by)
 export const BODY = {
   red: { c: ["#c8312f", "#8a1f1d", "#ec5a4a"], st: [-17, -15, 34, 6] },
   jeep: { c: ["#1c1d22", "#0b0b0e", "#464a55"], st: [-20, -17, 38, 5] },
