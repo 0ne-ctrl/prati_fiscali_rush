@@ -15,6 +15,7 @@ import * as COIN from "/home/user/patch-gg/pixelfx/src/fx/pickups/coin-spin.js";
 import * as SHIELD from "/home/user/patch-gg/pixelfx/src/fx/holy/divine-shield.js";
 import * as SPARK from "/home/user/patch-gg/pixelfx/src/fx/impacts/hit-spark.js";
 import * as ZAP from "/home/user/patch-gg/pixelfx/src/fx/lightning/zap-hit.js";
+import { buzz, deviceLang, initDevice } from "./device.js";
 
 const $ = (id) => document.getElementById(id);
 const cv = $("cv"), ctx = cv.getContext("2d"), cab = $("cab");
@@ -588,7 +589,7 @@ function applyLang() {
   tutShow();
   $("t-best").textContent = best ? L("best") + best : "";
   if (st === "over") $("o-best").textContent = lastBest ? L("newBest") : L("best") + best;
-  showWallet(); showZone();
+  showWallet(); showZone(); deviceLang(lang);
   if (!$("shop").hidden) renderShop();
   if (!$("dbg").hidden) dbgRender();
 }
@@ -781,7 +782,7 @@ function hit(p) {
   const cc = curCar(); car.splats.push({ dx: rnd(-cc.hw * 0.6, cc.hw * 0.3) | 0, dy: -(rnd(cc.h * 0.5, cc.h * 0.85) | 0), big: p.big });
   addFx(POW, { x: Math.round(car.x), y: Y.carTop - 18, text: L("splat"), palette: PAL.poop, seed: (R0() * 99) | 0 });
   splatFx = mkSplat();
-  SND.splat();
+  SND.splat(); buzz(lives <= 0 ? "over" : "splat");
   if (lives <= 0 && (tut >= 0 || DBG.god)) lives = 1;
   if (lives <= 0) { st = "dying"; dieT = 1.3; stopMusic(0.3); setTimeout(SND.over, 250); }
 }
@@ -929,6 +930,7 @@ function crash(o) {
   addFx(POW, { x: Math.round(car.x), y: Y.carTop - 18, text: o.k === "hole" ? L("hole") : L("crash"), seed: (R0() * 99) | 0 });
   if (o.k === "dp" || o.k === "moto" || o.k === "kick") pops.push({ x: car.x, y: Y.carTop - 44, s: L(o.k), t: 1.4, c: C.cream });
   if (o.k === "hole" && ZID() === "fori") pops.push({ x: clamp(car.x, 40, W - 40), y: Y.carTop - 44, s: L("holeF"), t: 1.4, c: C.cream });
+  buzz(lives <= 0 ? "over" : "crash");
   if (o.k === "hole") SND.hole(); else if (o.k === "kick") SND.kick(); else { SND.crash(); if (o.k === "moto") SND.moto(); if (R0() < 0.7) setTimeout(SND.carHonk, 200); }
   if (lives <= 0 && (tut >= 0 || DBG.god)) lives = 1;
   if (lives <= 0) { st = "dying"; dieT = 1.3; stopMusic(0.3); setTimeout(SND.over, 250); }
@@ -2358,6 +2360,7 @@ for (const b of document.querySelectorAll(".lang")) b.addEventListener("click", 
   try { localStorage.setItem("piccioni-lang", lang); } catch (e) {}
   applyLang();
 });
+initDevice();
 applyLang();
 addEventListener("resize", resize);
 resize();
