@@ -1,3 +1,5 @@
+// Rain: it comes and goes along the run, makes the car slide (see update.js) and, when heavy,
+// slowly washes splats off the windscreen.
 import { hex } from "../../third_party/pixelfx/src/core/index.js";
 import { rainSound } from "../audio/ambience.js";
 import { sfx } from "../audio/sfx.js";

@@ -1,3 +1,5 @@
+// Pixel art for the smaller power-ups and the maritozzo: the items on the road, and what shows
+// on and around the car while each one lasts (canopy, magnet, horn rings, timer bars, the birds' coffee cups).
 import { hex } from "../../third_party/pixelfx/src/core/index.js";
 import { fill, painter } from "../core/screen.js";
 import { clamp } from "../core/util.js";

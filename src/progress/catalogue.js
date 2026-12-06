@@ -1,5 +1,5 @@
 // What there is to achieve: the daily missions, the trophies, their rewards, and the empty statistics sheet.
-// ---------- missions: three a day (one easy, one medium, one hard), the same for everyone on the same date.
+// missions: three a day (one easy, one medium, one hard), the same for everyone on the same date.
 // scope "run" = in a single run (the best run of the day counts), "day" = added up over the day's runs.
 // key: what is measured (see runVal / the day counters). fmt "m" shows metres / km.
 export const MISSIONS = [
@@ -31,7 +31,7 @@ export const MISSIONS = [
 export const M_REWARD = [20, 40, 80],
   M_ALL = 60;
 
-// ---------- trophies: tiers (bronze, silver, gold) or one special medal. val(): the number it measures.
+// trophies: tiers (bronze, silver, gold) or one special medal. val(): the number it measures.
 export const TROPHIES = [
   { id: "dodge", n: [100, 1000, 5000], val: (P) => P.s.dodged },
   { id: "km", n: [5000, 25000, 100000], fmt: "m", val: (P) => P.s.m },
@@ -110,3 +110,21 @@ export const STAT0 = () => ({
   caffe: 0,
 });
 export const DAY0 = (date) => ({ date, list: [], c: {}, best: {}, swapped: false, all: false });
+
+/**
+ * Turns the stored progress into a usable one: statistics added by later versions start from zero, and
+ * "power" (power-ups collected), which older saves did not count, is rebuilt from the shields and turbos they
+ * did count.
+ *  s   lifetime statistics      tr   trophies: tiers reached      day  today's missions and counters
+ *  ds  daily streak             shift  days added to the date by the debug menu      unseen  rewards not yet seen
+ */
+export function normaliseProgress(stored) {
+  const P = { v: 1, s: STAT0(), tr: {}, day: null, ds: { cur: 0, best: 0, last: "" }, shift: 0, unseen: 0 };
+  if (!stored) return P;
+  Object.assign(P, stored);
+  P.s = Object.assign(STAT0(), stored.s);
+  if (stored.s && stored.s.power === undefined) P.s.power = (stored.s.scudo || 0) + (stored.s.turbo || 0);
+  P.ds = Object.assign({ cur: 0, best: 0, last: "" }, stored.ds);
+  P.tr = stored.tr || {};
+  return P;
+}

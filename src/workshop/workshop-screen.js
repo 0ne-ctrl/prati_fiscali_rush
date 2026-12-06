@@ -1,3 +1,5 @@
+// The workshop screen: a preview of the vehicle and chips to try, buy and pick paints,
+// stickers and helmets.
 import { composite, createFrame, hex } from "../../third_party/pixelfx/src/core/index.js";
 import { sfx } from "../audio/sfx.js";
 import { initAudio } from "../audio/synth.js";
@@ -11,7 +13,7 @@ import { drawSticker, lookPreview } from "./look.js";
 import { openPanel } from "./panels.js";
 import { lookOf, owns, storeLooks, workshopData } from "./store.js";
 
-// ---------- the workshop
+// the workshop
 let shownCar = "red",
   tryKind = null,
   tryId = null;

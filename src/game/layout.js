@@ -1,9 +1,11 @@
+// Where things are on screen, measured up from the bottom of the frame (whose height depends on
+// the phone): the pavement, the two lanes, and the player's car.
 import { view } from "../core/screen.js";
 import { save } from "../data/save.js";
 import { player } from "./state.js";
 import { CARS } from "../vehicles/vehicles.js";
 
-// ---------- layout (from the bottom)
+// layout (from the bottom)
 export const Y = {
   get base() {
     return view.H - 104;

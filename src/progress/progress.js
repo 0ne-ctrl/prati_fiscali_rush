@@ -4,32 +4,28 @@
 // rewards, its own Italian and English text) lives here. Saved in localStorage "piccioni-progress".
 // The medals are drawn with pixelfx, like everything else in the game.
 import { TXP } from "./strings.js";
-import { DAY0, MISSIONS, M_ALL, M_REWARD, STAT0, TROPHIES, T_REWARD, T_SPECIAL } from "./catalogue.js";
+import {
+  DAY0,
+  MISSIONS,
+  M_ALL,
+  M_REWARD,
+  STAT0,
+  TROPHIES,
+  T_REWARD,
+  T_SPECIAL,
+  normaliseProgress,
+} from "./catalogue.js";
 import { medal } from "./medal.js";
-import { hashStr, rng } from "./seeded-random.js";
+import { pickDailyMissions } from "./daily.js";
+import { KEYS, forget, readJson, writeJson } from "../core/storage.js";
 
-const KEY = "piccioni-progress";
 const $ = (id) => document.getElementById(id);
 
 export function makeProgress(A) {
   // A: the game's side. lang(), state(), addCoins(n), toast(text, colour, big), celebrate(big), snd(name),
   //    zoneName(i), zoneCount, reached(), allCars(), allUpgrades(), carName(id)
-  const P = { v: 1, s: STAT0(), tr: {}, day: null, ds: { cur: 0, best: 0, last: "" }, shift: 0, unseen: 0 };
-  try {
-    const o = JSON.parse(localStorage.getItem(KEY) || "null");
-    if (o) {
-      Object.assign(P, o);
-      P.s = Object.assign(STAT0(), o.s);
-      if (o.s && o.s.power === undefined) P.s.power = (o.s.scudo || 0) + (o.s.turbo || 0);
-      P.ds = Object.assign({ cur: 0, best: 0, last: "" }, o.ds);
-      P.tr = o.tr || {};
-    }
-  } catch {}
-  const save = () => {
-    try {
-      localStorage.setItem(KEY, JSON.stringify(P));
-    } catch {}
-  };
+  const P = normaliseProgress(readJson(KEYS.progress));
+  const save = () => writeJson(KEYS.progress, P);
   const T = (k, v) => {
     let s = TXP[A.lang()][k] ?? k;
     if (v) for (const n in v) s = s.split("{" + n + "}").join(v[n]);
@@ -42,7 +38,7 @@ export function makeProgress(A) {
       : Math.floor(m) + " m";
   const fmtN = (n, fmt) => (fmt === "m" ? dist(n) : num(n));
 
-  // ---------- days
+  // days
   const dateOf = (shift) => {
     const d = new Date();
     d.setDate(d.getDate() + shift);
@@ -52,26 +48,11 @@ export function makeProgress(A) {
   };
   const today = () => dateOf(P.shift | 0);
   const zonesOpen = () => Math.min(A.zoneCount - 1, A.reached() | 0);
-  function rollMissions(date, avoid) {
-    const r = rng(hashStr("pfr-" + date));
-    const pool = MISSIONS.filter((m) => !m.zone || zonesOpen() > 0),
-      list = [];
-    for (let tier = 0; tier < 3; tier++) {
-      const opts = pool.filter(
-        (m) => !list.some((x) => x.id === m.id || x.key === m.key) && !(avoid || []).includes(m.id),
-      );
-      const m = opts[(r() * opts.length) | 0];
-      const it = { id: m.id, tier, done: false };
-      if (m.zone) it.z = 1 + ((r() * zonesOpen()) | 0);
-      list.push(it);
-    }
-    return list;
-  }
   function checkDay() {
     const d = today();
     if (P.day && P.day.date === d) return;
     P.day = DAY0(d);
-    P.day.list = rollMissions(d);
+    P.day.list = pickDailyMissions(d, zonesOpen());
     save();
   }
   const mDef = (it) => MISSIONS.find((m) => m.id === it.id);
@@ -97,7 +78,7 @@ export function makeProgress(A) {
     );
   }
 
-  // ---------- counting
+  // counting
   const counting = () => {
     const S = A.state();
     return S.tut < 0 && (S.st === "play" || S.st === "dying");
@@ -306,7 +287,7 @@ export function makeProgress(A) {
     return earnedRun;
   }
 
-  // ---------- the Progress screen
+  // the Progress screen
   let tab = "m",
     from = "title";
   const el = (tag, cls, text) => {
@@ -544,7 +525,7 @@ export function makeProgress(A) {
     if (!$("prog").hidden) render();
   }
 
-  // ---------- debug menu: complete a mission, move to a new day, unlock every trophy, reset
+  // debug menu: complete a mission, move to a new day, unlock every trophy, reset
   function dbg(grid) {
     checkDay();
     const ms = P.day.list.map((it, i) => [
@@ -639,9 +620,7 @@ export function makeProgress(A) {
       toastTick(dt);
     },
     reset() {
-      try {
-        localStorage.removeItem(KEY);
-      } catch {}
+      forget(KEYS.progress);
       Object.assign(P, { s: STAT0(), tr: {}, day: null, ds: { cur: 0, best: 0, last: "" }, unseen: 0, shift: 0 });
       checkDay();
       badge();

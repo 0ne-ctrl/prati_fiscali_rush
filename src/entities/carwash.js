@@ -1,3 +1,5 @@
+// The car wash: a rare drive-through in one lane. It cleans every splat off the windscreen, or
+// gives +100 for a polish if the car is already clean, and its roof keeps droppings off while you are inside.
 import * as BURST from "../../third_party/pixelfx/src/fx/pickups/collect-burst.js";
 import * as POOF from "../../third_party/pixelfx/src/fx/spawn/poof.js";
 import * as SPARK from "../../third_party/pixelfx/src/fx/impacts/hit-spark.js";
@@ -12,7 +14,7 @@ import { tr } from "../i18n/index.js";
 import { paxEvent } from "../passengers/passengers.js";
 import { playerCar } from "../vehicles/vehicles.js";
 
-// ---------- the car wash: drive in and it cleans the whole windscreen; drive in clean and it's a +100 polish
+// the car wash: drive in and it cleans the whole windscreen; drive in clean and it's a +100 polish
 export const WASH_HALF_LENGTH = 34;
 export function updateWash(o) {
   const inside = playerLane() === o.lane && Math.abs(o.x - player.x) < WASH_HALF_LENGTH - 6;

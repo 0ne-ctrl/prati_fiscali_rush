@@ -1,3 +1,5 @@
+// The HUD: score and distance, coins, windscreens (or helmets) left, the street plaque, the dodge
+// streak and the floating words.
 import { hex } from "../../third_party/pixelfx/src/core/index.js";
 import { W, fill, painter } from "../core/screen.js";
 import { clamp } from "../core/util.js";

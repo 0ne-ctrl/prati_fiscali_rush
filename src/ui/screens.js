@@ -1,6 +1,9 @@
+// The menus around the game (they are HTML over the canvas, see shell.html): the home screen, the
+// options sheet and the buttons of the game-over and pause screens; and applyLang(), which writes every label in
+// the current language.
 import { KEYS, writeText } from "../core/storage.js";
 import { deviceLang } from "../device/device.js";
-import { startMusic, stopMusic } from "../audio/music.js";
+import { music } from "../audio/music.js";
 import { sfx } from "../audio/sfx.js";
 import { initAudio, musicOn } from "../audio/synth.js";
 import { $ } from "../core/dom.js";
@@ -113,8 +116,8 @@ export function initButtons() {
       settings.audioMode = (settings.audioMode + 1) % 3;
       writeText(KEYS.audio, settings.audioMode);
       initAudio();
-      if (musicOn() && (game.screen === "play" || game.screen === "count")) startMusic();
-      else stopMusic(0.1);
+      if (musicOn() && (game.screen === "play" || game.screen === "count")) music.start();
+      else music.stop(0.1);
       sfx.click();
       applyLang();
     });

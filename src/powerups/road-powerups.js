@@ -1,3 +1,6 @@
+// Three smaller power-ups found on the road: the horn (birds flee for 5 s, and a boss
+// loses its next move), the pop-up roof (10 s, droppings bounce off for +10 each) and the super magnet (10 s,
+// pulls pickups in from both lanes).
 import * as BURST from "../../third_party/pixelfx/src/fx/pickups/collect-burst.js";
 import * as POOF from "../../third_party/pixelfx/src/fx/spawn/poof.js";
 import * as SPARK from "../../third_party/pixelfx/src/fx/impacts/hit-spark.js";
@@ -11,7 +14,7 @@ import { Y, landY, playerLane } from "../game/layout.js";
 import { addFx, bossFight, game, player, powerUps, run, spawn, world } from "../game/state.js";
 import { tr } from "../i18n/index.js";
 
-// ---- road power-ups
+// road power-ups
 export const POWER_UPS = {
   horn: { T: 5, c: "#7ad03a" },
   roof: { T: 10, c: "#f0607a" },

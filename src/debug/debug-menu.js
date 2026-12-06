@@ -1,10 +1,13 @@
+// The debug menu, for testing; players never see it. Turn it on with #debug or ?debug in the
+// address (?debug=0 turns it off) or with 7 quick taps on the title; it then stays on in this browser. It can
+// force every event, jump between zones, change the speed of time and edit the save.
 import { workshopDebugGrid } from "../workshop/debug.js";
 import { unlockWorkshop, wipeWorkshop } from "../workshop/store.js";
 import { KEYS, forget, readJson, writeJson, writeText } from "../core/storage.js";
 import * as SHIELD from "../../third_party/pixelfx/src/fx/holy/divine-shield.js";
 import { createFx, hex } from "../../third_party/pixelfx/src/core/index.js";
 import { engine } from "../audio/engine-setup.js";
-import { startMusic } from "../audio/music.js";
+import { music } from "../audio/music.js";
 import { sfx } from "../audio/sfx.js";
 import { initAudio } from "../audio/synth.js";
 import { $, makeEl } from "../core/dom.js";
@@ -51,7 +54,7 @@ function debugPassenger(type) {
   paxSpawnStop(type === "any" ? null : type);
 }
 
-// ---------- debug menu, for testing: hidden from players. Turn it on with ?debug in the address
+// debug menu, for testing: hidden from players. Turn it on with ?debug in the address
 // or #debug (?debug=0 turns it off) or with 7 quick taps on the title; it then stays on in this browser.
 export const debug = { on: false, god: false, info: false, ts: 1 };
 Object.assign(debug, readJson(KEYS.debug));
@@ -133,7 +136,7 @@ export function debugEnsureRun() {
     if (game.screen === "dying") {
       game.screen = "play";
       run.lives = 1;
-      startMusic();
+      music.start();
     }
     return;
   }
@@ -146,7 +149,7 @@ export function debugEnsureRun() {
   $("shop").hidden = true;
   game.screen = "play";
   game.speed = 90;
-  startMusic();
+  music.start();
   game.lastFrameAt = performance.now();
 }
 // jump to the start of a zone: the run keeps its distance (and difficulty), the city around it changes

@@ -1,3 +1,5 @@
+// Pixel art for the four cars (also used for the traffic), drawn side-on facing right with
+// fill() rectangles. (cx, by) is the middle of the car at road level, a the wheel rotation.
 import { hex } from "../../third_party/pixelfx/src/core/index.js";
 import { fill } from "../core/screen.js";
 import { COL } from "../data/palettes.js";

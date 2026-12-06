@@ -1,3 +1,5 @@
+// The player's vehicle on the road: the vehicle in its workshop look, its passenger, what is stuck
+// to the windscreen, and the shield and turbo around it.
 import { hex } from "../../third_party/pixelfx/src/core/index.js";
 import { fill, painter, view } from "../core/screen.js";
 import { clamp } from "../core/util.js";

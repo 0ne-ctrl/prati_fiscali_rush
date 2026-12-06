@@ -1,3 +1,6 @@
+// The birds: pigeons, starlings and seagulls fly across the top of the screen and drop on the
+// road, sometimes aiming at the car. Which birds, how many and how often depends on the zone, the distance
+// driven and the difficulty.
 import * as BIRD from "../../third_party/pixelfx/src/fx/critters/bird.js";
 import { createFx } from "../../third_party/pixelfx/src/core/index.js";
 import { sfx } from "../audio/sfx.js";
@@ -13,7 +16,7 @@ import { game, player, run, sky, spawn, tutorial, world } from "../game/state.js
 import { tr } from "../i18n/index.js";
 import { ZONE_RULES, zoneId } from "../world/zones.js";
 
-// ---------- spawning
+// spawning
 export function spawnBird(fromFlock, forceGull, forceStar) {
   // which bird depends on the zone: starlings on the Lungotevere, only pigeons in Piazza Venezia, gulls on the Fori
   const z = zoneId(),

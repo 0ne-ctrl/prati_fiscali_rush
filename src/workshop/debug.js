@@ -1,3 +1,4 @@
+// The workshop's entries in the debug menu.
 import { sfx } from "../audio/sfx.js";
 import { initAudio } from "../audio/synth.js";
 import { $ } from "../core/dom.js";
@@ -10,7 +11,7 @@ import { buildCard, openShareFallback, snapshot } from "./share.js";
 import { freshLooks, freshRecords, storeLooks, storeRecords, unlockWorkshop, workshopData } from "./store.js";
 import { ZONES, startZone } from "../world/zones.js";
 
-// ---------- debug menu entries
+// debug menu entries
 export function workshopDebugGrid(grid) {
   const done = () => {
     initAudio();

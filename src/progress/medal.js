@@ -1,7 +1,7 @@
 // The trophy medal, drawn with pixelfx like everything else in the game.
 import { createFrame, composite, painterFor } from "../../third_party/pixelfx/src/core/index.js";
 
-// ---------- the medal: ribbon and disc, in the tier's colours (or grey while locked)
+// the medal: ribbon and disc, in the tier's colours (or grey while locked)
 const MEDAL = [
   "kRRk...kRRk",
   "kRrRk.kRrRk",

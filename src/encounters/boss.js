@@ -1,3 +1,8 @@
+// Zone bosses. Near the end of each zone its birds send their boss: a swarm (Montesacro's
+// pigeons, the Lungotevere's starlings) or a giant (the Emperor Pigeon of Piazza Venezia, the Boss Seagull of
+// the Fori). It attacks in a set pattern and every attack is announced on the road first: a red lane (swipe to the
+// other one) or a red column (drive out of it). Survive them all for points and coins, more for a clean fight.
+// Traffic, lights and pickups stay away meanwhile.
 import * as BIRD from "../../third_party/pixelfx/src/fx/critters/bird.js";
 import * as CONFETTI from "../../third_party/pixelfx/src/fx/ui/confetti.js";
 import { createFx, hex } from "../../third_party/pixelfx/src/core/index.js";
@@ -11,7 +16,7 @@ import { landY, playerLane } from "../game/layout.js";
 import { addFx, bossFight, game, player, roadEvent, run, spawn, world } from "../game/state.js";
 import { tr } from "../i18n/index.js";
 
-// ---- zone bosses
+// zone bosses
 // L: a sweep along the lane the car is in; O: a sweep along the other lane, hard on the heels of the last one;
 // C: a column of droppings over where the car is, on both lanes
 const BOSSES = {

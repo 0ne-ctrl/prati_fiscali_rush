@@ -1,3 +1,6 @@
+// Encounters: the zone bosses and the special road events (derby, strike, market). This module
+// decides when one starts and runs whichever is on; boss.js and road-events.js hold their rules, the *-draw.js
+// files their pictures.
 import { hex } from "../../third_party/pixelfx/src/core/index.js";
 import { initAudio } from "../audio/synth.js";
 import { W, fill, painter } from "../core/screen.js";
@@ -15,7 +18,6 @@ import { POWER_UPS, powerUpT, spawnRoadPowerUp, updateRoadPowerUps } from "../po
 import { drawCaffe } from "../render/powerups.js";
 import { ZONES, ZONE_CYCLE, zoneAt } from "../world/zones.js";
 
-// ---- hooks
 export function resetEncounters() {
   bossFight.boss = null;
   bossFight.visit = "";

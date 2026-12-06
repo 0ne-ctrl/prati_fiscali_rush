@@ -1,3 +1,5 @@
+// Things to collect on the road: coins, sponges, maritozzi, the shield, the turbo and the other
+// power-ups. This module puts them on the road and handles driving over them.
 import * as BURST from "../../third_party/pixelfx/src/fx/pickups/collect-burst.js";
 import * as POOF from "../../third_party/pixelfx/src/fx/spawn/poof.js";
 import { sfx } from "../audio/sfx.js";

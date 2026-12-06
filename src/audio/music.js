@@ -1,15 +1,10 @@
+// The music: an original chiptune in A minor with a tarantella feel, played by a small sequencer
+// (square-wave lead, triangle bass, noise drums). It speeds up a little as the run gets longer and during a turbo.
 import { audio, musicOn } from "./synth.js";
 import { random } from "../core/util.js";
 import { game, run, turbo } from "../game/state.js";
 
-export const music = {
-  playing: false,
-  step: 0,
-  nextAt: 0,
-  timer: 0,
-};
-
-// ---------- music: original chiptune in A minor, tarantella-flavoured. Lead square, triangle bass, noise drums.
+// music: original chiptune in A minor, tarantella-flavoured. Lead square, triangle bass, noise drums.
 // "." = rest, "-" = hold the previous note. 8 eighth notes per bar, 16 bars: A (minor) then B (relative major).
 const LEAD = (
   "A4 - C5 E5 A5 - E5 C5 | D5 - F5 A5 G5 F5 E5 D5 | E5 - G#4 B4 E5 - D5 C5 | B4 C5 D5 B4 E5 - - . |" +
@@ -62,55 +57,75 @@ function playDrum(k, t) {
   s.start(t, random() * 0.5);
   s.stop(t + d + 0.02);
 }
-function scheduleMusic() {
-  if (!audio.ctx || !music.playing) return;
-  // a little faster the further you drive
-  const sp = 60 / (144 + Math.min(36, run.meters / 120)) / 2 / (turbo.t > 0 ? 1.2 : 1);
-  while (music.nextAt < audio.ctx.currentTime + 0.2) {
-    const t = music.nextAt,
-      i = music.step % LEAD.length,
-      bar = (i / 8) | 0,
-      st8 = i % 8;
-    if (!game.paused) {
-      const n = LEAD[i];
-      if (n !== "." && n !== "-") {
-        let len = 1;
-        while (LEAD[(i + len) % LEAD.length] === "-") len++;
-        playVoice(noteHz(noteMidi(n)), t, sp * len * 0.92, "square", 0.05);
-      }
-      const roots = BASS[bar].split(" "),
-        r = noteMidi(roots[st8 < 4 ? 0 : roots.length - 1]);
-      const bn = [r, null, r + 12, null, r, null, r + 12, r + 7][st8];
-      if (bn !== null) playVoice(noteHz(bn), t, sp * 0.9, "triangle", 0.16);
-      if (st8 % 4 === 0) playDrum("kick", t);
-      if (st8 % 4 === 2) playDrum("snare", t);
-      if (st8 % 2 === 1 || (bar % 4 === 3 && st8 >= 6)) playDrum("hat", t);
-      music.step++;
+/** The sequencer: schedules the tune a fraction of a second ahead of the audio clock, one eighth note at a time. */
+class MusicPlayer {
+  playing = false;
+  #step = 0; // position in the tune, in eighth notes
+  #nextAt = 0; // audio time of the next eighth note
+  #timer = 0;
+
+  /** Starts the tune from the top (or carries on if it is already playing). Does nothing if music is off. */
+  start() {
+    if (!audio.ctx || !musicOn()) return;
+    if (!this.playing) {
+      this.playing = true;
+      this.#step = 0;
+      this.#nextAt = audio.ctx.currentTime + 0.05;
     }
-    music.nextAt += sp;
+    audio.musicBus.gain.cancelScheduledValues(audio.ctx.currentTime);
+    audio.musicBus.gain.setValueAtTime(0.5, audio.ctx.currentTime);
+    if (!this.#timer) this.#timer = setInterval(() => this.#schedule(), 40);
+    this.#schedule();
+  }
+
+  /** Stops the tune, fading out over `fade` seconds. */
+  stop(fade = 0.4) {
+    this.playing = false;
+    clearInterval(this.#timer);
+    this.#timer = 0;
+    if (audio.ctx) {
+      const g = audio.musicBus.gain,
+        n = audio.ctx.currentTime;
+      g.cancelScheduledValues(n);
+      g.setValueAtTime(g.value, n);
+      g.linearRampToValueAtTime(0, n + fade);
+    }
+  }
+
+  /** Silences the tune while the game is paused; it picks up where it left off. */
+  setPaused(paused) {
+    if (audio.ctx && this.playing) audio.musicBus.gain.setTargetAtTime(paused ? 0 : 0.5, audio.ctx.currentTime, 0.05);
+  }
+
+  #schedule() {
+    if (!audio.ctx || !this.playing) return;
+    // a little faster the further you drive, and during a turbo
+    const eighth = 60 / (144 + Math.min(36, run.meters / 120)) / 2 / (turbo.t > 0 ? 1.2 : 1);
+    while (this.#nextAt < audio.ctx.currentTime + 0.2) {
+      const t = this.#nextAt,
+        i = this.#step % LEAD.length,
+        bar = (i / 8) | 0,
+        beat = i % 8;
+      if (!game.paused) {
+        const note = LEAD[i];
+        if (note !== "." && note !== "-") {
+          let held = 1;
+          while (LEAD[(i + held) % LEAD.length] === "-") held++;
+          playVoice(noteHz(noteMidi(note)), t, eighth * held * 0.92, "square", 0.05);
+        }
+        // bass: root and octave, with a fifth to lead into the next bar; a bar may change chord half-way
+        const roots = BASS[bar].split(" "),
+          root = noteMidi(roots[beat < 4 ? 0 : roots.length - 1]);
+        const bassNote = [root, null, root + 12, null, root, null, root + 12, root + 7][beat];
+        if (bassNote !== null) playVoice(noteHz(bassNote), t, eighth * 0.9, "triangle", 0.16);
+        if (beat % 4 === 0) playDrum("kick", t);
+        if (beat % 4 === 2) playDrum("snare", t);
+        if (beat % 2 === 1 || (bar % 4 === 3 && beat >= 6)) playDrum("hat", t);
+        this.#step++;
+      }
+      this.#nextAt += eighth;
+    }
   }
 }
-export function startMusic() {
-  if (!audio.ctx || !musicOn()) return;
-  if (!music.playing) {
-    music.playing = true;
-    music.step = 0;
-    music.nextAt = audio.ctx.currentTime + 0.05;
-  }
-  audio.musicBus.gain.cancelScheduledValues(audio.ctx.currentTime);
-  audio.musicBus.gain.setValueAtTime(0.5, audio.ctx.currentTime);
-  if (!music.timer) music.timer = setInterval(scheduleMusic, 40);
-  scheduleMusic();
-}
-export function stopMusic(fade = 0.4) {
-  music.playing = false;
-  clearInterval(music.timer);
-  music.timer = 0;
-  if (audio.ctx) {
-    const g = audio.musicBus.gain,
-      n = audio.ctx.currentTime;
-    g.cancelScheduledValues(n);
-    g.setValueAtTime(g.value, n);
-    g.linearRampToValueAtTime(0, n + fade);
-  }
-}
+
+export const music = new MusicPlayer();

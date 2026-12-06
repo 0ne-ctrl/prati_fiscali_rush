@@ -1,3 +1,6 @@
+// The buildings and monuments of the three zones in the centre: the Tiber's far bank, its
+// bridges and the Synagogue; Piazza Venezia's palazzi, Trajan's Column and the Vittoriano; the Fori's ruins,
+// columns and the Colosseum. Monuments are floodlit at night.
 import { hex } from "../../third_party/pixelfx/src/core/index.js";
 import { cB, cG, cR, mixColor, pack } from "../core/color.js";
 import { W, emissive, fill, painter, view } from "../core/screen.js";
@@ -5,7 +8,7 @@ import { COL } from "../data/palettes.js";
 import { Y } from "../game/layout.js";
 import { game, sky } from "../game/state.js";
 
-// ---------- the zones' buildings and landmarks (middle layer, parallax 0.55)
+// the zones' buildings and landmarks (middle layer, parallax 0.55)
 const ZONE_COL = Object.fromEntries(
   Object.entries({
     trav: "#e2d6b8",

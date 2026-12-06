@@ -1,3 +1,5 @@
+// One step of the simulation. update(dt) advances everything by dt seconds, in a fixed order that
+// the steps rely on (the car moves before obstacles are checked against it, birds drop before droppings fall...).
 import { W } from "../core/screen.js";
 import { clamp } from "../core/util.js";
 import { updateEncounters } from "../encounters/index.js";
@@ -19,7 +21,7 @@ import { growScenery } from "../world/scenery.js";
 import { updateWeather } from "../world/weather.js";
 import { zoneId } from "../world/zones.js";
 
-// ---------- update
+// update
 export function update(dt) {
   game.time += dt;
   const playing = game.screen === "play";

@@ -1,3 +1,5 @@
+// Pixel art for what is on the road: the bus, traffic cars, scooters and e-scooters, parked cars
+// and traffic lights.
 import { hex } from "../../third_party/pixelfx/src/core/index.js";
 import { emissive, fill, painter } from "../core/screen.js";
 import { COL } from "../data/palettes.js";

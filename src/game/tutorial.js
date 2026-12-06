@@ -1,6 +1,8 @@
+// The guided first drive: seven steps that teach steering, lanes, dodging, pickups, obstacles
+// and traffic lights. Shown before the very first run and from the options; nothing can end the run while it lasts.
 import { KEYS, writeText } from "../core/storage.js";
 import * as BURST from "../../third_party/pixelfx/src/fx/pickups/collect-burst.js";
-import { startMusic, stopMusic } from "../audio/music.js";
+import { music } from "../audio/music.js";
 import { sfx } from "../audio/sfx.js";
 import { initAudio } from "../audio/synth.js";
 import { $ } from "../core/dom.js";
@@ -44,7 +46,7 @@ function goToTutorialStep(n) {
 }
 export function startTutorial() {
   initAudio();
-  stopMusic(0.05);
+  music.stop(0.05);
   resetRun();
   sky.dayStart = 0;
   $("opts").hidden = true;
@@ -53,7 +55,7 @@ export function startTutorial() {
   $("shop").hidden = true;
   game.screen = "play";
   game.speed = 60;
-  startMusic();
+  music.start();
   goToTutorialStep(0);
 }
 export function endTutorial() {

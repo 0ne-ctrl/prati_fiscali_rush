@@ -1,3 +1,4 @@
+// The shop: upgrades, umbrellas and the garage of vehicles.
 import { composite, createFrame, painterFor } from "../../third_party/pixelfx/src/core/index.js";
 import { engine } from "../audio/engine-setup.js";
 import { sfx } from "../audio/sfx.js";
@@ -12,7 +13,7 @@ import { CARS } from "../vehicles/vehicles.js";
 import { drawLook } from "../workshop/look.js";
 import { workshopShopRow } from "../workshop/workshop-screen.js";
 
-// ---------- the shop: upgrades, umbrellas and the garage
+// the shop: upgrades, umbrellas and the garage
 // ECONOMY (rebalanced when missions, trophies, passengers, bosses and the workshop arrived): a normal 1 km run earns
 // about 60-80 coins (coins on the road + 1 per 25 m, times piggy bank, vehicle and difficulty); daily missions add up
 // to 200 a day, trophies about 3,000 once; passengers 16-28 each, bosses 12-20. Prices went up a little to match.

@@ -34,7 +34,7 @@ const TX = {
 let lang = "it";
 const L = (k) => (TX[lang] || TX.it)[k];
 
-// ---------- vibration
+// vibration
 const canVibrate = typeof navigator !== "undefined" && typeof navigator.vibrate === "function";
 let vibOn = true;
 try {
@@ -75,7 +75,7 @@ function setVib(v) {
   paint();
 }
 
-// ---------- look: these buttons reuse the game's outlined-button style
+// look: these buttons reuse the game's outlined-button style
 const CSS = `
 .pfr-b{font:400 12px Silkscreen,ui-monospace,monospace;min-height:44px;padding:10px 12px;background:transparent;color:var(--ink);border:2px solid #e3a948;cursor:pointer}
 .pfr-b.sm{font-size:11px;min-height:36px;padding:6px 10px}
@@ -155,7 +155,7 @@ async function install() {
   }
 }
 
-// ---------- staying up to date: when the game comes back on screen at the title, look for a newer
+// staying up to date: when the game comes back on screen at the title, look for a newer
 // index.html (ETag / Last-Modified) and reload into it; saves live in localStorage, so nothing is lost
 let stamp = null,
   lastCheck = 0;

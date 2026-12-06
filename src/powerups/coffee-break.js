@@ -1,3 +1,6 @@
+// The maritozzo: +50 points and a coffee break, a few seconds in which the birds sip an
+// espresso and drop nothing. (Its item id is still "cornetto", from the pastry it used to be: saved statistics
+// use that name.)
 import * as BURST from "../../third_party/pixelfx/src/fx/pickups/collect-burst.js";
 import { hex } from "../../third_party/pixelfx/src/core/index.js";
 import { sfx } from "../audio/sfx.js";
@@ -8,7 +11,7 @@ import { Y } from "../game/layout.js";
 import { addFx, player, powerUps, run, world } from "../game/state.js";
 import { tr } from "../i18n/index.js";
 
-// ---- the maritozzo (the old cornetto, internal id still "cornetto"): +50 and a coffee break. For CAFFE_T
+// the maritozzo (the old cornetto, internal id still "cornetto"): +50 and a coffee break. For CAFFE_T
 // seconds the birds sip an espresso and drop nothing; unlike the horn they stay on screen, unlike the shield
 // traffic still hurts, and a boss doesn't take breaks.
 export const COFFEE_TIME = 6;

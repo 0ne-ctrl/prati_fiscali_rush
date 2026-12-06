@@ -1,3 +1,5 @@
+// Things on the pavement: lamps, bins, bus stops, bushes, tourists, the traffic warden, the
+// centurion, the metro sign, and the starlings' murmuration over the Tiber.
 import { hex } from "../../third_party/pixelfx/src/core/index.js";
 import { W, emissive, fill, painter } from "../core/screen.js";
 import { COL } from "../data/palettes.js";

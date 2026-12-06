@@ -1,7 +1,7 @@
+// The frame loop (update, then draw, every animation frame) and pausing.
 import { rainSound } from "../audio/ambience.js";
 import { engine } from "../audio/engine-setup.js";
 import { music } from "../audio/music.js";
-import { audio } from "../audio/synth.js";
 import { $ } from "../core/dom.js";
 import { clamp } from "../core/util.js";
 import { save } from "../data/save.js";
@@ -43,7 +43,7 @@ export function frame(now) {
 }
 export function setPause(v) {
   setTimeout(() => rainSound(sky.rain), 0);
-  if (audio.ctx && music.playing) audio.musicBus.gain.setTargetAtTime(v ? 0 : 0.5, audio.ctx.currentTime, 0.05);
+  music.setPaused(v);
   game.paused = v;
   $("pause").hidden = !v;
   if (v) $("resume").focus({ preventScroll: true });

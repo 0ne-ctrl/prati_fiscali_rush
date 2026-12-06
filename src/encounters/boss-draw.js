@@ -1,3 +1,5 @@
+// Drawing the boss (a giant bird scaled up from the pixelfx bird effect, with a hat, or a
+// swarm) and the warnings its attacks paint on the road.
 import { clearFrame, createFrame, hex } from "../../third_party/pixelfx/src/core/index.js";
 import { W, fill, painter, view } from "../core/screen.js";
 import { COL } from "../data/palettes.js";

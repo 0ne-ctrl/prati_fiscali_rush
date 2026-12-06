@@ -1,10 +1,13 @@
+// The zones of Rome, driven one after the other and then round again: home (Montesacro: Via dei
+// Prati Fiscali and Viale Jonio), the Lungotevere with its starlings, Piazza Venezia with its pigeons and the Fori
+// Imperiali with their seagulls. Reaching a zone unlocks it as a starting point on the home screen.
 import { clamp } from "../core/util.js";
 import { save } from "../data/save.js";
 import { zone } from "../game/state.js";
 
 // SAVE.zone: the furthest zone reached (unlocked as a start); SAVE.start: the zone chosen on the title screen
 export const startZone = () => clamp(save.start | 0, 0, save.zone | 0);
-// ---------- zones of Rome, one after the other along a run, then round again. Each is famous for its birds:
+// zones of Rome, one after the other along a run, then round again. Each is famous for its birds:
 // home (Montesacro: Prati Fiscali and Jonio), the starlings of the Lungotevere, the pigeons of Piazza Venezia
 // and the seagulls of the Fori Imperiali. Reaching a zone unlocks it as a starting point on the title screen.
 export const ZONES = [

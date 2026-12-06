@@ -1,3 +1,5 @@
+// The sound effects, by name: sfx.coin(), sfx.splat()... Each is a few tones and noise bursts from
+// synth.js, written out like a tiny score: tone(from Hz, to Hz, seconds, wave, volume, delay).
 import { honk, noise, tone } from "./synth.js";
 import { random, rnd } from "../core/util.js";
 

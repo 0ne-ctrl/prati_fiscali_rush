@@ -1,3 +1,6 @@
+// The screen: the canvas the player sees, the low-resolution pixelfx frame everything is drawn into
+// (W x view.H pixels, scaled up by a whole number), and the two ways of drawing into it: fill() for opaque
+// rectangles, which is what nearly all the pixel art is made of, and painter() for pixelfx's shapes and text.
 import { createFrame, painterFor } from "../../third_party/pixelfx/src/core/index.js";
 import { $ } from "./dom.js";
 import { clamp } from "./util.js";
@@ -20,7 +23,7 @@ export const off = document.createElement("canvas"),
   octx = off.getContext("2d");
 export const W = 240;
 
-// ---------- sizing
+// sizing
 export function resize() {
   const vw = innerWidth,
     vh = innerHeight;

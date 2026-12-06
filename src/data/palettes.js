@@ -1,6 +1,9 @@
+// Colours. PAL holds the palettes handed to pixelfx effects (dark to light); COL the named colours of
+// the street scene, already converted to frame colours; the rest are the colour sets buildings, awnings, parked
+// cars and scooters pick from at random.
 import { hex } from "../../third_party/pixelfx/src/core/index.js";
 
-// ---------- palettes
+// palettes
 export const PAL = {
   turbo: ["#3a1a08", "#a83a10", "#ff6a1a", "#ffa830", "#ffe066", "#a3dcff", "#ffffff"],
   pigeon: ["#121418", "#262a32", "#3c424c", "#59606c", "#7c8490", "#a8b0bc", "#e2e6ec"],

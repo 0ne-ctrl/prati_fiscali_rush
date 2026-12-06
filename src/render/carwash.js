@@ -1,3 +1,5 @@
+// Pixel art for the car wash, in two layers so the car drives through it: the back wall and far
+// brush behind the car, the roof, sign and near brush in front.
 import { hex } from "../../third_party/pixelfx/src/core/index.js";
 import { W, emissive, fill, painter } from "../core/screen.js";
 import { COL } from "../data/palettes.js";

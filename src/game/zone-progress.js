@@ -1,3 +1,5 @@
+// Moving through Rome: the street plaque changes, and when the run crosses into the next
+// zone its banner shows and the zone is unlocked as a starting point.
 import { hex } from "../../third_party/pixelfx/src/core/index.js";
 import { sfx } from "../audio/sfx.js";
 import { W } from "../core/screen.js";

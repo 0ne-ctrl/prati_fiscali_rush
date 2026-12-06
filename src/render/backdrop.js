@@ -1,3 +1,5 @@
+// The backdrop: sky (by time of day and weather), the hazy far skyline, Montesacro's blocks
+// of flats, and what night adds once the frame has been tinted (stars, moon, lit windows) plus the rain.
 import { hex } from "../../third_party/pixelfx/src/core/index.js";
 import { cB, cG, cR, mixColor, pack } from "../core/color.js";
 import { W, emissive, fill, painter, view } from "../core/screen.js";

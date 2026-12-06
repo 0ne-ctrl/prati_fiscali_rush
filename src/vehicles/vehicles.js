@@ -1,8 +1,11 @@
+// The vehicles the player can drive. hw is half the width droppings can hit, h the height of
+// the roof, steer how quickly it responds, lives the windscreens it adds or takes away, coins its multiplier on
+// the coins earned. Two-wheelers are narrow and quick but have no glass, so they take one splat fewer.
 import { save } from "../data/save.js";
 import { drawGuzzi, drawMaxi, drawScoot } from "./bikes.js";
 import { drawCabrio, drawJeep, drawMicro, drawRed } from "./cars.js";
 
-// ---------- the cars: hw is half the width that droppings hit, h the height of the roof
+// the cars: hw is half the width that droppings hit, h the height of the roof
 export const CARS = {
   red: { cost: 0, hw: 19, h: 26, steer: 1, lives: 0, coins: 1, draw: drawRed },
   jeep: { cost: 0, hw: 21, h: 31, steer: 0.85, lives: 1, coins: 1, draw: drawJeep },

@@ -1,3 +1,7 @@
+// Sound, made with the Web Audio API alone (there are no audio files). This module owns the audio
+// context and its two buses (effects and music), and the three building blocks every effect is made from: a
+// sliding tone, a burst of filtered noise and a car horn. Phones only allow sound after a touch, so the context is
+// created on the first tap anywhere.
 import { random } from "../core/util.js";
 import { settings } from "../data/settings.js";
 import { game } from "../game/state.js";

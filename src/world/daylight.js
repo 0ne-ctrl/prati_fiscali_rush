@@ -1,3 +1,5 @@
+// Time of day. It runs with the distance driven (day, sunset, night, dawn) and tints the whole
+// frame; pixels drawn as "emissive" (lit windows, lamps, traffic lights) keep their colour at night.
 import { hex } from "../../third_party/pixelfx/src/core/index.js";
 import { cB, cG, cR, pack } from "../core/color.js";
 import { view } from "../core/screen.js";

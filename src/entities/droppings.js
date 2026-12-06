@@ -1,3 +1,5 @@
+// Droppings in flight: they fall, and either hit the car (damage.js decides what that
+// costs), land on a car wash roof, or splat on the road, which counts as a dodge.
 import * as COMBO from "../../third_party/pixelfx/src/fx/ui/combo-counter.js";
 import * as SPARK from "../../third_party/pixelfx/src/fx/impacts/hit-spark.js";
 import * as SPLASH from "../../third_party/pixelfx/src/fx/water/splash.js";

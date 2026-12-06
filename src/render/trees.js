@@ -1,12 +1,11 @@
+// The tall Roman trees between the houses and the road: umbrella pines and plane trees.
 import { hex } from "../../third_party/pixelfx/src/core/index.js";
 import { W, fill, painter } from "../core/screen.js";
 import { COL } from "../data/palettes.js";
 import { Y } from "../game/layout.js";
 import { game, world } from "../game/state.js";
 
-// ========== end of difficulty and passengers
-
-// ---------- draw
+// draw
 // very tall Roman trees on the pavement, between the houses and the road: umbrella pines and plane trees
 export const TREE_PARALLAX = 0.78;
 const TREE_COL = Object.fromEntries(

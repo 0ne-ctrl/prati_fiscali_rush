@@ -1,3 +1,5 @@
+// Pixel art for what lies on the road to collect (coins, sponges, the shield, the moka) and the
+// splats left on the asphalt, plus the turbo's speed lines.
 import * as COIN from "../../third_party/pixelfx/src/fx/pickups/coin-spin.js";
 import { createFx, hex } from "../../third_party/pixelfx/src/core/index.js";
 import { W, fill, painter, view } from "../core/screen.js";

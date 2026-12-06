@@ -1,3 +1,5 @@
+// Sharing: a picture of the moment the run ended, with the score, for the phone's share sheet
+// (or to save or copy where there is none).
 import { composite, createFrame, hex, painterFor } from "../../third_party/pixelfx/src/core/index.js";
 import { sfx } from "../audio/sfx.js";
 import { initAudio } from "../audio/synth.js";
@@ -8,10 +10,9 @@ import { openPanel } from "./panels.js";
 import { showRecordLine } from "./records.js";
 import { workshopData } from "./store.js";
 
-// ========== the workshop (paint, stickers, helmets), records and sharing
 const URL_GAME = "https://0ne-ctrl.github.io/prati_fiscali_rush/";
 
-// ---------- sharing: a picture of the moment you got splatted, with the score, for the phone's share sheet
+// sharing: a picture of the moment you got splatted, with the score, for the phone's share sheet
 // translucent pixels over nothing show the cabinet's dark brown behind them, as on screen
 const mixInk = (c, a) =>
   ((255 << 24) |

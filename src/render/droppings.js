@@ -1,3 +1,5 @@
+// Droppings in the air, the shadows that show where they will land, and the big splat that
+// slides down the screen after a hit.
 import { painter } from "../core/screen.js";
 import { clamp } from "../core/util.js";
 import { COL } from "../data/palettes.js";

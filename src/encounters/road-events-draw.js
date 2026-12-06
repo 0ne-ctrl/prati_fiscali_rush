@@ -1,3 +1,5 @@
+// Drawing the road events: market stalls, derby flags on the traffic, the strike's
+// pickets on the pavement.
 import { hex } from "../../third_party/pixelfx/src/core/index.js";
 import { W, fill, painter } from "../core/screen.js";
 import { COL } from "../data/palettes.js";

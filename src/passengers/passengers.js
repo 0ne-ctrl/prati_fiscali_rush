@@ -1,3 +1,9 @@
+// Passengers. Someone waits on the far pavement by a yellow box painted in the far lane:
+// drive through it to pick them up, then carry them to their destination (a green box with a sign). The fare is
+// shown live: every splat and knock makes them less happy and the fare drops (more so on two wheels or in the
+// convertible, with no roof over them); a car wash, and for some the turbo, cheers them up. Miss the destination
+// and they get off at the next stop for less; miss twice, or let the fare reach nothing, and they leave without
+// paying. Fares go into the run's coins, so the vehicle, piggy-bank and difficulty multipliers apply.
 import * as BURST from "../../third_party/pixelfx/src/fx/pickups/collect-burst.js";
 import * as POOF from "../../third_party/pixelfx/src/fx/spawn/poof.js";
 import { buzz } from "../device/device.js";
@@ -18,7 +24,7 @@ import { showDifficulty } from "../ui/screens.js";
 import { playerCar } from "../vehicles/vehicles.js";
 import { ZONES, zoneAt } from "../world/zones.js";
 
-// ---------- passengers: someone waits on the far pavement by a yellow box painted in the far lane. Drive through
+// passengers: someone waits on the far pavement by a yellow box painted in the far lane. Drive through
 // the box to pick them up, then carry them to their destination (a green box with a sign, also in the far lane).
 // The fare is shown live in the corner: every splat and every knock makes them less happy and the fare drops
 // (twice as much on a two-wheeler or in the convertible, where they have no roof); a car wash and, for some, the

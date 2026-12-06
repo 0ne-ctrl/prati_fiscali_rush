@@ -1,3 +1,7 @@
+// Special road events, now and then for 400 m: a derby (mad traffic waving flags, every
+// overtake +15), a transport strike (no buses, everyone drives: denser traffic and double parking; get through
+// without a scratch for +150) and a neighbourhood market (stalls in the road to slalom round, fruit to collect,
+// more pigeons). The rest of the game asks this module how the event in progress changes traffic and birds.
 import { hex } from "../../third_party/pixelfx/src/core/index.js";
 import { sfx } from "../audio/sfx.js";
 import { emitGameEvent } from "../core/events.js";
@@ -9,7 +13,7 @@ import { game, player, roadEvent, run, spawn, world } from "../game/state.js";
 import { tr } from "../i18n/index.js";
 import { playerCar } from "../vehicles/vehicles.js";
 
-// ---- special events
+// special events
 export const EVENT_LENGTH = 400;
 const STALL_AWNINGS = [
   ["#2f7a4a", "#f0ead8"],

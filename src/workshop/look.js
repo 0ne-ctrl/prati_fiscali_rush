@@ -1,3 +1,6 @@
+// Draws a vehicle in its workshop look. Paint works by swapping colours as the vehicle's normal
+// art is drawn (the body's three colours for the paint's), stickers are drawn on top, and the rider's helmet is
+// swapped in.
 import { composite, createFrame, hex, painterFor } from "../../third_party/pixelfx/src/core/index.js";
 import { fill, view } from "../core/screen.js";
 import { save } from "../data/save.js";
@@ -5,7 +8,7 @@ import { CARS } from "../vehicles/vehicles.js";
 import { BODY, HELMET, PAINT } from "./catalogue.js";
 import { lookOf, workshopData } from "./store.js";
 
-// ---------- drawing the player's vehicle in its own look
+// drawing the player's vehicle in its own look
 const mapCache = {};
 function paintMap(id, paint) {
   const pc = PAINT[paint]?.c,

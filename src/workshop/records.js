@@ -1,3 +1,5 @@
+// Records on this device: the ten best runs, and the best per vehicle, starting zone and
+// difficulty.
 import { sfx } from "../audio/sfx.js";
 import { initAudio } from "../audio/synth.js";
 import { $, makeEl } from "../core/dom.js";

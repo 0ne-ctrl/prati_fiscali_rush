@@ -1,10 +1,12 @@
+// The three full-screen panels of the workshop feature (workshop, records, share): opening one
+// hides the screen it came from, and Back returns there.
 import { sfx } from "../audio/sfx.js";
 import { $ } from "../core/dom.js";
 import { save } from "../data/save.js";
 import { showWallet } from "../ui/screens.js";
 import { renderShop } from "../ui/shop.js";
 
-// ---------- the workshop, records and share screens (their markup is in shell.html)
+// the workshop, records and share screens (their markup is in shell.html)
 let panelFrom = "title";
 const OVS = ["title", "over", "shop", "cust", "recs", "share"];
 export function openPanel(d, src) {

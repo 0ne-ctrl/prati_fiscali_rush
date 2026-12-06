@@ -1,3 +1,4 @@
+// The life of a run: reset, countdown and start, game over, and back to the home screen.
 import { recordRun } from "../workshop/records.js";
 import { KEYS, writeText } from "../core/storage.js";
 import * as CONFETTI from "../../third_party/pixelfx/src/fx/ui/confetti.js";
@@ -5,7 +6,7 @@ import * as COUNT from "../../third_party/pixelfx/src/fx/ui/countdown.js";
 import * as SHIELD from "../../third_party/pixelfx/src/fx/holy/divine-shield.js";
 import { createFx } from "../../third_party/pixelfx/src/core/index.js";
 import { turboSound } from "../audio/ambience.js";
-import { startMusic, stopMusic } from "../audio/music.js";
+import { music } from "../audio/music.js";
 import { sfx } from "../audio/sfx.js";
 import { initAudio } from "../audio/synth.js";
 import { $ } from "../core/dom.js";
@@ -17,7 +18,7 @@ import { settings } from "../data/settings.js";
 import { resetEncounters } from "../encounters/index.js";
 import { spawnBird } from "../entities/birds.js";
 import { difficulty } from "./difficulty.js";
-import { PIGGY, WIPE } from "./economy.js";
+import { coinsEarned, WIPE } from "./economy.js";
 import { progress } from "./progress-setup.js";
 import { addFx, game, player, run, shield, sky, spawn, taxi, turbo, tutorial, umbrella, world, zone } from "./state.js";
 import { showTutorialStep, startTutorial } from "./tutorial.js";
@@ -28,7 +29,7 @@ import { playerCar } from "../vehicles/vehicles.js";
 import { rebuildScenery } from "../world/scenery.js";
 import { startZone, zoneIndexAt, zoneStart } from "../world/zones.js";
 
-// ---------- game flow
+// game flow
 export function resetRun() {
   world.birds = [];
   world.droppings = [];
@@ -97,7 +98,7 @@ export function startRun() {
   tutorial.step = -1;
   showTutorialStep();
   initAudio();
-  stopMusic(0.05);
+  music.stop(0.05);
   resetRun();
   $("title").hidden = true;
   $("over").hidden = true;
@@ -111,7 +112,7 @@ export function startRun() {
   setTimeout(() => {
     sfx.beep(true);
     sfx.horn();
-    if (game.screen === "play" || game.screen === "count") startMusic();
+    if (game.screen === "play" || game.screen === "count") music.start();
   }, 2200);
 }
 // back to the home screen from game over (to change the start zone or the difficulty, or open the options)
@@ -145,7 +146,7 @@ export function goToTitle() {
 }
 export function gameOver() {
   game.screen = "over";
-  stopMusic(0.2);
+  music.stop(0.2);
   shield.t = 0;
   shield.fx = null;
   turbo.t = 0;
@@ -161,9 +162,13 @@ export function gameOver() {
   $("o-m").textContent = Math.floor(run.meters) + " m";
   $("o-d").textContent = run.dodged;
   $("o-c").textContent = run.maritozzi;
-  const earned = Math.round(
-    (run.coins + Math.floor(run.meters / 25)) * PIGGY[save.up.piggy] * playerCar().coins * difficulty().coins,
-  );
+  const earned = coinsEarned({
+    coins: run.coins,
+    meters: run.meters,
+    piggyLevel: save.up.piggy,
+    vehicleBonus: playerCar().coins,
+    difficultyBonus: difficulty().coins,
+  });
   save.coins += earned;
   storeSave();
   progress.runEnd({ score, earned });

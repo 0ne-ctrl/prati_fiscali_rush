@@ -1,3 +1,5 @@
+// Draws one frame, back to front: sky, skyline, buildings, road, trees, pavement, traffic and the
+// player's car lane by lane, birds, droppings, then the day/night tint, effects and the HUD on top.
 import { clearFrame, composite } from "../../third_party/pixelfx/src/core/index.js";
 import { W, ctx, cv, octx, off, painter, view } from "../core/screen.js";
 import { rnd } from "../core/util.js";

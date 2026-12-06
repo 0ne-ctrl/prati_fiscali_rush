@@ -1,3 +1,7 @@
+// The shield and the turbo, the two big power-ups found on the road.
+// Shield (a Roman scutum): for a few seconds nothing can hurt the car; traffic is knocked aside.
+// Turbo (a moka pot): faster, every metre counts double, droppings are blown off and potholes jumped, but
+// hitting traffic ends it (no damage). With both on, the shield takes the knocks and the turbo keeps going.
 import * as BURST from "../../third_party/pixelfx/src/fx/pickups/collect-burst.js";
 import * as POOF from "../../third_party/pixelfx/src/fx/spawn/poof.js";
 import * as SHIELD from "../../third_party/pixelfx/src/fx/holy/divine-shield.js";

@@ -1,3 +1,6 @@
+// What is in the way on the road: potholes, slower traffic (cars, buses, weaving scooters,
+// double-parked cars, abandoned e-scooters) and traffic lights. Obstacles come per distance driven, never block
+// both lanes at once, and keep clear of lights, the car wash and passenger stops, so there is always a way through.
 import { hex } from "../../third_party/pixelfx/src/core/index.js";
 import { sfx } from "../audio/sfx.js";
 import { W } from "../core/screen.js";
@@ -15,7 +18,7 @@ import { paxLane } from "../passengers/passengers.js";
 import { playerCar } from "../vehicles/vehicles.js";
 import { zoneId } from "../world/zones.js";
 
-// ---------- road obstacles: potholes (fixed to the road) and slower cars in traffic
+// road obstacles: potholes (fixed to the road) and slower cars in traffic
 const TRAFFIC = ["red", "jeep", "micro", "cabrio"];
 const ROAD_FIXED = { hole: 1, dp: 1, kick: 1, light: 1, wash: 1, stall: 1 };
 const closingSpeed = (o) => (ROAD_FIXED[o.k] ? game.speed : o.k === "moto" ? game.speed * 0.3 : game.speed * 0.5);

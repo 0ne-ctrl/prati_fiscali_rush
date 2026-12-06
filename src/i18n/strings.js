@@ -1,4 +1,8 @@
-// ---------- languages: Italian and English, switchable, remembered
+// Every string the game shows, in Italian and in English (the player switches with the IT | EN
+// button and the choice is remembered). The two tables must have the same keys: tests/strings.test.js checks it.
+// Street, shop and place names are Italian in both. Keys are grouped by feature; a prefix says where one is used
+// (n_/d_ shop names and descriptions, ev_ debug events, px_ passengers, cu_ workshop, zb_/zh_ zone banners...).
+// languages: Italian and English, switchable, remembered
 export const STRINGS = {
   it: {
     aria: "Schermo di gioco: una macchina rossa in una strada di Roma, piccioni in volo",

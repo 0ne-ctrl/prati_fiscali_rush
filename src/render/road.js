@@ -1,3 +1,5 @@
+// The road itself, per zone (asphalt, the Lungotevere's guano, the Fori's cobbles) and the kerb in
+// front of it.
 import { W, fill, view } from "../core/screen.js";
 import { COL } from "../data/palettes.js";
 import { Y } from "../game/layout.js";

@@ -1,9 +1,10 @@
+// Controls: drag left and right to steer, swipe up or down to change lane; arrow keys or WASD on a
+// keyboard, P or Escape to pause.
 import { sfx } from "../audio/sfx.js";
 import { W, cab } from "../core/screen.js";
 import { setPause } from "./loop.js";
 import { game, player } from "./state.js";
 
-// ========== end of bosses, events and power-ups ==========
 function setLane(l) {
   if (player.lane !== l && (game.screen === "play" || game.screen === "count")) {
     player.lane = l;

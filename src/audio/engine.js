@@ -407,7 +407,7 @@ export function makeEngine(api) {
     o.stop(at + 0.45);
   }
 
-  // ---- the running engine (the player's vehicle during a run)
+  // the running engine (the player's vehicle during a run)
   let V = null,
     vid = "",
     gear = 0,
@@ -544,7 +544,7 @@ export function makeEngine(api) {
     s.stop(t + 0.45);
   }
 
-  // ---- previews: start the engine, let it idle, blip it (and in the long demo, pull through the gears)
+  // previews: start the engine, let it idle, blip it (and in the long demo, pull through the gears)
   let P = null;
   function preview(id, long) {
     const ac = api.ac();

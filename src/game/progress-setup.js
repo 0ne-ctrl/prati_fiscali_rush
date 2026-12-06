@@ -1,3 +1,6 @@
+// Connects the progress feature (daily missions, trophies, statistics: src/progress/) to
+// this game. Progress knows nothing about the game's modules: it is handed the few things it needs here, and it
+// hears about bosses, events and power-ups through the announcements in core/events.js.
 import * as BURST from "../../third_party/pixelfx/src/fx/pickups/collect-burst.js";
 import { buzz } from "../device/device.js";
 import { hex } from "../../third_party/pixelfx/src/core/index.js";
@@ -18,7 +21,7 @@ import { showWallet } from "../ui/screens.js";
 import { CARS } from "../vehicles/vehicles.js";
 import { ZONES } from "../world/zones.js";
 
-// ---------- player progress (daily missions, trophies, statistics): see progress.js
+// player progress (daily missions, trophies, statistics): see progress.js
 export let progress = null;
 export function initProgress() {
   progress = makeProgress({
@@ -68,7 +71,7 @@ export function initProgress() {
     dbgRefresh: () => renderDebugMenu(),
   });
 }
-// ---------- how the features talk to each other: bosses, events and power-ups feed the missions, trophies and
+// how the features talk to each other: bosses, events and power-ups feed the missions, trophies and
 // statistics, and the phone buzzes on the big moments
 export function initFeatureLinks() {
   document.addEventListener("pfr:boss", (e) => {

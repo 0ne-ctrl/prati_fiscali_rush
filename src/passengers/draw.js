@@ -1,3 +1,5 @@
+// Drawing passengers: waiting at the stop, sitting in the car or riding pillion, the stop
+// boxes on the road and the fare meter.
 import { hex } from "../../third_party/pixelfx/src/core/index.js";
 import { W, fill, painter } from "../core/screen.js";
 import { clamp } from "../core/util.js";
@@ -11,7 +13,7 @@ import { SKIN, person } from "../render/props.js";
 import { rider } from "../vehicles/bikes.js";
 import { playerCar } from "../vehicles/vehicles.js";
 
-// ---------- passenger drawing
+// passenger drawing
 // a waiting passenger on the pavement, side-on, facing the road, arm up to hail you
 function paxPerson(x, by, type, wave) {
   const T = PASSENGER_TYPES[type],

@@ -1,9 +1,12 @@
+// What happens when something hits the car: a dropping from above or an obstacle on the road. The
+// protections are tried in order (pop-up roof, shield, turbo, umbrella, repellent wax) and only if none applies
+// does the car lose a windscreen.
 import * as POOF from "../../third_party/pixelfx/src/fx/spawn/poof.js";
 import * as POW from "../../third_party/pixelfx/src/fx/explosions/cartoon-pow.js";
 import * as SPARK from "../../third_party/pixelfx/src/fx/impacts/hit-spark.js";
 import { buzz } from "../device/device.js";
 import { hex } from "../../third_party/pixelfx/src/core/index.js";
-import { stopMusic } from "../audio/music.js";
+import { music } from "../audio/music.js";
 import { sfx } from "../audio/sfx.js";
 import { W, view } from "../core/screen.js";
 import { clamp, random, rnd } from "../core/util.js";
@@ -90,7 +93,7 @@ function dieIfOutOfLives() {
   if (run.lives <= 0) {
     game.screen = "dying";
     run.dyingT = 1.3;
-    stopMusic(0.3);
+    music.stop(0.3);
     setTimeout(sfx.over, 250);
   }
 }

@@ -1,4 +1,5 @@
-// ---------- catalogue (prices are provisional: the final balance pass may change them)
+// What the workshop sells: paints, stickers and helmets, with their prices.
+// catalogue (prices are provisional: the final balance pass may change them)
 // paint: [main, dark, light]; "def" keeps each vehicle's own colours (the black 4x4, the red and white enduro bike...)
 export const PAINT = {
   def: { cost: 0 },

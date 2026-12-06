@@ -1,3 +1,5 @@
+// Builds the scenery ahead of the camera, layer by layer (far skyline, buildings, things on the
+// pavement, trees), and forgets what has scrolled away. What gets built depends on the zone.
 import { hex } from "../../third_party/pixelfx/src/core/index.js";
 import { W, view } from "../core/screen.js";
 import { pick, random, rnd } from "../core/util.js";
@@ -13,7 +15,7 @@ import { game, run, world, zone } from "../game/state.js";
 import { TREE_PARALLAX } from "../render/trees.js";
 import { ZONE_CYCLE, zoneAt, zoneId } from "./zones.js";
 
-// ---------- world generation: what is built depends on the zone being driven through
+// world generation: what is built depends on the zone being driven through
 function makeBuilding(x) {
   const [c, d] = pick(BUILDING_COLORS),
     maxH = Math.min(190, view.H - 104 - 150);
