@@ -389,7 +389,7 @@ const TX = {
     ev_bus: "Bus", ev_car: "Auto", ev_moto: "Motorino", ev_kick: "Monopattino", ev_dp: "Doppia fila", ev_hole: "Buca",
     ev_flock: "Stormo", ev_gull: "Gabbiano", ev_splat: "Cacca sul vetro", ev_sponge: "Spugna", ev_cornetto: "Cornetto", ev_coins: "Monete", ev_umb: "Ombrello", ev_tut: "Tutorial",
     dgSave: "Salvataggio", sv_unlock: "Sblocca tutto", sv_wipe: "Azzera upgrade e auto", sv_tut: "Rivedi tutorial", sv_best: "Azzera record", sv_all: "Azzera tutto",
-    sv_allQ: "Cancellare monete, upgrade, auto, record e tutorial su questo dispositivo?", dgOff: "Spegni menu debug",
+    sv_allQ: "Sicuro? Tocca ancora", dgOff: "Spegni menu debug",
     i_light: "SEMAFORO", i_wash: "LAVAGGIO", i_wx: "METEO", i_flock: "STORMO", i_god: "INVINCIBILE",
   },
   en: {
@@ -428,7 +428,7 @@ const TX = {
     ev_bus: "Bus", ev_car: "Car", ev_moto: "Scooter", ev_kick: "E-scooter", ev_dp: "Double parked", ev_hole: "Pothole",
     ev_flock: "Flock", ev_gull: "Seagull", ev_splat: "Splat on glass", ev_sponge: "Sponge", ev_cornetto: "Cornetto", ev_coins: "Coins", ev_umb: "Umbrella", ev_tut: "Tutorial",
     dgSave: "Save data", sv_unlock: "Unlock everything", sv_wipe: "Reset upgrades and cars", sv_tut: "Show tutorial again", sv_best: "Reset best", sv_all: "Reset everything",
-    sv_allQ: "Delete coins, upgrades, cars, best score and tutorial on this device?", dgOff: "Turn debug menu off",
+    sv_allQ: "Sure? Tap again", dgOff: "Turn debug menu off",
     i_light: "LIGHT", i_wash: "WASH", i_wx: "WEATHER", i_flock: "FLOCK", i_god: "INVINCIBLE",
   },
 };
@@ -1435,10 +1435,10 @@ function draw() {
 }
 
 // ---------- debug menu, for testing: hidden from players. Turn it on with ?debug in the address
-// (?debug=0 turns it off) or with 7 quick taps on the title; it then stays on in this browser.
+// or #debug (?debug=0 turns it off) or with 7 quick taps on the title; it then stays on in this browser.
 const DBG = { on: false, god: false, info: false, ts: 1 };
 try { Object.assign(DBG, JSON.parse(localStorage.getItem("piccioni-debug") || "{}")); } catch (e) {}
-try { const q = new URLSearchParams(location.search).get("debug"); if (q !== null) DBG.on = q !== "0"; } catch (e) {}
+try { const q = new URLSearchParams(location.search).get("debug"); if (q !== null) DBG.on = q !== "0"; if (location.hash === "#debug") DBG.on = true; } catch (e) {}
 if (!DBG.on) Object.assign(DBG, { god: false, info: false, ts: 1 });
 const dbgStore = () => { try { localStorage.setItem("piccioni-debug", JSON.stringify(DBG)); } catch (e) {} };
 dbgStore();
@@ -1513,6 +1513,7 @@ function dbgEvent(k) {
   dbgRun(); DBG_EV[k]();
 }
 const SAVE0 = () => ({ coins: 0, up: { repel: 0, wipers: 0, glass: 0, magnet: 0, piggy: 0 }, umb: 0, cars: ["red", "jeep"], car: "red" });
+let allArm = 0;
 function dbgSave(k) {
   if (k === "c100" || k === "c1000") SAVE.coins += k === "c100" ? 100 : 1000;
   else if (k === "unlock") { for (const u of UPG) SAVE.up[u.id] = u.cost.length; SAVE.umb = UMB_MAX; SAVE.cars = Object.keys(CARS); }
@@ -1520,7 +1521,9 @@ function dbgSave(k) {
   else if (k === "tut") { tutSeen = false; try { localStorage.removeItem("piccioni-tut"); } catch (e) {} }
   else if (k === "best") { best = 0; try { localStorage.removeItem("piccioni-best"); } catch (e) {} }
   else if (k === "all") {
-    if (!confirm(L("sv_allQ"))) return;
+    // no confirm() (blocked in some frames): the first tap arms the button, a second tap within 3 s wipes
+    if (performance.now() - allArm > 3000) { allArm = performance.now(); SND.click(); dbgRender(); return; }
+    allArm = 0;
     Object.assign(SAVE, SAVE0()); best = 0; tutSeen = false;
     try { for (const n of ["piccioni-save", "piccioni-best", "piccioni-tut"]) localStorage.removeItem(n); } catch (e) {}
   }
@@ -1540,7 +1543,7 @@ function dbgRender() {
   grid(L("dgSpeed"), [0.5, 1, 2, 4].map((v) => [String(v).replace(".", lang === "it" ? "," : ".") + "x", () => { DBG.ts = v; dbgStore(); SND.click(); dbgRender(); }, DBG.ts === v]), "", 4);
   grid(L("dgJump"), [250, 1000].map((d) => ["+" + d + " m", () => { dbgClose(); dbgRun(); dbgJump(d); SND.pick(); }]));
   grid(L("dgEvents"), ["wash", "light", "rain", "day", "sunset", "night", "bus", "car", "moto", "kick", "dp", "hole", "flock", "gull", "splat", "sponge", "cornetto", "coins", "umb", "tut"].map((k) => [L("ev_" + k), () => dbgEvent(k)]), L("dgEvHint"));
-  grid(L("dgSave") + " · " + SAVE.coins, [["+100", () => dbgSave("c100")], ["+1000", () => dbgSave("c1000")], [L("sv_unlock"), () => dbgSave("unlock")], [L("sv_wipe"), () => dbgSave("wipe")], [L("sv_tut"), () => dbgSave("tut")], [L("sv_best"), () => dbgSave("best")], [L("sv_all"), () => dbgSave("all")]]);
+  grid(L("dgSave") + " · " + SAVE.coins, [["+100", () => dbgSave("c100")], ["+1000", () => dbgSave("c1000")], [L("sv_unlock"), () => dbgSave("unlock")], [L("sv_wipe"), () => dbgSave("wipe")], [L("sv_tut"), () => dbgSave("tut")], [L("sv_best"), () => dbgSave("best")], [performance.now() - allArm < 3000 ? L("sv_allQ") : L("sv_all"), () => dbgSave("all"), performance.now() - allArm < 3000]]);
   grid("", [[L("dgOff"), () => { DBG.on = false; DBG.god = false; DBG.info = false; DBG.ts = 1; dbgStore(); dbgClose(); }]]);
   list.scrollTop = top;
 }
