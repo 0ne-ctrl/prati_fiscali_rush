@@ -17,6 +17,7 @@ import * as SPARK from "/home/user/patch-gg/pixelfx/src/fx/impacts/hit-spark.js"
 import * as ZAP from "/home/user/patch-gg/pixelfx/src/fx/lightning/zap-hit.js";
 import { buzz, deviceLang, initDevice } from "./device.js";
 import { makeProgress } from "./progress.js";
+import { custom } from "./custom.js";
 
 const $ = (id) => document.getElementById(id);
 const cv = $("cv"), ctx = cv.getContext("2d"), cab = $("cab");
@@ -91,7 +92,10 @@ function resize() {
 }
 
 // ---------- drawing helpers: direct opaque fills into the frame, and the pixelfx painter for the rest
+// RMAP: a colour swap used while the player's vehicle is drawn in its workshop paint (see custom.js)
+let RMAP = null;
 function R(x, y, w, hh, c) {
+  if (RMAP) c = RMAP.get(c) ?? c;
   x = Math.round(x); y = Math.round(y);
   const FW = F.w, x0 = Math.max(0, x), x1 = Math.min(FW, x + Math.round(w)), y0 = Math.max(0, y), y1 = Math.min(F.h, y + Math.round(hh));
   if (x1 <= x0) return;
@@ -603,7 +607,7 @@ function showWallet() {
 function carPreview(id) {
   const keep = F, c = document.createElement("canvas");
   F = createFrame(70, 46);
-  CARS[id].draw(painterFor(F).place(0, 0), 36, 41, 0.6);
+  CU.drawLook(id, painterFor(F).place(0, 0), 36, 41, 0.6);
   const img = new ImageData(70, 46); composite(F, img.data, null);
   F = keep; c.width = 70; c.height = 46; c.getContext("2d").putImageData(img, 0, 0);
   return c;
@@ -644,6 +648,7 @@ function renderShop() {
       SAVE.car = id; store(); initAudio(); SND.horn(); renderShop();
     }, carPreview(id)));
   }
+  CU.shop(list);
   list.scrollTop = top;
 }
 let shopFrom = "title";
@@ -750,6 +755,7 @@ function gameOver() {
   showWallet();
   lastBest = isBest;
   $("o-best").textContent = isBest ? L("newBest") : L("best") + best;
+  CU.runOver({ s: score, m: Math.floor(meters), d: dodged, best: isBest });
   $("over").hidden = false;
   $("again").focus({ preventScroll: true });
   if (isBest) SND.fanfare();
@@ -2074,7 +2080,7 @@ function drawCar() {
     R(ex - L1, ey - 1, L1, 3, h("#ff6a1a")); R(ex - L1 - 2, ey, 2, 1, h("#a83a10"));
     R(ex - Math.round(L1 * 0.65), ey - 1, Math.round(L1 * 0.65), 2, h("#ffa830")); R(ex - 4, ey, 4, 1, h("#ffe066")); R(ex - 2, ey, 2, 1, h("#a3dcff"));
   }
-  curCar().draw(p, cx, by, car.wheel);
+  CU.drawPlayer(p, cx, by, car.wheel);
   drawPaxSeat(p, cx, by);
   for (const s of car.splats) {
     if (s.crack) { const x = cx + s.dx, y = by + s.dy; for (let i = 0; i < 5; i++) { R(x + i, y + i, 1, 1, C.ink); R(x - i, y + (i >> 1), 1, 1, C.ink); R(x + (i >> 1), y - i, 1, 1, C.ink); } continue; }
@@ -2165,7 +2171,9 @@ function drawCabrio(p, cx, by, a) {
   for (const wx of [cx - 13, cx + 13]) { R(wx - 6, by - 8, 12, 3, T2); wheel(p, wx, by - 3, 4.5, a); }
 }
 // ---------- two-wheelers: a rider in full gear, drawn with the painter's beams; the player's bikes face right
-function rider(p, o) {
+// the player's helmet comes from the workshop; the paint swap is off while the rider is drawn
+function rider(p, o) { const m = RMAP; RMAP = null; o = CU.helmet(o); riderBase(p, o); CU.helmetPost(p, o); RMAP = m; }
+function riderBase(p, o) {
   const [hx, hy] = o.hip, [kx, ky] = o.knee, [fx, fy] = o.foot, [sx, sy] = o.sh, [bx, by] = o.hand, [ex, ey] = o.head;
   p.poly([[hx - 3, hy], [hx + 3, hy], [sx + 3, sy], [sx - 3, sy]], o.jk); p.beam(hx - 3, hy - 1, sx - 3, sy + 1, 1, o.jkD);
   R(ex - 1, ey + 3, 3, sy - ey - 2, o.jkD);
@@ -2526,7 +2534,7 @@ const SAVE0 = () => ({ coins: 0, up: { repel: 0, wipers: 0, glass: 0, magnet: 0,
 let allArm = 0;
 function dbgSave(k) {
   if (k === "c100" || k === "c1000") SAVE.coins += k === "c100" ? 100 : 1000;
-  else if (k === "unlock") { for (const u of UPG) SAVE.up[u.id] = u.cost.length; SAVE.umb = UMB_MAX; SAVE.cars = Object.keys(CARS); SAVE.zone = ZONES.length - 1; }
+  else if (k === "unlock") { for (const u of UPG) SAVE.up[u.id] = u.cost.length; SAVE.umb = UMB_MAX; SAVE.cars = Object.keys(CARS); SAVE.zone = ZONES.length - 1; CU.unlock(); }
   else if (k === "wipe") { const s = SAVE0(); SAVE.up = s.up; SAVE.umb = 0; SAVE.cars = s.cars; SAVE.car = "red"; SAVE.zone = 0; SAVE.start = 0; }
   else if (k === "tut") { tutSeen = false; try { localStorage.removeItem("piccioni-tut"); } catch (e) {} }
   else if (k === "best") { best = 0; try { localStorage.removeItem("piccioni-best"); } catch (e) {} }
@@ -2534,7 +2542,7 @@ function dbgSave(k) {
     // no confirm() (blocked in some frames): the first tap arms the button, a second tap within 3 s wipes
     if (performance.now() - allArm > 3000) { allArm = performance.now(); SND.click(); dbgRender(); return; }
     allArm = 0;
-    Object.assign(SAVE, SAVE0()); best = 0; tutSeen = false; PROG.reset();
+    Object.assign(SAVE, SAVE0()); best = 0; tutSeen = false; PROG.reset(); CU.wipe();
     try { for (const n of ["piccioni-save", "piccioni-best", "piccioni-tut"]) localStorage.removeItem(n); } catch (e) {}
   }
   store(); initAudio(); SND.buy(); applyLang(); dbgRender();
@@ -2557,6 +2565,7 @@ function dbgRender() {
   grid(L("dgEvents"), ["wash", "light", "rain", "day", "sunset", "night", "bus", "car", "moto", "kick", "dp", "hole", "flock", "gull", "splat", "sponge", "cornetto", "coins", "scudo", "turbo", "umb", "tut"].map((k) => [L("ev_" + k), () => dbgEvent(k)]), L("dgEvHint"));
   grid(L("dgSave") + " · " + SAVE.coins, [["+100", () => dbgSave("c100")], ["+1000", () => dbgSave("c1000")], [L("sv_unlock"), () => dbgSave("unlock")], [L("sv_wipe"), () => dbgSave("wipe")], [L("sv_tut"), () => dbgSave("tut")], [L("sv_best"), () => dbgSave("best")], [performance.now() - allArm < 3000 ? L("sv_allQ") : L("sv_all"), () => dbgSave("all"), performance.now() - allArm < 3000]]);
   PROG.dbg(grid);
+  CU.dbg(grid);
   grid("", [[L("dgOff"), () => { DBG.on = false; DBG.god = false; DBG.info = false; DBG.ts = 1; dbgStore(); dbgClose(); }]]);
   list.scrollTop = top;
 }
@@ -2657,6 +2666,12 @@ const PROG = makeProgress({
   allUpgrades: () => UPG.every((u) => SAVE.up[u.id] >= u.cost.length),
   carName: (id) => (CARS[id] ? L("n_" + id) : id), best: () => best,
   refresh: () => showWallet(), dbgRefresh: () => dbgRender(),
+});
+// the workshop, records and sharing (custom.js)
+const CU = custom({
+  W, R, h, el, $, L, TX, C, CARS, SAVE, ZONES, store, createFrame, composite, painterFor, SND, initAudio, showWallet, renderShop, startZone, dbgRender, dbgShowBtn,
+  get F() { return F; }, set F(v) { F = v; }, get RMAP() { return RMAP; }, set RMAP(v) { RMAP = v; },
+  get lang() { return lang; }, get st() { return st; },
 });
 applyLang();
 addEventListener("resize", resize);
