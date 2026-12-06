@@ -218,9 +218,9 @@ export function custom(G) {
   cab.insertBefore(shP, $("pause"));
   // buttons on the title and game-over screens (the home screen tidy-up may move them)
   const btn = (cls, key, id) => { const b = el("button", cls); b.dataset.t = key; b.id = id; return b; };
-  $("tutbtn").after(btn("cu-btn tutb", "cu_recs", "recbtn"));
-  const overRow = el("div", "row"); overRow.append(btn("cu-btn gold", "cu_share", "sharebtn"), btn("cu-btn", "cu_recs", "recbtn2"));
-  $("shopbtn2").after(overRow);
+  // the home and game-over screens already have tiles for these; add them only if the page lacks them
+  if (!$("recbtn")) $("tutbtn").after(btn("cu-btn tutb", "cu_recs", "recbtn"));
+  if (!$("sharebtn")) { const overRow = el("div", "row"); overRow.append(btn("cu-btn gold", "cu_share", "sharebtn"), btn("cu-btn", "cu_recs", "recbtn2")); $("shopbtn2").after(overRow); }
   const oRec = el("p", "small"); oRec.id = "o-rec"; $("o-best").after(oRec);
 
   let from = "title";
@@ -328,7 +328,8 @@ export function custom(G) {
     if (tryK === "helmet") CS.helmet = tryId; else CS.look[wsCar] = { ...lookOf(wsCar), [tryK]: tryId };
     tryK = null; saveCS(); G.initAudio(); G.SND.buy(); wsRender();
   });
-  function openWorkshop() { G.initAudio(); G.SND.click(); wsCar = G.SAVE.car; tryK = null; openPanel(wsP, "shop"); $("cu-list").scrollTop = 0; wsRender(); }
+  function openWorkshop(src) { G.initAudio(); G.SND.click(); wsCar = G.SAVE.car; tryK = null; openPanel(wsP, typeof src === "string" ? src : "shop"); $("cu-list").scrollTop = 0; wsRender(); }
+  if ($("wsbtn")) $("wsbtn").addEventListener("click", () => openWorkshop("title"));
   // in the shop: a row that opens the workshop, at the top of the garage
   function shop(list) {
     const it = el("div", "item pic");

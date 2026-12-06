@@ -481,6 +481,8 @@ const TX = {
     c2: "<b>Trascina</b> il dito per andare avanti e indietro, fai <b>swipe su o giù</b> per cambiare corsia (o usa le frecce). Occhio alle ombre, alle buche e al traffico.",
     c3: "Tre cacche sul vetro e hai finito. Prendi una <b>spugna</b> per pulirne una, un <b>cornetto</b> vale +50.",
     tutb: "Tutorial", skip: "Salta", tdone: "Pronto? Ora si fa sul serio!",
+    opts: "Opzioni", menu: "Menu", o_sound: "Suono e vibrazione", o_lang: "Lingua", o_help: "Aiuto", corRow: "Cornetti",
+    o_helpHint: "Rifai il tutorial guidato quando vuoi. Le regole complete sono anche nella schermata iniziale della prima partita.",
     t0: "<b>Trascina</b> il dito a destra e a sinistra per andare avanti e indietro.",
     t1: "Fai <b>swipe in su</b> per passare alla corsia lontana.",
     t2: "Ora <b>swipe in giù</b> per tornare nella corsia vicina.",
@@ -533,6 +535,8 @@ const TX = {
     c2: "<b>Drag</b> to move forward and back, <b>swipe up or down</b> to change lane (or use the arrow keys). Watch the shadows, the potholes and the traffic.",
     c3: "Three splats on the glass and you're done. Grab a <b>sponge</b> to clean one off, a <b>cornetto</b> for +50.",
     tutb: "Tutorial", skip: "Skip", tdone: "Ready? Now it's for real!",
+    opts: "Options", menu: "Menu", o_sound: "Sound and vibration", o_lang: "Language", o_help: "Help", corRow: "Cornetti",
+    o_helpHint: "Replay the guided tutorial whenever you like. The full rules are also on the first home screen you see.",
     t0: "<b>Drag</b> your finger left and right to move forward and back.",
     t1: "<b>Swipe up</b> to move to the far lane.",
     t2: "Now <b>swipe down</b> to come back to the near lane.",
@@ -593,6 +597,7 @@ function applyLang() {
   for (const m of document.querySelectorAll(".mute:not(.tutb)")) m.textContent = L("a" + audioMode);
   tutShow();
   $("t-best").textContent = best ? L("best") + best : "";
+  $("t-card").hidden = tutSeen; // the rules card only until the first tutorial; afterwards the home screen stays compact
   if (st === "over") $("o-best").textContent = lastBest ? L("newBest") : L("best") + best;
   showWallet(); showZone(); deviceLang(lang); showDiff();
   if (!$("shop").hidden) renderShop();
@@ -687,6 +692,7 @@ function tutStep(n) {
 }
 function startTutorial() {
   initAudio(); stopMusic(0.05); reset(); tod0 = 0;
+  $("opts").hidden = true;
   $("title").hidden = true; $("over").hidden = true; $("shop").hidden = true;
   st = "play"; speed = 60; startMusic();
   tutStep(0);
@@ -737,6 +743,17 @@ function start() {
   st = "count"; countT = 2.25;
   addFx(COUNT, { x: W / 2, y: Math.round(H * 0.4), palette: PAL.countBlue, word: L("gogo"), seed: 5 });
   SND.beep(false); setTimeout(() => SND.beep(false), 730); setTimeout(() => SND.beep(false), 1460); setTimeout(() => { SND.beep(true); SND.horn(); if (st === "play" || st === "count") startMusic(); }, 2200);
+}
+// back to the home screen from game over (to change the start zone or the difficulty, or open the options)
+function toTitle() {
+  st = "title"; tut = -1; tutShow();
+  birds = []; poops = []; decals = []; items = []; obs = []; pops = []; car.splats = []; meters = 0; turboT = 0; scudoT = 0; scudoFx = null;
+  car.x = car.tx = W / 2; car.lane = 0; car.lf = 0; car.hop = 0;
+  zoneOff = zoneStart(startZone()); zoneCur = zoneIdx(0); regenWorld();
+  for (let i = 0; i < 3; i++) spawnBird(false);
+  for (const id of ["over", "shop", "opts"]) $(id).hidden = true;
+  $("title").hidden = false; applyLang();
+  $("go").focus({ preventScroll: true });
 }
 function gameOver() {
   st = "over"; stopMusic(0.2); scudoT = 0; scudoFx = null; turboT = 0; turboSound(false);
@@ -2635,6 +2652,11 @@ $("diffbtn").addEventListener("click", pickDiff);
 $("tut-skip").addEventListener("click", (e) => { e.stopPropagation(); endTutorial(); });
 $("tut-skip").addEventListener("pointerdown", (e) => e.stopPropagation());
 $("shopbtn").addEventListener("click", () => openShop("title"));
+// options sheet (sound, vibration, language, tutorial, install) and the way back to the menu from game over
+$("optbtn").addEventListener("click", () => { initAudio(); SND.click(); $("title").hidden = true; $("opts").hidden = false; $("opt-back").focus({ preventScroll: true }); });
+$("opt-back").addEventListener("click", () => { SND.click(); $("opts").hidden = true; $("title").hidden = false; });
+$("opts").addEventListener("pointerdown", (e) => e.stopPropagation());
+$("menubtn").addEventListener("click", () => { SND.click(); toTitle(); });
 $("shopbtn2").addEventListener("click", () => openShop("over"));
 $("s-back").addEventListener("click", closeShop);
 $("again").addEventListener("click", start);

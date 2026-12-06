@@ -128,6 +128,24 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .oprog{max-width:300px;font-size:11px;line-height:1.45;color:#a8ffb0;text-align:center}
 .oprog p{margin:0}
 .oprog[hidden]{display:none}
+/* home and game-over screens: one main action, a row of run options, a 2x2 grid of tiles */
+#title{gap:10px;padding:18px 18px 34px}
+#title .card{font-size:12px;padding:10px 12px}
+#title .card[hidden]{display:none}
+.tbest{margin-left:10px;color:#ffe6b0}
+.tbest:empty{display:none}
+.runopts{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;max-width:320px}
+.runopts .zbtn{min-height:40px;padding:6px 10px}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%;max-width:300px}
+.tile{position:relative;font:700 12px Silkscreen,ui-monospace,monospace;min-height:48px;padding:6px 8px;background:rgba(43,20,16,.7);color:var(--ink);border:2px solid #e3a948;box-shadow:0 3px 0 #8a4418;cursor:pointer}
+.tile:active{transform:translateY(2px);box-shadow:0 1px 0 #8a4418}
+.tile.gold{background:#e3a948;color:#3a1408}
+#over{gap:9px;padding:16px 18px}
+#over .score{font-size:clamp(34px,11vw,48px)}
+.ostats{grid-template-columns:auto auto auto auto;gap:2px 10px;font-size:12px}
+.optlist .orow{justify-content:flex-start}
+.optlist a{color:inherit}
+@media (max-height:600px){#title .card{display:none}#title h1{font-size:28px}}
 </style>
 </head>
 <body>
@@ -138,36 +156,59 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
     <div class="ov" id="title">
       <h1 class="name">Prati Fiscali<br>Rush</h1>
       <p class="where">Jonio &middot; Roma</p>
-      <div class="card">
+      <div class="card" id="t-card">
         <p data-t="c1"></p>
         <p data-t="c2"></p>
         <p data-t="c3"></p>
       </div>
+      <p class="wallet"><span class="coin"></span><span id="t-wallet"></span><span class="tbest" id="t-best"></span></p>
       <button class="big" id="go" data-t="go"></button>
-      <button class="big alt" id="shopbtn"><span data-t="shop"></span></button>
-      <div class="row"><button class="mute tutb" id="tutbtn" data-t="tutb"></button><button class="mute tutb progbtn" data-from="title"></button><button class="zbtn" id="zonebtn" hidden></button><button class="zbtn" id="diffbtn"></button></div>
-      <p class="wallet"><span class="coin"></span><span id="t-wallet"></span></p>
-      <div class="row"><button class="mute"></button><button class="lang" aria-label="Lingua / Language"><span data-l="it">IT</span><span data-l="en">EN</span></button></div>
-      <p class="small" id="t-best"></p>
+      <div class="runopts"><button class="zbtn" id="zonebtn" hidden></button><button class="zbtn" id="diffbtn"></button></div>
+      <div class="tiles">
+        <button class="tile" id="shopbtn"><span data-t="shop"></span></button>
+        <button class="tile" id="wsbtn"><span data-t="cu_ws"></span></button>
+        <button class="tile progbtn" data-from="title"><span class="plbl"></span></button>
+        <button class="tile" id="recbtn"><span data-t="cu_recs"></span></button>
+      </div>
+      <div class="row"><button class="mute tutb" id="optbtn" data-t="opts"></button><button class="lang" aria-label="Lingua / Language"><span data-l="it">IT</span><span data-l="en">EN</span></button></div>
       <p class="credit"><span data-t="fx"></span> <a href="https://github.com/patch-gg/pixelfx">pixelfx</a> (MIT)</p>
+    </div>
+    <div class="ov shop" id="opts" hidden>
+      <div class="shop-h"><h2 data-t="opts"></h2></div>
+      <div class="list optlist">
+        <h3 data-t="o_sound"></h3>
+        <div class="row orow"><button class="mute"></button></div>
+        <h3 data-t="o_lang"></h3>
+        <div class="row orow"><button class="lang" aria-label="Lingua / Language"><span data-l="it">IT</span><span data-l="en">EN</span></button></div>
+        <h3 data-t="o_help"></h3>
+        <div class="row orow"><button class="mute tutb" id="tutbtn" data-t="tutb"></button></div>
+        <p class="dhint" data-t="o_helpHint"></p>
+        <p class="dhint"><span data-t="fx"></span> <a href="https://github.com/patch-gg/pixelfx">pixelfx</a> (MIT License, &copy; 2026 Patch)</p>
+      </div>
+      <button class="big" id="opt-back" data-t="back"></button>
     </div>
     <div class="ov" id="over" hidden>
       <h1 class="long" data-t="over"></h1>
       <p class="score" id="o-score">0</p>
       <p class="where" id="o-best"></p>
       <p class="small" id="o-diff"></p>
-      <dl class="stats">
+      <dl class="stats ostats">
         <dt data-t="dist"></dt><dd id="o-m">0 m</dd>
         <dt data-t="dodged"></dt><dd id="o-d">0</dd>
+        <dt data-t="corRow"></dt><dd id="o-c">0</dd>
+        <dt data-t="passRow"></dt><dd id="o-pax">0</dd>
         <dt data-t="coinsRow"></dt><dd id="o-coins">0</dd>
         <dt data-t="total"></dt><dd id="o-wallet">0</dd>
-        <dt>Cornetti</dt><dd id="o-c">0</dd>
-        <dt data-t="passRow"></dt><dd id="o-pax">0</dd>
       </dl>
       <div class="oprog" id="o-prog" hidden></div>
       <button class="big" id="again" data-t="again"></button>
-      <button class="big alt" id="shopbtn2"><span data-t="shop"></span></button>
-      <div class="row"><button class="mute tutb progbtn" data-from="over"></button><button class="mute"></button><button class="lang" aria-label="Lingua / Language"><span data-l="it">IT</span><span data-l="en">EN</span></button></div>
+      <div class="tiles">
+        <button class="tile" id="shopbtn2"><span data-t="shop"></span></button>
+        <button class="tile gold" id="sharebtn"><span data-t="cu_share"></span></button>
+        <button class="tile progbtn" data-from="over"><span class="plbl"></span></button>
+        <button class="tile" id="recbtn2"><span data-t="cu_recs"></span></button>
+      </div>
+      <div class="row"><button class="mute tutb" id="menubtn" data-t="menu"></button><button class="mute"></button></div>
     </div>
     <div class="ov shop" id="shop" hidden>
       <div class="shop-h"><h2 data-t="shop"></h2><p class="wallet"><span class="coin"></span><b id="s-coins">0</b></p></div>

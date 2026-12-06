@@ -469,7 +469,9 @@ export function makeProgress(A) {
     checkDay();
     const left = P.day.list.filter((x) => !x.done).length;
     for (const b of document.querySelectorAll(".progbtn")) {
-      b.textContent = T("prog") + (left ? " · " + (3 - left) + "/3" : " ✔");
+      const lbl = b.querySelector(".plbl") || b;
+      lbl.textContent = T("prog") + (left ? " · " + (3 - left) + "/3" : " ✔");
+      const dot = b.querySelector(".pdot"); if (dot) dot.remove();
       if (P.unseen > 0) b.append(el("span", "pdot", "!"));
     }
   }
