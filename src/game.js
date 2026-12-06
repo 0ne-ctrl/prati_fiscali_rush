@@ -53,6 +53,7 @@ const BC = [["#e0a94a", "#b9812c"], ["#d0703f", "#a3522a"], ["#ecc77d", "#c29b52
 const SH = ["#3f6e4f", "#5b7e3a", "#7a4a2c", "#4f6f7a", "#3a5a40"].map(h);
 const SHOPS = [["BAR", "#1f4a35"], ["PIZZA", "#7a1f1a"], ["TABACCHI", "#1d2a52"], ["FARMACIA", "#1f5a3a"], ["FORNO", "#6a3a1a"], ["", ""], ["", ""]].map(([t, c]) => [t, c && h(c)]);
 const AWN = [["#2f7a4a", "#f0ead8"], ["#b8322a", "#f0ead8"], ["#2a4a8a", "#f0ead8"], ["#c99a2a", "#f0ead8"]].map((p) => p.map(h));
+const PARKC = [["#f0f0ec", "#b8b8b4"], ["#2a2a30", "#141418"], ["#8a8e96", "#5e626a"], ["#c8c4b8", "#949084"], ["#3a5a8a", "#263e62"], ["#8a2020", "#5a1212"], ["#d8c050", "#a08a30"], ["#5a7a4a", "#3c5432"], ["#e07a30", "#a8541c"]].map((p) => p.map(h));
 const SCOOT = ["#d84a3a", "#3a8ad8", "#f0f0e8", "#7ac04a", "#f0c030"].map(h);
 
 // ---------- layout (from the bottom)
@@ -89,7 +90,11 @@ function R(x, y, w, hh, c) {
   if (x1 <= x0) return;
   const B = F.color;
   for (let yy = y0; yy < y1; yy++) B.fill(c, yy * FW + x0, yy * FW + x1);
+  if (EMIT) for (let yy = y0; yy < y1; yy++) EM.fill(c, yy * FW + x0, yy * FW + x1);
 }
+// emissive pixels (lit windows, lamps, traffic lights) skip the night tint while nothing has drawn over them
+let EMIT = false, EM = new Uint32Array(1);
+function lit(f) { EMIT = true; f(); EMIT = false; }
 const P = () => painterFor(F).place(0, 0);
 
 // ---------- save: coins, upgrades and cars, kept in this browser
@@ -122,6 +127,7 @@ let st = "title", t = 0, scroll = 0, speed = 40, meters = 0, bonus = 0, lives = 
 let dodged = 0, streak = 0, cornetti = 0, splatFx = null, dieT = 0, countT = 0, paused = false, best = 0;
 let birds = [], poops = [], decals = [], items = [], bldgs = [], far = [], props = [], trees = [], tLast = 30, fxs = [], pops = [];
 let spawnT = 0.5, itemT = 10, bLast = -20, fLast = -30, pLast = 0, seg = "", keyDir = 0, flockAt = 400;
+let tod0 = 0, rain = 0, rainOn = false, wxAt = 400, washT = 7, lightAt = 350, todName = "day", NIGHT = 0, SUNSET = 0;
 const car = { x: W / 2, tx: W / 2, splats: [], wheel: 0, lane: 0, lf: 0 };
 let obs = [], obsT = 5;
 try { best = +localStorage.getItem("piccioni-best") || 0; } catch (e) {}
@@ -144,8 +150,8 @@ function gen() {
   while (fLast < fs + W + 40) { far.push({ x: fLast, k: R0() < 0.45 ? "haze" : "pine", h: rnd(110, 210) | 0, w: rnd(30, 60) | 0 }); fLast += rnd(16, 38); }
   far = far.filter((f) => f.x > fs - 70);
   while (pLast < scroll + W + 40) {
-    const k = R0() < 0.45 ? "lamp" : pick(["bin", "scooter", "lamp", "bus", "bush", "scooter"]);
-    props.push({ x: pLast, k, c: pick(SCOOT) }); pLast += rnd(34, 74);
+    const k = R0() < 0.35 ? "lamp" : pick(["bin", "scooter", "lamp", "bus", "bush", "scooter", "parked", "parked", "parked"]);
+    props.push({ x: pLast, k, c: pick(SCOOT), pc: pick(PARKC), tk: R0() < 0.3, top: R0() < 0.4 }); pLast += rnd(34, 74) + (k === "parked" ? 30 : 0);
   }
   props = props.filter((p) => p.x > scroll - 60);
   const ts = scroll * TREE_PAR;
@@ -258,8 +264,23 @@ const SND = {
   over: () => { [392, 370, 349, 330].forEach((f, i) => tone(f, f * (i === 3 ? 0.5 : 1), i === 3 ? 0.8 : 0.22, "square", 0.05, i * 0.26)); },
   fanfare: () => { [523, 659, 784, 1047, 784, 1047].forEach((f, i) => tone(f, f, i === 5 ? 0.5 : 0.12, "square", 0.05, 0.3 + i * (i < 4 ? 0.1 : 0.15))); },
   click: () => tone(1200, 1200, 0.03, "square", 0.03),
+  brake: () => { noise(0.5, 0.12, 3500, 0, "bandpass"); tone(1500, 1100, 0.45, "sawtooth", 0.012); },
+  moto: () => { honk(640, 0.07, 0.03); honk(640, 0.07, 0.03, 0.1); },
+  kick: () => { noise(0.2, 0.3, 1800, 0, "bandpass"); [900, 700, 1100].forEach((f, i) => tone(f, f * 0.8, 0.05, "square", 0.03, i * 0.05)); },
 };
 
+let rainSrc = null, rainGain = null;
+function rainSound(k) {
+  if (!AC) return;
+  if (!rainSrc && k > 0.01) {
+    rainSrc = AC.createBufferSource(); rainSrc.buffer = NB; rainSrc.loop = true;
+    const hp = AC.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = 900;
+    const lp = AC.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 7000;
+    rainGain = AC.createGain(); rainGain.gain.value = 0;
+    rainSrc.connect(hp).connect(lp).connect(rainGain).connect(sfxBus); rainSrc.start();
+  }
+  if (rainGain) rainGain.gain.setTargetAtTime(sfxOn() && !paused ? 0.07 * k : 0, AC.currentTime, 0.2);
+}
 // ---------- music: original chiptune in A minor, tarantella-flavoured. Lead square, triangle bass, noise drums.
 // "." = rest, "-" = hold the previous note. 8 eighth notes per bar, 16 bars: A (minor) then B (relative major).
 const LEAD = (
@@ -339,7 +360,7 @@ const TX = {
     splat: "SPIACC!", gogo: "VAI!", flock: "STORMO!", clean: "PULITO!", streak: "SCHIVATE",
     shop: "Negozio", back: "Indietro", buy: "Compra", maxed: "Al massimo", pick: "Scegli", using: "In uso", level: "Livello",
     upH: "Upgrade", carH: "Garage", coinsRow: "Monete", total: "Totale", wallet: "Monete: ", have: "Ne hai: ",
-    umbPop: "OMBRELLO", repelled: "RESPINTA!", wiped: "TERGI!", hole: "BUCA!", crash: "BANG!",
+    umbPop: "OMBRELLO", repelled: "RESPINTA!", wiped: "TERGI!", hole: "BUCA!", crash: "BANG!", dp: "DOPPIA FILA!", moto: "MOTORINO!", kick: "MONOPATTINO!", red: "ROSSO!", green: "VERDE!", rain: "PIOGGIA!", rainwash: "LA PIOGGIA LAVA!", sunset: "TRAMONTO", night: "NOTTE",
     n_repel: "Cera repellente", d_repel: "Le cacche scivolano via: 20%, 35%, 50% di possibilità di respingerle.",
     n_wipers: "Tergicristalli automatici", d_wipers: "Puliscono da soli una cacca ogni 45, 32, 20 secondi.",
     n_glass: "Vetro rinforzato", d_glass: "Un vetro in più per livello: resisti a una botta in più.",
@@ -361,7 +382,7 @@ const TX = {
     splat: "SPLAT!", gogo: "GO!", flock: "FLOCK!", clean: "CLEAN!", streak: "DODGES",
     shop: "Shop", back: "Back", buy: "Buy", maxed: "Maxed out", pick: "Choose", using: "In use", level: "Level",
     upH: "Upgrades", carH: "Garage", coinsRow: "Coins", total: "Total", wallet: "Coins: ", have: "You have: ",
-    umbPop: "UMBRELLA", repelled: "BOUNCED!", wiped: "WIPED!", hole: "POTHOLE!", crash: "BANG!",
+    umbPop: "UMBRELLA", repelled: "BOUNCED!", wiped: "WIPED!", hole: "POTHOLE!", crash: "BANG!", dp: "DOUBLE PARKED!", moto: "SCOOTER!", kick: "E-SCOOTER!", red: "RED LIGHT!", green: "GREEN!", rain: "RAIN!", rainwash: "RAIN WASH!", sunset: "SUNSET", night: "NIGHT",
     n_repel: "Repellent wax", d_repel: "Droppings slide right off: 20%, 35%, 50% chance to bounce them.",
     n_wipers: "Auto wipers", d_wipers: "Clean one splat by themselves every 45, 32, 20 seconds.",
     n_glass: "Tough glass", d_glass: "One more windscreen per level: take one more hit.",
@@ -456,6 +477,7 @@ let lastBest = false;
 function reset() {
   birds = []; poops = []; decals = []; items = []; fxs = []; pops = [];
   maxLives = 3 + SAVE.up.glass + curCar().lives;
+  tod0 = pick([0, 0, 0.3, 0.52]); rainOn = false; wxAt = rnd(250, 650); washT = 7; lightAt = rnd(300, 450); todName = "";
   meters = 0; bonus = 0; lives = maxLives; inv = 0; dodged = 0; streak = 0; cornetti = 0; splatFx = null; runCoins = 0;
   car.splats = []; car.x = car.tx = W / 2; car.lane = 0; car.lf = 0; obs = []; obsT = 5; spawnT = 2.4; itemT = 9; flockAt = 400; seg = ""; coinT = 3.5;
   wipeT = WIPE[SAVE.up.wipers]; shieldHits = 0; shieldFx = null;
@@ -534,34 +556,56 @@ function drawBus(p, cx, by, a) {
   R(cx + 44, by - 12, 3, 4, C.head); R(cx - 47, by - 13, 2, 5, C.tail); p.glow(cx + 48, by - 10, 8, C.head, 0.25);
   for (const wx of [cx - 30, cx + 27]) { R(wx - 8, by - 10, 16, 3, RK); wheel(p, wx, by - 4, 6, a, h("#a4a8b0")); }
 }
-const relSpeed = (o) => (o.k === "hole" ? speed : speed * 0.5);
+const FIXED = { hole: 1, dp: 1, kick: 1, light: 1 };
+const relSpeed = (o) => (FIXED[o.k] ? speed : o.k === "moto" ? speed * 0.3 : speed * 0.5);
+const redLight = () => obs.find((o) => o.k === "light" && (o.ph === "yellow" || o.ph === "red"));
 function updateObs(dt, playing) {
   if (playing && meters > 120) {
     obsT -= dt;
+    if (meters >= lightAt && !obs.some((o) => o.k === "light")) {
+      obs.push({ k: "light", lane: -1, x: W + 30, hw: 0, hit: 1, ph: "green", pt: 0, hold: 2.6 });
+      lightAt = meters + rnd(650, 1000);
+    }
+    if (obsT <= 0 && redLight()) obsT = 0.5;
     if (obsT <= 0) {
-      const r = R0(), k = r < 0.45 ? "hole" : r < 0.78 ? "car" : "bus";
-      let lane = R0() < 0.5 ? 0 : 1;
-      const o = { k, lane, x: W + (k === "bus" ? 60 : 40), hw: k === "hole" ? 9 : k === "bus" ? 44 : 20, hit: 0, model: pick(TRAFFIC.filter((m) => m !== SAVE.car)) };
+      const r = R0(), late = meters > 250;
+      const k = r < 0.32 ? "hole" : r < 0.55 ? "car" : r < 0.68 ? "bus" : !late ? "car" : r < 0.8 ? "moto" : r < 0.9 ? "dp" : "kick";
+      let lane = k === "dp" ? 1 : R0() < 0.5 ? 0 : 1;
+      const o = { k, lane, lf: lane, x: W + (k === "bus" ? 60 : 40), hw: k === "hole" || k === "kick" ? 9 : k === "moto" ? 8 : k === "bus" ? 44 : 20, hit: 0, model: pick(TRAFFIC.filter((m) => m !== SAVE.car)), col: pick(PARKC), sw: rnd(0.8, 1.6), rc: pick(SCOOT) };
       const eta = (o.x - car.x) / relSpeed(o);
       // never block both lanes at once: if something in the other lane arrives at about the same time, share its lane
       for (const q of obs) if (q.lane !== lane && Math.abs((q.x - car.x) / relSpeed(q) - eta) < (k === "bus" || q.k === "bus" ? 1.8 : 1.1)) lane = q.lane;
-      o.lane = lane; obs.push(o);
+      o.lane = o.lf = lane;
+      if (k !== "dp" || lane === 1) obs.push(o);
+      if (k === "moto") SND.moto();
       if (k === "bus" && R0() < 0.6) SND.busHonk(); else if (k === "car" && R0() < 0.35) SND.carHonk();
       obsT = rnd(1.6, 3) * Math.max(0.55, 1 - meters / 3000);
     }
   }
   for (const o of obs) {
     o.x -= relSpeed(o) * dt;
-    if (playing && !o.hit && o.lane === carLane() && Math.abs(o.x - car.x) < curCar().hw + o.hw - 4) { o.hit = 1; crash(o); }
+    if (o.k === "moto") {
+      // weaves between the lanes, blinking first; it stops weaving when it is right in front of you
+      if (o.x > car.x + 50) { o.sw -= dt; if (o.sw <= 0) { o.lane = 1 - o.lane; o.sw = rnd(1.1, 2); } }
+      o.lf += (o.lane - o.lf) * Math.min(1, dt * 6);
+    }
+    if (o.k === "light") updateLight(o, dt);
+    if (playing && !o.hit && Math.round(o.lf ?? o.lane) === carLane() && Math.abs(o.x - car.x) < curCar().hw + o.hw - 4) { o.hit = 1; crash(o); }
   }
   obs = obs.filter((o) => o.x > -80);
+}
+function updateLight(o, dt) {
+  if (o.ph === "green" && o.x < car.x + 190 && st === "play") { o.ph = "yellow"; o.pt = 0.8; }
+  else if (o.ph === "yellow") { o.pt -= dt; if (o.pt <= 0) { o.ph = "red"; SND.brake(); pops.push({ x: W / 2, y: 80, s: L("red"), t: 1.6, c: h("#ff5a4a"), big: 1 }); } }
+  else if (o.ph === "red" && speed < 3) { o.hold -= dt; if (o.hold <= 0) { o.ph = "go"; SND.beep(true); pops.push({ x: W / 2, y: 80, s: L("green"), t: 1.2, c: h("#5aff7a"), big: 1 }); } }
 }
 function crash(o) {
   if (inv > 0) return;
   lives--; inv = 1.2; shake = 8; streak = 0;
   const cc = curCar(); car.splats.push({ crack: 1, dx: rnd(-cc.hw * 0.5, cc.hw * 0.2) | 0, dy: -(rnd(cc.h * 0.55, cc.h * 0.8) | 0) });
   addFx(POW, { x: Math.round(car.x), y: Y.carTop - 18, text: o.k === "hole" ? L("hole") : L("crash"), seed: (R0() * 99) | 0 });
-  if (o.k === "hole") SND.hole(); else { SND.crash(); if (R0() < 0.7) setTimeout(SND.carHonk, 200); }
+  if (o.k === "dp" || o.k === "moto" || o.k === "kick") pops.push({ x: car.x, y: Y.carTop - 44, s: L(o.k), t: 1.4, c: C.cream });
+  if (o.k === "hole") SND.hole(); else if (o.k === "kick") SND.kick(); else { SND.crash(); if (o.k === "moto") SND.moto(); if (R0() < 0.7) setTimeout(SND.carHonk, 200); }
   if (lives <= 0) { st = "dying"; dieT = 1.3; stopMusic(0.3); setTimeout(SND.over, 250); }
 }
 function setLane(l) { if (car.lane !== l && (st === "play" || st === "count")) { car.lane = l; SND.lane(); } }
@@ -570,19 +614,47 @@ function setLane(l) { if (car.lane !== l && (st === "play" || st === "count")) {
 function update(dt) {
   t += dt;
   const playing = st === "play";
-  if (st === "play") speed = 90 + Math.min(120, meters * 0.09);
+  if (st === "play") {
+    // traffic lights: brake to the stop line, wait for green
+    let target = 90 + Math.min(120, meters * 0.09);
+    const rl = redLight();
+    if (rl) { const d = rl.x - (car.x + curCar().hw + 12); target = Math.min(target, Math.max(0, d) * 2.4); }
+    speed += (target - speed) * Math.min(1, dt * 3);
+  }
   else if (st === "dying") { speed = Math.max(0, speed - 110 * dt); dieT -= dt; if (dieT <= 0) gameOver(); }
   else if (st === "count") { speed = 50; countT -= dt; if (countT <= 0) st = "play"; }
   else speed = st === "over" ? 0 : 40;
   scroll += speed * dt; car.wheel += speed * dt * 0.25;
   if (playing) meters += (speed * dt) / 10;
 
+  // weather and time of day
+  if (playing && meters >= wxAt) {
+    rainOn = !rainOn && R0() < 0.6;
+    wxAt = meters + (rainOn ? rnd(350, 600) : rnd(450, 800));
+    if (rainOn) pops.push({ x: W / 2, y: 70, s: L("rain"), t: 1.8, c: h("#bcd8ff"), big: 1 });
+  }
+  if (st === "title") rainOn = false;
+  rain += ((rainOn ? 1 : 0) - rain) * Math.min(1, dt * 0.6);
+  rainSound(rain);
+  if (playing && rain > 0.7 && lives < maxLives && car.splats.length) {
+    washT -= dt;
+    if (washT <= 0) { washT = 7; lives++; car.splats.pop(); pops.push({ x: car.x, y: Y.carTop - 34, s: L("rainwash"), t: 1.4, c: C.glassL }); SND.plop(); }
+  }
+  env();
+  if (playing) {
+    const nm = NIGHT > 0.6 ? "night" : SUNSET > 0.5 ? "sunset" : "day";
+    if (todName && nm !== todName && nm !== "day") pops.push({ x: W / 2, y: 96, s: L(nm), t: 1.6, c: C.cream });
+    todName = nm;
+  }
+  // in the rain the car slides: steering and lane changes respond more slowly
+  const grip = curCar().steer * (1 - 0.6 * rain);
   if (playing || st === "count") {
     if (keyDir) car.tx += keyDir * 170 * curCar().steer * dt;
     car.tx = clamp(car.tx, 24, W - 24);
-    car.x += (car.tx - car.x) * Math.min(1, dt * 12 * curCar().steer);
+    const rl = redLight(); if (rl) car.tx = Math.min(car.tx, rl.x - curCar().hw - 6);
+    car.x += (car.tx - car.x) * Math.min(1, dt * 12 * grip);
   }
-  car.lf += (car.lane - car.lf) * Math.min(1, dt * 14 * curCar().steer);
+  car.lf += (car.lane - car.lf) * Math.min(1, dt * 14 * grip);
   if (Math.abs(car.lane - car.lf) < 0.01) car.lf = car.lane;
   updateObs(dt, playing);
   gen();
@@ -591,7 +663,7 @@ function update(dt) {
   if (s !== seg) { if (seg && s === "VIALE JONIO") props.push({ x: scroll + W + 30, k: "metro" }); seg = s; }
 
   spawnT -= dt;
-  if (spawnT <= 0) { spawnBird(false); spawnT = playing ? Math.max(0.42, 1.9 - meters * 0.001) * rnd(0.7, 1.3) : rnd(1.6, 3); }
+  if (spawnT <= 0) { spawnBird(false); spawnT = playing ? Math.max(0.42, 1.9 - meters * 0.001) * rnd(0.7, 1.3) * (1 + 0.25 * NIGHT) : rnd(1.6, 3); }
   if (playing && meters >= flockAt) { flockAt += 500; for (let i = 0; i < 6; i++) spawnBird(true); SND.coo(); pops.push({ x: W / 2, y: 70, s: L("flock"), t: 1.8, c: C.gold, big: 1 }); }
 
   for (const b of birds) {
@@ -728,12 +800,81 @@ function drawTrees() {
     }
   }
 }
+// time of day runs with the distance: day, sunset, night, dawn. [position, night, sunset]
+const TOD_LEN = 2600, TODK = [[0, 0, 0], [0.32, 0, 0], [0.42, 0, 1], [0.5, 1, 0.3], [0.56, 1, 0], [0.86, 1, 0], [0.93, 0.35, 0.7], [1, 0, 0]];
+const SKY_SET = ["#3c3a78", "#5a4688", "#80508a", "#b05e80", "#d8706e", "#ec8a5a", "#f8a85a", "#ffc878"].map(h);
+const SKY_NIGHT = ["#070a1c", "#0a0e24", "#0e142e", "#121a38", "#182242", "#1e2a4c", "#263456", "#30405e"].map(h);
+const SKY_RAIN = ["#5a6270", "#626a78", "#6a727e", "#727a84", "#7a828a", "#828890", "#8a9096", "#92989c"].map(h);
+const TINT_SET = [1.04, 0.84, 0.74], TINT_NIGHT = [0.34, 0.4, 0.66], TINT_RAIN = [0.8, 0.82, 0.88];
+let TINT = [1, 1, 1], SKYROW = [];
+const lerp = (a, b, k) => a + (b - a) * k;
+const cR = (c) => c & 255, cG = (c) => (c >>> 8) & 255, cB = (c) => (c >>> 16) & 255;
+const pack = (r, g, b) => ((255 << 24) | (clamp(b | 0, 0, 255) << 16) | (clamp(g | 0, 0, 255) << 8) | clamp(r | 0, 0, 255)) >>> 0;
+const mixC = (a, b, k) => pack(lerp(cR(a), cR(b), k), lerp(cG(a), cG(b), k), lerp(cB(a), cB(b), k));
+function env() {
+  const ph = st === "title" ? 0.1 : (tod0 + meters / TOD_LEN) % 1;
+  let i = 0; while (TODK[i + 1][0] < ph) i++;
+  const [a, b] = [TODK[i], TODK[i + 1]], k = (ph - a[0]) / (b[0] - a[0]);
+  NIGHT = lerp(a[1], b[1], k); SUNSET = lerp(a[2], b[2], k);
+  TINT = [0, 1, 2].map((j) => { let v = lerp(1, TINT_SET[j], SUNSET); v = lerp(v, TINT_NIGHT[j], NIGHT); return lerp(v, v * TINT_RAIN[j], rain); });
+}
+function tintPx(c) { return pack(cR(c) * TINT[0], cG(c) * TINT[1], cB(c) * TINT[2]); }
+function tintFrame() {
+  if (TINT[0] > 0.995 && TINT[1] > 0.995 && TINT[2] > 0.995) return;
+  const Cc = F.color, n = Cc.length, kr = TINT[0], kg = TINT[1], kb = TINT[2];
+  for (let i = 0; i < n; i++) {
+    const c = Cc[i];
+    if (!c || (EM[i] && EM[i] === c)) continue;
+    Cc[i] = (c & 0xff000000) | (Math.min(255, ((c >>> 16) & 255) * kb) << 16) | (Math.min(255, ((c >>> 8) & 255) * kg) << 8) | Math.min(255, (c & 255) * kr);
+  }
+}
+const STARS = Array.from({ length: 46 }, (_, i) => [(i * 97 + 13) % 240, (i * 53 + 7) % 150 + 8, i % 5 === 0]);
+// after the tint: stars and the moon only where the sky still shows, lit windows, rain
+function drawNight() {
+  const p = P(), Cc = F.color, FW = F.w;
+  if (NIGHT > 0.3) {
+    const a = (NIGHT - 0.3) / 0.7;
+    for (const [sx, sy, big] of STARS) {
+      const y = sy + 26, i = y * FW + sx;
+      if (Cc[i] === tintPx(SKYROW[y] || 0) && (Math.sin(t * 2 + sx) > -0.6 || big)) { Cc[i] = mixC(Cc[i], h("#f4f4ff"), a * (big ? 1 : 0.7)) | 0; }
+    }
+    const mx = 44, my = 64, mc = mixC(h("#28304a"), h("#f4eed0"), a);
+    for (let y = -7; y <= 7; y++) for (let x = -7; x <= 7; x++) {
+      if (x * x + y * y > 49 || (x - 3) * (x - 3) + (y + 1) * (y + 1) < 30) continue;
+      const i = (my + y) * FW + mx + x;
+      if (Cc[i] === tintPx(SKYROW[my + y] || 0)) Cc[i] = mc;
+    }
+    p.glow(mx, my, 24, h("#c8d0ff"), 0.25 * a);
+  }
+  if (rain > 0.02) {
+    const n = Math.round(90 * rain), rc = h("#b8c8dc");
+    for (let i = 0; i < n; i++) {
+      const sx = ((i * 7919) % 997) / 997, sy = ((i * 6271) % 991) / 991;
+      const y = ((sy * H + t * 420) % (H + 20)) - 10, x = ((sx * (W + 40) - t * 90 - (y * 0.22)) % (W + 40) + W + 40) % (W + 40) - 20;
+      p.line(x, y, x - 2, y + 7, rc, 0.55);
+    }
+    for (let i = 0; i < 10 * rain; i++) {
+      const k = Math.floor(t * 6) + i * 31, rx = (k * 73) % W, ry = Y.road + 6 + ((k * 37) % (Y.front - Y.road - 10));
+      R(rx, ry, 3, 1, h("#9aa6b4"));
+    }
+  }
+}
 function drawSky() {
   const top = Y.base, n = SKY.length;
-  for (let i = 0; i < n; i++) R(0, Math.floor((i * top) / n), W, Math.ceil(top / n) + 1, SKY[i]);
-  const p = P(), sx = W - 46, sy = 58;
-  p.glow(sx, sy, 46, C.sunGlow, 0.35);
-  p.circle(sx, sy, 9, C.sun);
+  for (let i = 0; i < n; i++) {
+    let c = mixC(SKY[i], SKY_SET[i], SUNSET); c = mixC(c, SKY_NIGHT[i], NIGHT); c = mixC(c, SKY_RAIN[i], rain * 0.8);
+    // pre-divide by the tint so that the sky ends up exactly this colour
+    c = pack(cR(c) / TINT[0], cG(c) / TINT[1], cB(c) / TINT[2]);
+    const y0 = Math.floor((i * top) / n), hh = Math.ceil(top / n) + 1;
+    R(0, y0, W, hh, c);
+    for (let y = y0; y < y0 + hh; y++) SKYROW[y] = c;
+  }
+  const p = P(), sx = W - 46, sy = Math.round(58 + SUNSET * 70 + NIGHT * 140);
+  if (NIGHT < 0.8) {
+    const k = 1 - NIGHT / 0.8;
+    p.glow(sx, sy, 46, C.sunGlow, 0.35 * k * (1 - rain * 0.8));
+    p.circle(sx, sy, 9, mixC(C.sun, h("#ff9050"), SUNSET));
+  }
   // little pixel clouds drifting slowly
   for (let i = 0; i < 4; i++) {
     const w = 30 + i * 9, x = ((i * 97 - scroll * 0.04) % (W + 80) + W + 80) % (W + 80) - 40, y = 30 + i * 26;
@@ -765,6 +906,7 @@ function drawB(b, ox) {
       if (k < 2) { R(wx, y, 7, 9, b.sh); R(wx + 3, y, 1, 9, b.d); }
       else if (k < 4) { R(wx, y, 2, 9, b.sh); R(wx + 5, y, 2, 9, b.sh); }
       else if (k === 4) { R(wx + 2, y + 1, 3, 3, C.cream); }
+      if (NIGHT > 0.35 && (k === 4 || k === 1 || ((r * 3 + c * 5 + b.s) % 7 === 0)) && ((r * 11 + c * 3 + b.s) % 10) / 10 < NIGHT) lit(() => { R(wx, y, 7, 9, h("#ffd27a")); R(wx + 3, y, 1, 9, h("#e0a850")); });
     }
     if (b.bal && r % 2 === 1) {
       R(x + 3, y + 9, w - 7, 1, C.ink); R(x + 3, y + 13, w - 7, 1, C.ink);
@@ -786,13 +928,16 @@ function drawProps() {
   for (const q of props) {
     const x = Math.round(q.x - scroll);
     if (x < -40 || x > W + 40) continue;
-    if (q.k === "lamp") { R(x, by - 66, 2, 66, C.pole); R(x, by - 66, 9, 2, C.pole); R(x + 7, by - 64, 4, 3, C.head); R(x - 1, by - 3, 4, 3, C.pole); }
+    if (q.k === "lamp") {
+      R(x, by - 66, 2, 66, C.pole); R(x, by - 66, 9, 2, C.pole); R(x - 1, by - 3, 4, 3, C.pole);
+      if (NIGHT > 0.2) { lit(() => R(x + 7, by - 64, 4, 3, C.head)); p.glow(x + 9, by - 60, 30, C.head, 0.45 * NIGHT); p.glow(x + 9, by - 4, 22, C.head, 0.25 * NIGHT); }
+      else R(x + 7, by - 64, 4, 3, C.head);
+    }
+    else if (q.k === "parked") drawParked(p, x, by + 3, q.pc, q.tk, false);
     else if (q.k === "bin") {
       R(x, by - 15, 22, 13, C.bin); R(x - 1, by - 17, 24, 3, C.binD); R(x + 2, by - 2, 2, 2, C.ink); R(x + 18, by - 2, 2, 2, C.ink);
       R(x + 20, by - 9, 7, 7, C.bag); R(x + 22, by - 11, 3, 2, C.bag); R(x - 6, by - 6, 6, 5, h("#e8e8e0")); R(x + 4, by - 20, 6, 4, C.bag);
-    } else if (q.k === "scooter") {
-      R(x, by - 10, 14, 4, q.c); R(x + 2, by - 13, 7, 3, C.ink); R(x + 12, by - 18, 2, 9, C.pole); R(x + 10, by - 19, 5, 1, C.pole);
-      p.circle(x + 1, by - 4, 3, C.tire); p.circle(x + 13, by - 4, 3, C.tire);
+    } else if (q.k === "scooter") { drawVespa(p, x, by, q.c, q.top);
     } else if (q.k === "bus") {
       R(x, by - 50, 2, 50, C.pole); R(x - 8, by - 58, 18, 10, h("#e8e8e8")); R(x - 8, by - 58, 18, 2, h("#d0602a"));
       p.text("BUS", x + 1, by - 55, C.ink, { align: "center" });
@@ -805,6 +950,52 @@ function drawProps() {
       R(x - 16, by - 73, 35, 9, C.metroW); p.text("JONIO", x + 2, by - 71, C.red, { align: "center" });
       R(x + 10, by - 10, 34, 10, h("#2a2a2a")); R(x + 10, by - 16, 34, 1, C.red); R(x + 10, by - 16, 1, 6, C.red); R(x + 43, by - 16, 1, 6, C.red);
     }
+  }
+}
+// a small parked car, as seen side-on (Roman colours, sometimes with a parking ticket)
+function drawParked(p, x, by, pc, tk, hazard) {
+  const [c, d] = pc;
+  p.rect(x - 19, by - 2, 39, 3, C.shadow, 0.45);
+  R(x - 18, by - 13, 37, 8, c); R(x - 17, by - 14, 35, 1, c); R(x - 18, by - 6, 37, 2, d);
+  R(x - 12, by - 21, 22, 7, c); R(x - 11, by - 22, 19, 1, c); R(x - 14, by - 17, 2, 3, c); R(x + 10, by - 18, 3, 4, c);
+  R(x - 11, by - 20, 9, 6, C.glass); R(x, by - 20, 9, 6, C.glass); R(x + 9, by - 18, 2, 4, C.glass);
+  R(x - 10, by - 20, 3, 1, C.glassL); R(x + 1, by - 20, 3, 1, C.glassL);
+  R(x - 1, by - 13, 1, 8, d); R(x - 7, by - 11, 3, 1, d); R(x + 3, by - 11, 3, 1, d); R(x + 11, by - 16, 2, 2, d);
+  R(x - 20, by - 7, 4, 2, C.bumper); R(x + 17, by - 7, 4, 2, C.bumper);
+  const blink = hazard && Math.floor(t * 3) % 2;
+  R(x + 17, by - 12, 2, 2, blink ? h("#ffa020") : C.head); R(x - 19, by - 12, 2, 2, blink ? h("#ffa020") : C.tail);
+  if (blink && NIGHT > 0.2) { p.glow(x + 18, by - 11, 10, h("#ffa020"), 0.5); p.glow(x - 18, by - 11, 10, h("#ffa020"), 0.5); }
+  if (tk) { R(x + 3, by - 18, 3, 2, C.white); R(x + 3, by - 16, 3, 1, h("#e8d8a0")); }
+  for (const wx of [x - 10, x + 11]) { p.circle(wx, by - 3, 4, C.tire); p.circle(wx, by - 3, 1.6, C.hub); }
+}
+// a Vespa-style scooter, parked or ridden
+function drawVespa(p, x, by, c, top, rider) {
+  const d = h("#2a2a30");
+  p.rect(x - 9, by - 1, 19, 2, C.shadow, 0.4);
+  for (const wx of [x - 6, x + 7]) { p.circle(wx, by - 3, 3, C.tire); R(wx, by - 3, 1, 1, C.hub); }
+  p.ellipse(x - 4, by - 8, 6, 4, c); R(x - 9, by - 9, 9, 4, c); R(x - 1, by - 6, 7, 2, d);
+  R(x + 5, by - 15, 3, 10, c); R(x + 6, by - 16, 2, 1, c); p.ellipse(x + 7, by - 6, 3, 2, c);
+  R(x - 8, by - 13, 8, 2, C.ink); R(x - 7, by - 14, 6, 1, C.ink);
+  R(x + 6, by - 20, 1, 5, C.pole); R(x + 3, by - 21, 7, 1, C.pole); R(x + 4, by - 23, 1, 2, C.pole);
+  R(x + 7, by - 19, 2, 2, C.head);
+  if (top) { R(x - 11, by - 17, 6, 4, d); R(x - 10, by - 18, 4, 1, d); }
+  if (rider) {
+    const [jk, hm] = rider;
+    R(x - 5, by - 18, 5, 4, h("#2a3a5a")); R(x - 4, by - 26, 5, 9, jk); R(x, by - 23, 6, 2, jk);
+    p.circle(x - 1, by - 29, 3, hm); R(x + 1, by - 30, 2, 2, C.glass);
+  }
+}
+function drawLight(o) {
+  const x = Math.round(o.x), by = Y.road, p = P();
+  for (let y = by + 4; y < Y.front - 2; y += 6) R(x + 6, y, 16, 3, C.dash);
+  R(x, by + 3, 3, Y.front - by - 4, C.white);
+  R(x - 4, by - 64, 2, 64, C.pole); R(x - 5, by - 3, 4, 3, C.pole);
+  R(x - 8, by - 84, 10, 22, h("#1a1a1e")); R(x - 9, by - 85, 12, 1, h("#2a2a30"));
+  const on = o.ph === "red" ? 0 : o.ph === "yellow" ? 1 : 2, cols = [["#ff3a2a", "#4a1814"], ["#ffc020", "#4a3a14"], ["#3aff6a", "#143a1e"]];
+  for (let i = 0; i < 3; i++) {
+    const c = h(cols[i][i === on ? 0 : 1]);
+    lit(() => { R(x - 5, by - 81 + i * 6, 4, 4, c); R(x - 6, by - 80 + i * 6, 6, 2, c); });
+    if (i === on) p.glow(x - 3, by - 79 + i * 6, 12, c, 0.5 + 0.3 * NIGHT);
   }
 }
 function drawRoad() {
@@ -937,8 +1128,21 @@ function drawCabrio(p, cx, by, a) {
 function drawObs(lane) {
   const p = P();
   for (const o of obs) {
-    if (o.lane !== lane) continue;
-    const x = Math.round(o.x), gy = laneBase(lane);
+    if (o.k === "light" || Math.round(o.lf ?? o.lane) !== lane) continue;
+    const x = Math.round(o.x), gy = o.k === "moto" ? Math.round(laneBase(0) + (laneBase(1) - laneBase(0)) * o.lf) : laneBase(lane);
+    if (o.k === "moto") {
+      drawVespa(p, x, gy, o.rc, false, [o.col[0], o.col[1]]);
+      if (o.sw < 0.5 && o.x > car.x + 50 && Math.floor(t * 8) % 2) R(x + 9, gy - 12, 2, 2, h("#ffa020"));
+      continue;
+    }
+    if (o.k === "dp") { drawParked(p, x, gy, o.col, false, true); continue; }
+    if (o.k === "kick") {
+      p.rect(x - 11, gy - 1, 24, 2, C.shadow, 0.4);
+      R(x - 10, gy - 4, 16, 2, h("#2a2a2e")); p.line(x + 6, gy - 4, x + 14, gy - 12, h("#7ad03a")); p.line(x + 7, gy - 4, x + 15, gy - 12, h("#7ad03a"));
+      R(x + 13, gy - 15, 2, 6, h("#2a2a2e")); R(x - 6, gy - 6, 8, 2, h("#7ad03a"));
+      p.circle(x - 9, gy - 2, 2, C.tire); p.circle(x + 5, gy - 2, 2, C.tire);
+      continue;
+    }
     if (o.k === "hole") {
       R(x - 11, gy - 5, 22, 5, C.roadD); R(x - 9, gy - 6, 18, 1, C.roadD); R(x - 8, gy - 4, 16, 3, h("#232127")); R(x - 6, gy - 5, 10, 1, h("#2e2b33"));
       R(x - 11, gy, 22, 1, C.roadL); R(x - 13, gy - 3, 2, 1, C.roadD); R(x + 11, gy - 2, 3, 1, C.roadD);
@@ -989,15 +1193,20 @@ function drawHud() {
 
 function draw() {
   clearFrame(F);
+  if (EM.length !== F.color.length) EM = new Uint32Array(F.color.length); else EM.fill(0);
+  env();
   drawSky(); drawFar();
   const bs = scroll * 0.55;
   for (const b of bldgs) drawB(b, bs);
   drawRoad(); drawTrees(); drawProps(); drawDecals();
   for (const f of fxs) if (f.layer === "world") f.fx.draw(F);
+  for (const o of obs) if (o.k === "light") drawLight(o);
   drawMarkers();
   for (const l of [1, 0]) { drawItems(l); drawObs(l); if (carLane() === l) drawCar(); }
   for (const b of birds) b.fx.draw(F);
   drawPoops(); drawFront();
+  if (NIGHT > 0.15) { const p = P(), hx = car.x + curCar().hw + 2; p.glow(hx + 10, Y.car - 8, 26, C.head, 0.4 * NIGHT); p.glow(hx + 28, Y.car - 2, 20, C.head, 0.25 * NIGHT); }
+  tintFrame(); drawNight();
   for (const f of fxs) if (f.layer === "top") f.fx.draw(F);
   drawSplatFx();
   drawHud();
@@ -1044,6 +1253,7 @@ addEventListener("keyup", (e) => {
   if ((e.key === "ArrowRight" || e.key === "d" || e.key === "D") && keyDir > 0) keyDir = 0;
 });
 function setPause(v) {
+  setTimeout(() => rainSound(rain), 0);
   if (AC && musOn) musBus.gain.setTargetAtTime(v ? 0 : 0.5, AC.currentTime, 0.05);
   paused = v; $("pause").hidden = !v;
   if (v) $("resume").focus({ preventScroll: true }); else last = performance.now();
