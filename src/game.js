@@ -14,6 +14,7 @@ import * as CONFETTI from "/home/user/patch-gg/pixelfx/src/fx/ui/confetti.js";
 import * as COIN from "/home/user/patch-gg/pixelfx/src/fx/pickups/coin-spin.js";
 import * as SHIELD from "/home/user/patch-gg/pixelfx/src/fx/holy/divine-shield.js";
 import * as SPARK from "/home/user/patch-gg/pixelfx/src/fx/impacts/hit-spark.js";
+import * as ZAP from "/home/user/patch-gg/pixelfx/src/fx/lightning/zap-hit.js";
 
 const $ = (id) => document.getElementById(id);
 const cv = $("cv"), ctx = cv.getContext("2d"), cab = $("cab");
@@ -26,6 +27,7 @@ const h = hex;
 
 // ---------- palettes
 const PAL = {
+  turbo: ["#3a1a08", "#a83a10", "#ff6a1a", "#ffa830", "#ffe066", "#a3dcff", "#ffffff"],
   pigeon: ["#121418", "#262a32", "#3c424c", "#59606c", "#7c8490", "#a8b0bc", "#e2e6ec"],
   pigeonNeck: ["#1e2a3a", "#2f6a56", "#6a5a9a", "#a8d0b8"],
   gull: ["#2a2e36", "#5a626e", "#8a94a0", "#b8c0ca", "#dde2e8", "#f2f4f6", "#ffffff"],
@@ -127,6 +129,11 @@ let maxLives = 3, runCoins = 0, wipeT = 0, shieldHits = 0, shieldFx = null, coin
 // the road shield (scudo): a power-up found on the road; for SCUDO_T seconds nothing can hurt the car
 const SCUDO_T = 8;
 let scudoT = 0, scudoAt = 450, scudoFx = null, scudoTick = 0;
+// the turbo: a Roman moka pot found on the road. For TURBO_T seconds you go TURBO_K times faster and every metre
+// counts double; droppings are blown off by the wind and potholes are jumped, but hitting traffic ends it
+// (no damage, just a screech). With the shield on as well, the shield takes the knocks and the turbo keeps going.
+const TURBO_T = 6, TURBO_K = 1.6;
+let turboT = 0, turboAt = 700, turboTick = 0, turboM = 0, turboGain = 0, turboPop = 0;
 const coinFx = createFx(COIN, { seed: 3 });
 
 // ---------- state
@@ -280,6 +287,10 @@ const SND = {
   ting: () => { tone(2400, 1800, 0.18, "triangle", 0.05); tone(3200, 2600, 0.1, "sine", 0.03, 0.02); },
   bonk: () => { tone(1600, 900, 0.15, "triangle", 0.06); noise(0.18, 0.18, 900); tone(200, 120, 0.15, "square", 0.04); },
   scudoTick: () => tone(1760, 1760, 0.04, "triangle", 0.035),
+  turbo: () => { tone(110, 880, 0.55, "sawtooth", 0.035); tone(220, 1760, 0.5, "square", 0.02, 0.05); noise(0.6, 0.12, 2500, 0, "bandpass"); [784, 1047, 1568].forEach((f, i) => tone(f, f, 0.08, "square", 0.035, 0.45 + i * 0.06)); },
+  turboTick: () => tone(1175, 1175, 0.04, "square", 0.03),
+  turboEnd: () => { tone(700, 140, 0.45, "sawtooth", 0.03); noise(0.3, 0.08, 1200, 0, "bandpass"); },
+  whoosh: () => noise(0.18, 0.1, 1800, 0, "bandpass"),
   scudoEnd: () => { [1047, 784, 523].forEach((f, i) => tone(f, f * 0.98, 0.12, "triangle", 0.05, i * 0.08)); },
   kick: () => { noise(0.2, 0.3, 1800, 0, "bandpass"); [900, 700, 1100].forEach((f, i) => tone(f, f * 0.8, 0.05, "square", 0.03, i * 0.05)); },
 };
@@ -295,6 +306,20 @@ function rainSound(k) {
     rainSrc.connect(hp).connect(lp).connect(rainGain).connect(sfxBus); rainSrc.start();
   }
   if (rainGain) rainGain.gain.setTargetAtTime(sfxOn() && !paused ? 0.07 * k : 0, AC.currentTime, 0.2);
+}
+// the turbo's engine roar: a low buzz that follows the speed while the turbo lasts
+let humOsc = null, humGain = null;
+function turboSound(on) {
+  if (!AC) return;
+  if (!humOsc && on) {
+    humOsc = AC.createOscillator(); humOsc.type = "sawtooth";
+    const lp = AC.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 700;
+    humGain = AC.createGain(); humGain.gain.value = 0;
+    humOsc.connect(lp).connect(humGain).connect(sfxBus); humOsc.start();
+  }
+  if (!humOsc) return;
+  humOsc.frequency.setTargetAtTime(50 + speed * 0.35, AC.currentTime, 0.1);
+  humGain.gain.setTargetAtTime(on && sfxOn() && !paused ? 0.035 : 0, AC.currentTime, 0.08);
 }
 // ---------- music: original chiptune in A minor, tarantella-flavoured. Lead square, triangle bass, noise drums.
 // "." = rest, "-" = hold the previous note. 8 eighth notes per bar, 16 bars: A (minor) then B (relative major).
@@ -330,7 +355,7 @@ function mDrum(k, t) {
 function musTick() {
   if (!AC || !musOn) return;
   // a little faster the further you drive
-  const sp = 60 / (144 + Math.min(36, meters / 120)) / 2;
+  const sp = 60 / (144 + Math.min(36, meters / 120)) / 2 / (turboT > 0 ? 1.2 : 1);
   while (musNext < AC.currentTime + 0.2) {
     const t = musNext, i = musStep % LEAD.length, bar = (i / 8) | 0, st8 = i % 8;
     if (!paused) {
@@ -408,6 +433,7 @@ const TX = {
     sv_allQ: "Sicuro? Tocca ancora", dgOff: "Spegni menu debug",
     i_light: "SEMAFORO", i_wash: "LAVAGGIO", i_wx: "METEO", i_flock: "STORMO", i_god: "INVINCIBILE", i_scudo: "SCUDO",
     scudoPop: "SCUDO!", blocked: "PARATA!", ev_scudo: "Scudo",
+    turboPop: "TURBO!", turboSub: "PUNTI X2", blown: "VOLATA VIA!", screech: "FRENATA!", ev_turbo: "Turbo", i_turbo: "TURBO",
   },
   en: {
     aria: "Game screen: a red car on a Roman street, pigeons overhead",
@@ -452,6 +478,7 @@ const TX = {
     sv_allQ: "Sure? Tap again", dgOff: "Turn debug menu off",
     i_light: "LIGHT", i_wash: "WASH", i_wx: "WEATHER", i_flock: "FLOCK", i_god: "INVINCIBLE", i_scudo: "SHIELD",
     scudoPop: "SHIELD!", blocked: "BLOCKED!", ev_scudo: "Shield",
+    turboPop: "TURBO!", turboSub: "POINTS X2", blown: "BLOWN AWAY!", screech: "SCREECH!", ev_turbo: "Turbo", i_turbo: "TURBO",
   },
 };
 let lang = "it";
@@ -594,6 +621,7 @@ function reset() {
   meters = 0; bonus = 0; lives = maxLives; inv = 0; dodged = 0; streak = 0; cornetti = 0; splatFx = null; runCoins = 0;
   car.splats = []; car.x = car.tx = W / 2; car.lane = 0; car.lf = 0; car.hop = 0; obs = []; obsT = 5; spawnT = 2.4; itemT = 9; flockAt = 400; seg = ""; coinT = 3.5;
   wipeT = WIPE[SAVE.up.wipers]; shieldHits = 0; shieldFx = null; scudoT = 0; scudoFx = null; scudoAt = rnd(350, 600);
+  turboT = 0; turboM = 0; turboGain = 0; turboAt = rnd(550, 850);
   if (SAVE.umb > 0) { SAVE.umb--; store(); shieldHits = 3; shieldFx = createFx(SHIELD, { palette: PAL.bubble, seed: 4 }); }
 }
 function start() {
@@ -606,7 +634,7 @@ function start() {
   SND.beep(false); setTimeout(() => SND.beep(false), 730); setTimeout(() => SND.beep(false), 1460); setTimeout(() => { SND.beep(true); SND.horn(); if (st === "play" || st === "count") startMusic(); }, 2200);
 }
 function gameOver() {
-  st = "over"; stopMusic(0.2); scudoT = 0; scudoFx = null;
+  st = "over"; stopMusic(0.2); scudoT = 0; scudoFx = null; turboT = 0; turboSound(false);
   const score = Math.floor(meters) + bonus, isBest = score > best;
   if (isBest) { best = score; try { localStorage.setItem("piccioni-best", String(best)); } catch (e) {} }
   $("o-score").textContent = score;
@@ -633,6 +661,13 @@ function hit(p) {
     addFx(SPARK, { x: Math.round(p.x), y: Y.carTop - 12, palette: PAL.gold, seed: (R0() * 99) | 0 });
     decals.push({ x: p.x + scroll + (p.x < car.x ? -26 : 26), y: landY(carLane()) + 2, big: p.big });
     SND.ting(); return;
+  }
+  if (turboT > 0) {
+    // at turbo speed the wind blows droppings off the car: they land behind it
+    addFx(SPARK, { x: Math.round(p.x), y: Y.carTop - 6, palette: PAL.turbo, seed: (R0() * 99) | 0 });
+    decals.push({ x: p.x + scroll - 30, y: landY(carLane()) + 2, big: p.big });
+    if (t > turboPop) { turboPop = t + 1.2; pops.push({ x: car.x, y: Y.carTop - 36, s: L("blown"), t: 1, c: h("#ffa830") }); }
+    SND.whoosh(); return;
   }
   if (shieldHits > 0) {
     shieldHits--; shake = 2;
@@ -766,7 +801,7 @@ function updateWash(o) {
 // a dropping that lands on the car wash roof (or on the car while it is still coming out) does no harm
 const washRoof = (q) => obs.find((o) => o.k === "wash" && o.lane === q.lane && (Math.abs(q.x - o.x) < WASH_L + 4 || (o.hit === 1 && Math.abs(q.x - car.x) < curCar().hw + 8)) && q.y >= laneBase(o.lane) - 52);
 function updateLight(o, dt) {
-  if (o.ph === "green" && o.x < car.x + 190 && st === "play") { o.ph = "yellow"; o.pt = 0.8; }
+  if (o.ph === "green" && o.x < car.x + (turboT > 0 ? 320 : 190) && st === "play") { o.ph = "yellow"; o.pt = 0.8; }
   else if (o.ph === "yellow") { o.pt -= dt; if (o.pt <= 0) { o.ph = "red"; SND.brake(); pops.push({ x: W / 2, y: 80, s: L("red"), t: 1.6, c: h("#ff5a4a"), big: 1 }); } }
   else if (o.ph === "red" && speed < 3) { o.hold -= dt; if (o.hold <= 0) { o.ph = "go"; SND.beep(true); pops.push({ x: W / 2, y: 80, s: L("green"), t: 1.2, c: h("#5aff7a"), big: 1 }); } }
 }
@@ -785,6 +820,14 @@ function crash(o) {
     pops.push({ x: car.x, y: Y.carTop - 44, s: L("blocked"), t: 1.1, c: C.gold });
     SND.bonk(); return;
   }
+  if (turboT > 0) {
+    // potholes are flown over; anything else brings the turbo to a screeching end, but does no damage
+    if (o.k === "hole") { jump(); return; }
+    endTurbo(); inv = 1; shake = 5;
+    addFx(SPARK, { x: Math.round(car.x + curCar().hw), y: Y.car - 10, palette: PAL.turbo, seed: (R0() * 99) | 0 });
+    pops.push({ x: car.x, y: Y.carTop - 44, s: L("screech"), t: 1.3, c: h("#ff8a2a") });
+    SND.brake(); SND.bonk(); return;
+  }
   lives--; inv = 1.2; shake = 8; streak = 0;
   const cc = curCar(); car.splats.push({ crack: 1, dx: rnd(-cc.hw * 0.5, cc.hw * 0.2) | 0, dy: -(rnd(cc.h * 0.55, cc.h * 0.8) | 0) });
   addFx(POW, { x: Math.round(car.x), y: Y.carTop - 18, text: o.k === "hole" ? L("hole") : L("crash"), seed: (R0() * 99) | 0 });
@@ -792,6 +835,23 @@ function crash(o) {
   if (o.k === "hole") SND.hole(); else if (o.k === "kick") SND.kick(); else { SND.crash(); if (o.k === "moto") SND.moto(); if (R0() < 0.7) setTimeout(SND.carHonk, 200); }
   if (lives <= 0 && (tut >= 0 || DBG.god)) lives = 1;
   if (lives <= 0) { st = "dying"; dieT = 1.3; stopMusic(0.3); setTimeout(SND.over, 250); }
+}
+function startTurbo() {
+  if (turboT <= 0) { turboM = 0; turboGain = 0; }
+  turboT = TURBO_T; turboTick = 0;
+  // keep traffic lights away while it lasts: braking hard from turbo speed is no fun
+  lightAt = Math.max(lightAt, meters + 260);
+  addFx(ZAP, { x: Math.round(car.x), y: Y.carTop + 6, palette: PAL.turbo, seed: 21 });
+  addFx(BURST, { x: Math.round(car.x), y: Y.carTop, palette: PAL.turbo, seed: 22 });
+  pops.push({ x: W / 2, y: 80, s: L("turboPop"), t: 1.6, c: h("#ffa830"), big: 1 });
+  pops.push({ x: W / 2, y: 98, s: L("turboSub"), t: 1.6, c: C.cream });
+  SND.turbo();
+}
+function endTurbo() {
+  turboT = 0; turboSound(false);
+  addFx(POOF, { x: Math.round(car.x - curCar().hw - 4), y: Y.car - 6, palette: PAL.splash, seed: 16 });
+  if (turboGain > 0) pops.push({ x: car.x, y: Y.carTop - 30, s: "+" + turboGain, t: 1.4, c: h("#ffa830") });
+  SND.turboEnd();
 }
 function setLane(l) { if (car.lane !== l && (st === "play" || st === "count")) { car.lane = l; SND.lane(); } }
 
@@ -802,7 +862,7 @@ function update(dt) {
   if (st === "play" && tut >= 0) { speed = 60; tutUpdate(dt); }
   else if (st === "play") {
     // traffic lights: brake to the stop line, wait for green
-    let target = 90 + Math.min(120, meters * 0.09);
+    let target = (90 + Math.min(120, meters * 0.09)) * (turboT > 0 ? TURBO_K : 1);
     const rl = redLight();
     if (rl) {
       // brake to the stop line; once stopped the car stays put until green, so you can drive back and dodge freely
@@ -898,6 +958,12 @@ function update(dt) {
       if (scudoT > 0 || items.some((i) => i.k === "scudo")) scudoAt = meters + 100;
       else { items.push({ x: scroll + W + 20, k: "scudo", ph: 0, lane: R0() < 0.5 ? 0 : 1 }); scudoAt = meters + rnd(700, 1100); }
     }
+    if (meters >= turboAt) {
+      // not while one is going, not next to a shield pickup, not with a traffic light coming
+      const lightNear = meters >= lightAt - 60 || obs.some((o) => o.k === "light" && o.x > car.x - 40);
+      if (turboT > 0 || lightNear || items.some((i) => i.k === "turbo" || i.k === "scudo")) turboAt = meters + 60;
+      else { items.push({ x: scroll + W + 20, k: "turbo", ph: 0, lane: R0() < 0.5 ? 0 : 1 }); turboAt = meters + rnd(800, 1300); }
+    }
     coinT -= dt;
     if (coinT <= 0) { const n = 3 + ((R0() * 4) | 0), x0 = scroll + W + 20; const ln = R0() < 0.5 ? 0 : 1; for (let i = 0; i < n; i++) items.push({ x: x0 + i * 16, k: "coin", ph: i, lane: ln }); coinT = rnd(2.5, 4.5); }
     if (WIPE[SAVE.up.wipers] && lives < maxLives) {
@@ -916,6 +982,14 @@ function update(dt) {
     if (scudoT < 2 && scudoT > 0) { scudoTick -= dt; if (scudoTick <= 0) { scudoTick = 0.5; SND.scudoTick(); } }
     if (scudoT <= 0) { scudoT = 0; scudoFx = null; addFx(POOF, { x: Math.round(car.x), y: Y.carTop + 4, palette: PAL.gold, seed: 15 }); SND.scudoEnd(); }
   }
+  if (turboT > 0 && (playing || st === "dying")) {
+    turboT -= dt;
+    // every metre counts double while it lasts
+    if (playing) { turboM += (speed * dt) / 10; const k = Math.floor(turboM); bonus += k; turboGain += k; turboM -= k; }
+    if (turboT < 2 && turboT > 0) { turboTick -= dt; if (turboTick <= 0) { turboTick = 0.5; SND.turboTick(); } }
+    if (turboT <= 0) endTurbo();
+  }
+  turboSound(turboT > 0 && (playing || st === "dying"));
   const mag = MAGNET[SAVE.up.magnet];
   for (const it of items) {
     let ix = it.x - scroll;
@@ -932,6 +1006,8 @@ function update(dt) {
         addFx(POOF, { x: Math.round(car.x), y: Y.carTop + 6, palette: PAL.soap, seed: (R0() * 99) | 0 });
         addFx(BURST, { x: Math.round(car.x), y: Y.carTop, palette: PAL.soap, seed: 3 });
         pops.push({ x: car.x, y: Y.carTop - 34, s: L("clean"), t: 1.2, c: C.glassL }); SND.sponge();
+      } else if (it.k === "turbo") {
+        startTurbo();
       } else if (it.k === "scudo") {
         scudoT = SCUDO_T; scudoTick = 0;
         if (!scudoFx) scudoFx = createFx(SHIELD, { radius: 31, seed: 6 });
@@ -1243,6 +1319,7 @@ function drawItems(lane) {
     const x = Math.round(it.x - scroll), y = Math.round(gy - 6 + Math.sin(t * 5 + it.ph) * 2);
     p.rect(x - 6, gy + 2, 12, 2, C.shadow, 0.5);
     if (it.k === "scudo") { drawScudo(p, x, y - 3); continue; }
+    if (it.k === "turbo") { drawMoka(p, x, y - 3); continue; }
     p.glow(x, y, 10, it.k === "sponge" ? h("#a8e0ff") : h("#ffcf60"), 0.35);
     if (it.k === "sponge") {
       R(x - 6, y - 4, 12, 7, h("#f2d23a")); R(x - 6, y + 1, 12, 2, h("#3a9a4a"));
@@ -1263,6 +1340,28 @@ function drawScudo(p, x, y) {
   const k = Math.floor(t * 4) % 6;
   if (k < 2) { const sx = x + (k ? -4 : 4), sy = y + (k ? 3 : -5); R(sx, sy - 1, 1, 3, C.white); R(sx - 1, sy, 3, 1, C.white); }
 }
+// the turbo pickup: a steaming moka pot (a Roman's real turbo) with a lightning bolt beside it
+const MOKA = ["....kk......", "...kddk.....", ".kkkkkkkk...", "kwsssssssk..", ".kwssssssk..", ".kwsssssskkk", "..kwsssskk.k", "..kkkkkkk..k", "..kwssssk.k.", ".kwssssssk..", ".kwsssssssk.", "kwssssssssdk", "kkkkkkkkkkkk"];
+const MOKA_PAL = { k: "#1a1c22", d: "#3c424c", s: "#a8b0bc", w: "#eef2f6" };
+const BOLT = ["..yy", ".yy.", "yyyy", "..yy", ".yy.", "yy.."];
+function drawMoka(p, x, y) {
+  p.glow(x, y, 16, h("#ff9a30"), 0.4 + 0.15 * Math.sin(t * 7));
+  p.sprite(MOKA, MOKA_PAL, x - 6, y - 6);
+  const s = (t * 1.6) % 1;
+  R(x - 4 - Math.round(s * 2), y - 8 - Math.round(s * 6), 1, 1, C.white); R(x - 2 + Math.round(s), y - 11 - Math.round(s * 5), 1, 1, h("#e2e6ec"));
+  if (Math.floor(t * 4) % 4 < 3) p.sprite(BOLT, { y: "#ffe066" }, x + 5, y - 10);
+}
+// turbo speed lines, streaking over the road and through the air
+function drawTurboLines() {
+  if (turboT <= 0) return;
+  const p = P(), k = Math.min(1, turboT / 0.6), f = Math.floor(t * 30);
+  for (let i = 0; i < 18; i++) {
+    const y = Math.round(36 + ((i * 53 + 17) % (H - 60))), len = 22 + ((i * 37) % 36), sp = 560 + ((i * 97) % 340);
+    const x = Math.round(W + 60 - ((t * sp + i * 71) % (W + 120)));
+    p.rect(x, y, len, 1, i % 3 ? C.white : h("#ffd680"), (0.5 + ((i + f) % 2) * 0.2) * k);
+    p.rect(x + len, y, 4, 1, C.white, 0.85 * k);
+  }
+}
 function drawMarkers() {
   const p = P(), g = grav();
   for (const q of poops) {
@@ -1277,6 +1376,13 @@ function drawCar() {
   const p = P(), cx = Math.round(car.x), hop = car.hop > 0 ? Math.round(Math.sin((car.hop / 0.5) * Math.PI) * 7) : 0;
   const by = Y.car - hop + (st === "play" && !hop && Math.floor(t * 8) % 4 === 0 ? -1 : 0);
   if (hop) p.rect(cx - curCar().hw - 6, Y.car - 1, curCar().hw * 2 + 12, 3, C.shadow, 0.4);
+  if (turboT > 0) {
+    // exhaust flames flicker out behind
+    const ex = cx - curCar().hw - 3, ey = by - 5, n = Math.floor(t * 24) % 3, L1 = 10 + n * 4;
+    p.glow(ex - 4, ey, 10, h("#ff7a20"), 0.35);
+    R(ex - L1, ey - 1, L1, 3, h("#ff6a1a")); R(ex - L1 - 2, ey, 2, 1, h("#a83a10"));
+    R(ex - Math.round(L1 * 0.65), ey - 1, Math.round(L1 * 0.65), 2, h("#ffa830")); R(ex - 4, ey, 4, 1, h("#ffe066")); R(ex - 2, ey, 2, 1, h("#a3dcff"));
+  }
   curCar().draw(p, cx, by, car.wheel);
   for (const s of car.splats) {
     if (s.crack) { const x = cx + s.dx, y = by + s.dy; for (let i = 0; i < 5; i++) { R(x + i, y + i, 1, 1, C.ink); R(x - i, y + (i >> 1), 1, 1, C.ink); R(x + (i >> 1), y - i, 1, 1, C.ink); } continue; }
@@ -1297,6 +1403,12 @@ function drawCar() {
     const bw = 30, bx = cx - bw / 2, bt = Y.car - 58, f = clamp(scudoT / SCUDO_T, 0, 1);
     R(bx - 1, bt - 1, bw + 2, 4, C.ink); R(bx, bt, Math.ceil(bw * f), 2, scudoT > 2 ? C.gold : h("#ff8a2a"));
   } else if (shieldFx) { shieldFx.options.x = cx; shieldFx.options.y = Y.car + 4; shieldFx.draw(F); }
+  if (turboT > 0) {
+    // the turbo's bar, under the shield's when both are on, with a little bolt so the two can't be mixed up
+    const bw = 30, bx = cx - bw / 2, bt = scudoT > 0 ? Y.car - 53 : by - curCar().h - 9, f = clamp(turboT / TURBO_T, 0, 1);
+    R(bx - 1, bt - 1, bw + 2, 4, C.ink); R(bx, bt, Math.ceil(bw * f), 2, turboT > 2 || Math.floor(t * 8) % 2 ? h("#5eb0ff") : h("#ff8a2a"));
+    R(bx - 5, bt - 2, 2, 2, h("#ffe066")); R(bx - 6, bt, 3, 1, h("#ffe066")); R(bx - 5, bt + 1, 1, 2, h("#ffe066"));
+  }
 }
 function wheel(p, wx, wy, r, a, hub) {
   p.circle(wx, wy, r, C.tire); p.circle(wx, wy, r * 0.45, hub || C.hub);
@@ -1605,7 +1717,7 @@ function draw() {
   drawRoad(); drawTrees(); drawProps(); drawDecals();
   for (const f of fxs) if (f.layer === "world") f.fx.draw(F);
   for (const o of obs) if (o.k === "light") drawLight(o);
-  drawMarkers();
+  drawMarkers(); drawTurboLines();
   for (const l of [1, 0]) { drawItems(l); drawObs(l); if (carLane() === l) drawCar(); drawWashFront(l); }
   for (const b of birds) b.fx.draw(F);
   drawPoops(); drawFront();
@@ -1639,7 +1751,7 @@ function dbgInfo(p) {
     fps + " FPS  V " + Math.round(speed) + "  X" + DBG.ts + (DBG.god ? "  " + L("i_god") : ""),
     L("i_light") + " " + m(lightAt) + "  " + L("i_wash") + " " + m(washAt),
     L("i_wx") + " " + m(wxAt) + "  " + L("i_flock") + " " + m(flockAt),
-    L("i_scudo") + " " + (scudoT > 0 ? scudoT.toFixed(1) + "S" : m(scudoAt)),
+    L("i_scudo") + " " + (scudoT > 0 ? scudoT.toFixed(1) + "S" : m(scudoAt)) + "  " + L("i_turbo") + " " + (turboT > 0 ? turboT.toFixed(1) + "S" : m(turboAt)),
   ];
   lines.forEach((s, i) => p.text(s, 4, 52 + i * 8, C.cream, { font: "mini", outline: C.ink }));
 }
@@ -1667,7 +1779,7 @@ function dbgTod(ph) { tod0 = (((ph - meters / TOD_LEN) % 1) + 1) % 1; }
 function dbgJump(d) {
   meters += d; tod0 = (((tod0 - d / TOD_LEN) % 1) + 1) % 1;
   flockAt = Math.max(flockAt, meters + 100); wxAt = Math.max(wxAt, meters + 60);
-  lightAt = Math.max(lightAt, meters + 60); washAt = Math.max(washAt, meters + 60); scudoAt = Math.max(scudoAt, meters + 60);
+  lightAt = Math.max(lightAt, meters + 60); washAt = Math.max(washAt, meters + 60); scudoAt = Math.max(scudoAt, meters + 60); turboAt = Math.max(turboAt, meters + 60);
 }
 const DBG_EV = {
   wash: () => {
@@ -1692,6 +1804,7 @@ const DBG_EV = {
   cornetto: () => items.push({ x: scroll + W + 20, k: "cornetto", ph: 0, lane: car.lane }),
   coins: () => { for (let i = 0; i < 6; i++) items.push({ x: scroll + W + 20 + i * 16, k: "coin", ph: i, lane: car.lane }); },
   scudo: () => items.push({ x: scroll + W + 20, k: "scudo", ph: 0, lane: car.lane }),
+  turbo: () => items.push({ x: scroll + W + 20, k: "turbo", ph: 0, lane: car.lane }),
   umb: () => { shieldHits = 3; shieldFx = createFx(SHIELD, { palette: PAL.bubble, seed: 4 }); SND.shield(); },
 };
 for (const k of ["bus", "car", "moto", "kick", "dp", "hole"]) DBG_EV[k] = () => {
@@ -1733,7 +1846,7 @@ function dbgRender() {
   grid(L("dgCheat"), [[L("dgGod"), tog("god"), DBG.god], [L("dgInfo"), tog("info"), DBG.info]]);
   grid(L("dgSpeed"), [0.5, 1, 2, 4].map((v) => [String(v).replace(".", lang === "it" ? "," : ".") + "x", () => { DBG.ts = v; dbgStore(); SND.click(); dbgRender(); }, DBG.ts === v]), "", 4);
   grid(L("dgJump"), [250, 1000].map((d) => ["+" + d + " m", () => { dbgClose(); dbgRun(); dbgJump(d); SND.pick(); }]));
-  grid(L("dgEvents"), ["wash", "light", "rain", "day", "sunset", "night", "bus", "car", "moto", "kick", "dp", "hole", "flock", "gull", "splat", "sponge", "cornetto", "coins", "scudo", "umb", "tut"].map((k) => [L("ev_" + k), () => dbgEvent(k)]), L("dgEvHint"));
+  grid(L("dgEvents"), ["wash", "light", "rain", "day", "sunset", "night", "bus", "car", "moto", "kick", "dp", "hole", "flock", "gull", "splat", "sponge", "cornetto", "coins", "scudo", "turbo", "umb", "tut"].map((k) => [L("ev_" + k), () => dbgEvent(k)]), L("dgEvHint"));
   grid(L("dgSave") + " · " + SAVE.coins, [["+100", () => dbgSave("c100")], ["+1000", () => dbgSave("c1000")], [L("sv_unlock"), () => dbgSave("unlock")], [L("sv_wipe"), () => dbgSave("wipe")], [L("sv_tut"), () => dbgSave("tut")], [L("sv_best"), () => dbgSave("best")], [performance.now() - allArm < 3000 ? L("sv_allQ") : L("sv_all"), () => dbgSave("all"), performance.now() - allArm < 3000]]);
   grid("", [[L("dgOff"), () => { DBG.on = false; DBG.god = false; DBG.info = false; DBG.ts = 1; dbgStore(); dbgClose(); }]]);
   list.scrollTop = top;
