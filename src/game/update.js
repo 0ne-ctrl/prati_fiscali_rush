@@ -24,7 +24,7 @@ import { updateWeather } from "../world/weather.js";
 import { zoneId } from "../world/zones.js";
 
 // how fast the steering target can move, in frame pixels per second, before the vehicle's own steer factor
-const STEER_SPEED = 170;
+export const STEER_SPEED = 170;
 
 // update
 export function update(dt) {

@@ -7,8 +7,8 @@ import { clamp } from "../core/util.js";
 import { save } from "../data/save.js";
 import { debug, trackFps } from "../debug/debug-menu.js";
 import { redLight } from "../entities/obstacles.js";
-import { game, hint, sky, turbo } from "./state.js";
-import { update } from "./update.js";
+import { game, hint, player, sky, turbo } from "./state.js";
+import { STEER_SPEED, update } from "./update.js";
 import { draw } from "../render/frame.js";
 import { playerCar } from "../vehicles/vehicles.js";
 
@@ -29,6 +29,9 @@ export function frame(now) {
       car: save.car,
       bike: playerCar().bike,
       stopped: !!(redLight() && redLight().stopped),
+      x: player.x,
+      lane: player.lf,
+      steerMax: STEER_SPEED * playerCar().steer,
     });
     step(dt);
     draw();

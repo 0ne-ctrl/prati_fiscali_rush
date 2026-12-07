@@ -44,7 +44,7 @@ src/
 
   render/      solo disegno / drawing only: frame, backdrop, road, landmarks, trees, props,
                traffic, player, droppings, pickups, powerups, carwash, hud
-  audio/       synth, sfx, music (MusicPlayer), ambience (LoopingSound), engine, engine-setup
+  audio/       synth, sfx, music (MusicPlayer), ambience (LoopingSound), engine, gearbox, engine-setup
   ui/          screens (home, game over, opzioni), shop
   progress/    missioni, trofei, statistiche / missions, trophies, stats
   workshop/    officina, record, condivisione / workshop, records, sharing
