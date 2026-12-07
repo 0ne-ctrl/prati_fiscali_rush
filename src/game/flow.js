@@ -58,6 +58,7 @@ export function resetRun() {
   run.coins = 0;
   player.splats = [];
   player.x = player.tx = W / 2;
+  player.ftx = null;
   player.lane = 0;
   player.lf = 0;
   player.hop = 0;
@@ -140,6 +141,7 @@ export function goToTitle() {
   umbrella.hits = 0;
   umbrella.fx = null;
   player.x = player.tx = W / 2;
+  player.ftx = null;
   player.lane = 0;
   player.lf = 0;
   player.hop = 0;

@@ -2,6 +2,7 @@
 // the steps rely on (the car moves before obstacles are checked against it, birds drop before droppings fall...).
 import { W } from "../core/screen.js";
 import { clamp } from "../core/util.js";
+
 import { updateEncounters } from "../encounters/index.js";
 import { eventSpeedFactor } from "../encounters/road-events.js";
 import { spawnBirds, updateBirds } from "../entities/birds.js";
@@ -21,6 +22,9 @@ import { playerCar } from "../vehicles/vehicles.js";
 import { growScenery } from "../world/scenery.js";
 import { updateWeather } from "../world/weather.js";
 import { zoneId } from "../world/zones.js";
+
+// how fast the steering target can move, in frame pixels per second, before the vehicle's own steer factor
+const STEER_SPEED = 170;
 
 // update
 export function update(dt) {
@@ -95,7 +99,15 @@ function updateSteering(dt, playing) {
   // starling guano makes the Lungotevere slippery (in 2015 it was closed to traffic for it): a little less grip there
   const grip = playerCar().steer * (1 - 0.6 * sky.rain) * (zoneId() === "tevere" ? 0.72 : 1);
   if (playing || game.screen === "count") {
-    if (game.steerKey) player.tx += game.steerKey * 170 * playerCar().steer * dt;
+    // a held key and a dragging finger both move the steering target at most this fast (pixels per second)
+    const maxStep = STEER_SPEED * playerCar().steer * dt;
+    if (game.steerKey) {
+      player.tx += game.steerKey * maxStep;
+      player.ftx = null; // the keyboard takes over from any finger target still being chased
+    } else if (player.ftx !== null) {
+      player.tx += clamp(player.ftx - player.tx, -maxStep, maxStep);
+      if (player.tx === player.ftx) player.ftx = null;
+    }
     player.tx = clamp(player.tx, 24, W - 24);
     const rl = redLight();
     if (rl) player.tx = Math.min(player.tx, rl.x - playerCar().hw - 6);

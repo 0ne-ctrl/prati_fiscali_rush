@@ -172,12 +172,14 @@ export const hint = {
 /**
  * The player's vehicle on the road. Which vehicle it is comes from save.car (vehicles/vehicles.js).
  *  x, tx    position and the position being steered towards
+ *  ftx      where the finger wants the car (null when no touch is steering): tx moves towards it no faster
+ *           than a held arrow key would move it, so touch and keyboard drive at the same speed
  *  lane     0 = near lane, 1 = far lane; lf follows it smoothly while changing lane
  *  splats   what is stuck to the windscreen: { dx, dy, big } or { crack: 1, dx, dy }
  *  wheel    wheel rotation
  *  hop      seconds left of a hop over a pothole
  */
-export const player = { x: W / 2, tx: W / 2, splats: [], wheel: 0, lane: 0, lf: 0, hop: 0 };
+export const player = { x: W / 2, tx: W / 2, ftx: null, splats: [], wheel: 0, lane: 0, lf: 0, hop: 0 };
 
 /**
  * Starts a pixelfx effect and keeps it running until it is done.

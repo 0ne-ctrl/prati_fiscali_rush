@@ -2,6 +2,7 @@
 // keyboard, P or Escape to pause (on a phone: the pause button under the HUD, wired in ui/screens.js).
 import { sfx } from "../audio/sfx.js";
 import { W, cab } from "../core/screen.js";
+import { clamp } from "../core/util.js";
 import { setPause } from "./loop.js";
 import { game, hint, player } from "./state.js";
 
@@ -30,11 +31,14 @@ export function initInput() {
     if (drag !== e.pointerId) return;
     // while a hint card is up the car stays where it is, whatever the finger still on the screen does
     if (hint.id) {
+      player.ftx = null;
       lx = sx0 = e.clientX;
       sy0 = e.clientY;
       return;
     }
-    player.tx += (((e.clientX - lx) * W) / cab.clientWidth) * 1.5;
+    // the finger moves a target; the car heads for it at keyboard speed (see updateSteering)
+    if (player.ftx === null) player.ftx = player.tx;
+    player.ftx = clamp(player.ftx + (((e.clientX - lx) * W) / cab.clientWidth) * 1.5, 24, W - 24);
     lx = e.clientX;
     const dy = e.clientY - sy0,
       dx = e.clientX - sx0;
