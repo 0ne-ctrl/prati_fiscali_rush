@@ -14,6 +14,7 @@ import { drawWashFront } from "./carwash.js";
 import { drawMarkers, drawPoops, drawSplatFx } from "./droppings.js";
 import { drawHintArrow, drawHud } from "./hud.js";
 import { drawDecals, drawItems, drawTurboLines } from "./pickups.js";
+import { outlined } from "./outline.js";
 import { drawCar } from "./player.js";
 import { drawPowerUpsOnCar } from "./powerups.js";
 import { drawMurmur, drawProps } from "./props.js";
@@ -54,7 +55,7 @@ export function draw() {
     }
     drawWashFront(l);
   }
-  for (const b of world.birds) b.fx.draw(view.frame);
+  for (const b of world.birds) outlined(() => b.fx.draw(view.frame));
   drawEncounterSky();
   drawPoops();
   drawFront();

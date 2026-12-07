@@ -4,6 +4,7 @@
 import { composite, createFrame, hex, painterFor } from "../../third_party/pixelfx/src/core/index.js";
 import { fill, view } from "../core/screen.js";
 import { save } from "../data/save.js";
+import { outlined } from "../render/outline.js";
 import { CARS } from "../vehicles/vehicles.js";
 import { BODY, HELMET, PAINT } from "./catalogue.js";
 import { lookOf, workshopData } from "./store.js";
@@ -142,7 +143,7 @@ export function lookPreview(id, look, hm, w = 70, hh = 46, road = true) {
     fill(0, hh - 6, w, 1, hex("#625f68"));
     for (let x = 2; x < w; x += 12) fill(x, hh - 3, 6, 1, hex("#efe9da"));
   }
-  drawLook(id, p, Math.round(w / 2) + 1, hh - 5, 0.6, look, hm);
+  outlined(() => drawLook(id, p, Math.round(w / 2) + 1, hh - 5, 0.6, look, hm));
   const img = new ImageData(w, hh);
   composite(f, img.data, null);
   view.frame = keep;

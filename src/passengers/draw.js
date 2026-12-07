@@ -2,6 +2,7 @@
 // boxes on the road and the fare meter.
 import { hex } from "../../third_party/pixelfx/src/core/index.js";
 import { W, fill, painter } from "../core/screen.js";
+import { outlined } from "../render/outline.js";
 import { clamp } from "../core/util.js";
 import { COL } from "../data/palettes.js";
 import { save } from "../data/save.js";
@@ -110,8 +111,8 @@ export function drawPaxStop() {
   const by = Y.road,
     bob = Math.round(Math.sin(game.time * 6) * 2);
   if (isPick) {
-    paxPerson(Math.round(x + 4), by, taxi.pax.type, Math.floor(game.time * 3) % 2);
-    // a speech bubble with "!" over their head
+    outlined(() => paxPerson(Math.round(x + 4), by, taxi.pax.type, Math.floor(game.time * 3) % 2));
+    // a speech bubble with "!" over their head (it has its own dark border)
     const bx = Math.round(x + 4),
       byy = by - 30 + bob;
     fill(bx - 4, byy - 5, 9, 9, COL.ink);

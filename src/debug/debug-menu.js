@@ -49,6 +49,7 @@ import { applyLang, showDifficulty } from "../ui/screens.js";
 import { CARS, playerCar } from "../vehicles/vehicles.js";
 import { DAY_LENGTH } from "../world/daylight.js";
 import { rebuildScenery } from "../world/scenery.js";
+import { OUTLINE_STYLES, outlineStyle } from "../render/outline.js";
 import { ZONES, ZONE_CYCLE, streetOf, zoneAt, zoneStart } from "../world/zones.js";
 
 // debug: force a passenger, jump to the destination, and switch the difficulty
@@ -418,6 +419,20 @@ export function renderDebugMenu() {
       settings.difficulty === d,
     ]),
     tr("dgDiffHint"),
+    3,
+  );
+  grid(
+    tr("dgOutline"),
+    OUTLINE_STYLES.map((o, i) => [
+      tr("dgOut_" + o.id),
+      () => {
+        outlineStyle.i = i;
+        sfx.click();
+        renderDebugMenu();
+      },
+      outlineStyle.i === i,
+    ]),
+    tr("dgOutlineHint"),
     3,
   );
   sect("dsRoad");

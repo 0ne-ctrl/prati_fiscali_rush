@@ -2,6 +2,7 @@
 // and traffic lights.
 import { hex } from "../../third_party/pixelfx/src/core/index.js";
 import { emissive, fill, painter } from "../core/screen.js";
+import { outlined } from "./outline.js";
 import { COL } from "../data/palettes.js";
 import { Y, laneBase } from "../game/layout.js";
 import { game, player, sky, world } from "../game/state.js";
@@ -147,43 +148,43 @@ export function drawObs(lane) {
     if (o.k === "light" || o.act || Math.round(o.lf ?? o.lane) !== lane) continue;
     const x = Math.round(o.x),
       gy = o.k === "moto" ? Math.round(laneBase(0) + (laneBase(1) - laneBase(0)) * o.lf) : laneBase(lane);
-    if (o.k === "moto") {
-      drawVespa(p, x, gy, o.rc, false, [o.col[0], o.col[1]]);
-      if (o.sw < 0.5 && o.x > player.x + 110 && Math.floor(game.time * 8) % 2)
-        fill(x + 9, gy - 12, 2, 2, hex("#ffa020"));
-      continue;
-    }
-    if (o.k === "wash") {
-      drawWashBack(p, o, x, gy);
-      continue;
-    }
-    if (o.k === "dp") {
-      drawParked(p, x, gy, o.col, false, true);
-      continue;
-    }
-    if (o.k === "kick") {
-      p.rect(x - 11, gy - 1, 24, 2, COL.shadow, 0.4);
-      fill(x - 10, gy - 4, 16, 2, hex("#2a2a2e"));
-      p.line(x + 6, gy - 4, x + 14, gy - 12, hex("#7ad03a"));
-      p.line(x + 7, gy - 4, x + 15, gy - 12, hex("#7ad03a"));
-      fill(x + 13, gy - 15, 2, 6, hex("#2a2a2e"));
-      fill(x - 6, gy - 6, 8, 2, hex("#7ad03a"));
-      p.circle(x - 9, gy - 2, 2, COL.tire);
-      p.circle(x + 5, gy - 2, 2, COL.tire);
-      continue;
-    }
-    if (o.k === "hole") {
-      fill(x - 11, gy - 5, 22, 5, COL.roadD);
-      fill(x - 9, gy - 6, 18, 1, COL.roadD);
-      fill(x - 8, gy - 4, 16, 3, hex("#232127"));
-      fill(x - 6, gy - 5, 10, 1, hex("#2e2b33"));
-      fill(x - 11, gy, 22, 1, COL.roadL);
-      fill(x - 13, gy - 3, 2, 1, COL.roadD);
-      fill(x + 11, gy - 2, 3, 1, COL.roadD);
-      fill(x + 13, gy - 13, 5, 10, hex("#ff6a1a"));
-      fill(x + 14, gy - 10, 3, 2, COL.white);
-      fill(x + 11, gy - 3, 9, 2, hex("#ff6a1a"));
-    } else if (o.k === "bus") drawBus(p, x, gy, player.wheel * 0.5);
-    else CARS[o.model].draw(p, x, gy, player.wheel * 0.5);
+    if (o.k === "wash") drawWashBack(p, o, x, gy);
+    else outlined(() => drawObstacle(p, o, x, gy));
   }
+}
+// one obstacle: a two-wheeler, parked car, kick scooter, pothole, bus or car in traffic
+function drawObstacle(p, o, x, gy) {
+  if (o.k === "moto") {
+    drawVespa(p, x, gy, o.rc, false, [o.col[0], o.col[1]]);
+    if (o.sw < 0.5 && o.x > player.x + 110 && Math.floor(game.time * 8) % 2) fill(x + 9, gy - 12, 2, 2, hex("#ffa020"));
+    return;
+  }
+  if (o.k === "dp") {
+    drawParked(p, x, gy, o.col, false, true);
+    return;
+  }
+  if (o.k === "kick") {
+    p.rect(x - 11, gy - 1, 24, 2, COL.shadow, 0.4);
+    fill(x - 10, gy - 4, 16, 2, hex("#2a2a2e"));
+    p.line(x + 6, gy - 4, x + 14, gy - 12, hex("#7ad03a"));
+    p.line(x + 7, gy - 4, x + 15, gy - 12, hex("#7ad03a"));
+    fill(x + 13, gy - 15, 2, 6, hex("#2a2a2e"));
+    fill(x - 6, gy - 6, 8, 2, hex("#7ad03a"));
+    p.circle(x - 9, gy - 2, 2, COL.tire);
+    p.circle(x + 5, gy - 2, 2, COL.tire);
+    return;
+  }
+  if (o.k === "hole") {
+    fill(x - 11, gy - 5, 22, 5, COL.roadD);
+    fill(x - 9, gy - 6, 18, 1, COL.roadD);
+    fill(x - 8, gy - 4, 16, 3, hex("#232127"));
+    fill(x - 6, gy - 5, 10, 1, hex("#2e2b33"));
+    fill(x - 11, gy, 22, 1, COL.roadL);
+    fill(x - 13, gy - 3, 2, 1, COL.roadD);
+    fill(x + 11, gy - 2, 3, 1, COL.roadD);
+    fill(x + 13, gy - 13, 5, 10, hex("#ff6a1a"));
+    fill(x + 14, gy - 10, 3, 2, COL.white);
+    fill(x + 11, gy - 3, 9, 2, hex("#ff6a1a"));
+  } else if (o.k === "bus") drawBus(p, x, gy, player.wheel * 0.5);
+  else CARS[o.model].draw(p, x, gy, player.wheel * 0.5);
 }

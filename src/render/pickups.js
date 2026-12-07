@@ -6,6 +6,7 @@ import { W, fill, painter, view } from "../core/screen.js";
 import { COL } from "../data/palettes.js";
 import { landY } from "../game/layout.js";
 import { game, turbo, world } from "../game/state.js";
+import { outlined } from "./outline.js";
 import { drawSpecialItem } from "./powerups.js";
 
 export const coinFx = createFx(COIN, { seed: 3 });
@@ -24,46 +25,47 @@ export function drawDecals() {
 }
 export function drawItems(lane) {
   const p = painter();
-  for (const it of world.items) {
-    if (it.lane !== lane) continue;
-    const gy = landY(lane);
-    if (it.k === "coin") {
-      coinFx.options.x = Math.round(it.x - game.scroll);
-      coinFx.options.y = gy + 3;
-      coinFx.draw(view.frame);
-      continue;
-    }
-    const x = Math.round(it.x - game.scroll),
-      y = Math.round(gy - 6 + Math.sin(game.time * 5 + it.ph) * 2);
-    p.rect(x - 6, gy + 2, 12, 2, COL.shadow, 0.5);
-    if (it.k === "scudo") {
-      drawScudo(p, x, y - 3);
-      continue;
-    }
-    if (it.k === "turbo") {
-      drawMoka(p, x, y - 3);
-      continue;
-    }
-    if (drawSpecialItem(p, it, x, y)) continue;
-    p.glow(x, y, 10, it.k === "sponge" ? hex("#a8e0ff") : hex("#ffcf60"), 0.35);
-    if (it.k === "sponge") {
-      fill(x - 6, y - 4, 12, 7, hex("#f2d23a"));
-      fill(x - 6, y + 1, 12, 2, hex("#3a9a4a"));
-      fill(x - 4, y - 3, 1, 1, hex("#c9a820"));
-      fill(x + 1, y - 2, 2, 1, hex("#c9a820"));
-      fill(x + 3, y - 4, 1, 1, hex("#c9a820"));
-      const bb = (game.time * 2) % 1;
-      p.circle(x - 3, y - 7 - bb * 6, 1.5, hex("#e8f6ff"));
-      p.circle(x + 3, y - 9 - ((bb + 0.5) % 1) * 6, 1, hex("#e8f6ff"));
-    } else {
-      fill(x - 6, y - 2, 12, 4, hex("#d99a3e"));
-      fill(x - 4, y - 4, 8, 2, hex("#e8b45a"));
-      fill(x - 8, y, 2, 2, hex("#b97a28"));
-      fill(x + 6, y, 2, 2, hex("#b97a28"));
-      fill(x - 3, y - 3, 1, 1, COL.white);
-      fill(x + 1, y - 4, 1, 1, COL.white);
-      fill(x + 3, y - 2, 1, 1, COL.white);
-    }
+  for (const it of world.items) if (it.lane === lane) outlined(() => drawItem(p, it, lane));
+}
+// one thing to pick up on the road: a coin, a power-up, the sponge or a cornetto
+function drawItem(p, it, lane) {
+  const gy = landY(lane);
+  if (it.k === "coin") {
+    coinFx.options.x = Math.round(it.x - game.scroll);
+    coinFx.options.y = gy + 3;
+    coinFx.draw(view.frame);
+    return;
+  }
+  const x = Math.round(it.x - game.scroll),
+    y = Math.round(gy - 6 + Math.sin(game.time * 5 + it.ph) * 2);
+  p.rect(x - 6, gy + 2, 12, 2, COL.shadow, 0.5);
+  if (it.k === "scudo") {
+    drawScudo(p, x, y - 3);
+    return;
+  }
+  if (it.k === "turbo") {
+    drawMoka(p, x, y - 3);
+    return;
+  }
+  if (drawSpecialItem(p, it, x, y)) return;
+  p.glow(x, y, 10, it.k === "sponge" ? hex("#a8e0ff") : hex("#ffcf60"), 0.35);
+  if (it.k === "sponge") {
+    fill(x - 6, y - 4, 12, 7, hex("#f2d23a"));
+    fill(x - 6, y + 1, 12, 2, hex("#3a9a4a"));
+    fill(x - 4, y - 3, 1, 1, hex("#c9a820"));
+    fill(x + 1, y - 2, 2, 1, hex("#c9a820"));
+    fill(x + 3, y - 4, 1, 1, hex("#c9a820"));
+    const bb = (game.time * 2) % 1;
+    p.circle(x - 3, y - 7 - bb * 6, 1.5, hex("#e8f6ff"));
+    p.circle(x + 3, y - 9 - ((bb + 0.5) % 1) * 6, 1, hex("#e8f6ff"));
+  } else {
+    fill(x - 6, y - 2, 12, 4, hex("#d99a3e"));
+    fill(x - 4, y - 4, 8, 2, hex("#e8b45a"));
+    fill(x - 8, y, 2, 2, hex("#b97a28"));
+    fill(x + 6, y, 2, 2, hex("#b97a28"));
+    fill(x - 3, y - 3, 1, 1, COL.white);
+    fill(x + 1, y - 4, 1, 1, COL.white);
+    fill(x + 3, y - 2, 1, 1, COL.white);
   }
 }
 // the shield pickup: a red Roman scutum with a gold rim and boss, glowing and winking

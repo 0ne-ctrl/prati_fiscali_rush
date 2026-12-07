@@ -10,6 +10,7 @@ import { drawPaxSeat } from "../passengers/draw.js";
 import { SHIELD_TIME, TURBO_TIME } from "../powerups/car-powers.js";
 import { playerCar } from "../vehicles/vehicles.js";
 import { drawPlayer } from "../workshop/look.js";
+import { outlined } from "./outline.js";
 
 export function drawCar() {
   if (run.invulnT > 0 && Math.floor(game.time * 20) % 2 && game.screen !== "dying") return;
@@ -31,8 +32,11 @@ export function drawCar() {
     fill(ex - 4, ey, 4, 1, hex("#ffe066"));
     fill(ex - 2, ey, 2, 1, hex("#a3dcff"));
   }
-  drawPlayer(p, cx, by, player.wheel);
-  drawPaxSeat(p, cx, by);
+  // the vehicle and what is on it share one outline
+  outlined(() => {
+    drawPlayer(p, cx, by, player.wheel);
+    drawPaxSeat(p, cx, by);
+  });
   for (const s of player.splats) {
     if (s.crack) {
       const x = cx + s.dx,

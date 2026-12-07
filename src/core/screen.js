@@ -14,6 +14,9 @@ export const view = {
   emitting: false,
   emissive: new Uint32Array(1),
   floodlit: false,
+  // while render/outline.js collects a sprite's silhouette: one byte per frame pixel, 1 where it drew opaque
+  mask: null,
+  maskBox: null,
 };
 
 export const cv = $("cv"),
@@ -66,6 +69,18 @@ export function fill(x, y, w, hh, c) {
   const B = view.frame.color;
   for (let yy = y0; yy < y1; yy++) B.fill(c, yy * FW + x0, yy * FW + x1);
   if (view.emitting) for (let yy = y0; yy < y1; yy++) view.emissive.fill(c, yy * FW + x0, yy * FW + x1);
+  if (view.mask) markMask(x0, y0, x1, y1);
+}
+// note a rectangle of the frame (x1, y1 exclusive) as part of the silhouette being collected
+export function markMask(x0, y0, x1, y1) {
+  const M = view.mask,
+    b = view.maskBox,
+    FW = view.frame.w;
+  for (let yy = y0; yy < y1; yy++) M.fill(1, yy * FW + x0, yy * FW + x1);
+  if (x0 < b.x0) b.x0 = x0;
+  if (y0 < b.y0) b.y0 = y0;
+  if (x1 > b.x1) b.x1 = x1;
+  if (y1 > b.y1) b.y1 = y1;
 }
 export function emissive(f) {
   view.emitting = true;

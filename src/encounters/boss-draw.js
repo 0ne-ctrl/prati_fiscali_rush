@@ -2,6 +2,7 @@
 // swarm) and the warnings its attacks paint on the road.
 import { clearFrame, createFrame, hex } from "../../third_party/pixelfx/src/core/index.js";
 import { W, fill, painter, view } from "../core/screen.js";
+import { outlined } from "../render/outline.js";
 import { COL } from "../data/palettes.js";
 import { Y, laneBase, playerLane } from "../game/layout.js";
 import { bossFight, game, player } from "../game/state.js";
@@ -54,14 +55,14 @@ export function drawBoss() {
   const b = bossFight.boss,
     p = painter(),
     flip = b.vx < -5 || (Math.abs(b.vx) <= 5 && b.x > W / 2);
-  if (b.fx) drawGiant(p, b.fx, Math.round(b.x), Math.round(b.y), 2, flip, b.d.hat);
+  if (b.fx) outlined(() => drawGiant(p, b.fx, Math.round(b.x), Math.round(b.y), 2, flip, b.d.hat));
   else {
     const tight = b.atk && b.atk.k === "C" ? 0.45 : b.atk && b.atk.ph === "drop" ? 0.8 : 1;
     for (const m of b.birds) {
       m.fx.options.flip = flip;
       m.fx.options.x = Math.round(b.x + m.ox * tight + Math.sin(game.time * 2.2 + m.ph) * 5);
       m.fx.options.y = Math.round(b.y + m.oy * tight + Math.cos(game.time * 1.8 + m.ph) * 4);
-      m.fx.draw(view.frame);
+      outlined(() => m.fx.draw(view.frame));
     }
   }
 }
