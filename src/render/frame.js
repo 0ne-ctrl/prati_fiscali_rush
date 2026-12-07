@@ -60,9 +60,20 @@ export function draw() {
   drawFront();
   if (sky.night > 0.15) {
     const p = painter(),
-      hx = player.x + playerCar().hw + 2;
-    p.glow(hx + 10, Y.car - 8, 26, COL.head, 0.4 * sky.night);
-    p.glow(hx + 28, Y.car - 2, 20, COL.head, 0.25 * sky.night);
+      cc = playerCar();
+    if (cc.lamp) {
+      // a two-wheeler has one headlight: a single beam from the lamp, spreading down onto the road ahead
+      const lx = player.x + cc.lamp[0],
+        ly = Y.car + cc.lamp[1];
+      for (let i = 0; i < 6; i++) {
+        const k = i / 5;
+        p.glow(lx + 4 + k * 26, ly + k * (6 - cc.lamp[1] * 0.6), 6 + k * 12, COL.head, (0.22 - k * 0.08) * sky.night);
+      }
+    } else {
+      const hx = player.x + cc.hw + 2;
+      p.glow(hx + 10, Y.car - 8, 26, COL.head, 0.4 * sky.night);
+      p.glow(hx + 28, Y.car - 2, 20, COL.head, 0.25 * sky.night);
+    }
   }
   tintFrame();
   drawNight();

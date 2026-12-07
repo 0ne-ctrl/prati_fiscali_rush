@@ -21,6 +21,17 @@ import { paxEvent } from "../passengers/passengers.js";
 import { coinFx } from "../render/pickups.js";
 import { playerCar } from "../vehicles/vehicles.js";
 
+/**
+ * The pixelfx "divine shield" bubble, used for both the road shield and the umbrella. The effect is made to
+ * wrap a character and lights the stock pixelfx hero's outline from inside, which drew a human silhouette in
+ * the bubble round our vehicles; dropping the actor leaves just the bubble.
+ */
+export function bubbleFx(options) {
+  const fx = createFx(SHIELD, options);
+  fx.options.actor = null;
+  return fx;
+}
+
 // the road shield (scudo): a power-up found on the road; for SCUDO_T seconds nothing can hurt the car
 export const SHIELD_TIME = 8;
 // the turbo: a Roman moka pot found on the road. For TURBO_T seconds you go TURBO_K times faster and every metre
@@ -32,7 +43,7 @@ export const TURBO_TIME = 6,
 export function startShield() {
   shield.t = SHIELD_TIME;
   shield.tickT = 0;
-  if (!shield.fx) shield.fx = createFx(SHIELD, { radius: 31, seed: 6 });
+  if (!shield.fx) shield.fx = bubbleFx({ radius: 31, seed: 6 });
   addFx(BURST, { x: Math.round(player.x), y: Y.carTop, palette: PAL.gold, seed: 13 });
   addFx(SPARK, { x: Math.round(player.x), y: Y.carTop - 6, palette: PAL.gold, seed: 14 });
   world.popups.push({ x: W / 2, y: 80, s: tr("scudoPop"), t: 1.6, c: COL.gold, big: 1 });

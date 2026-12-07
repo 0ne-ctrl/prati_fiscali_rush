@@ -4,8 +4,8 @@
 import { workshopDebugGrid } from "../workshop/debug.js";
 import { unlockWorkshop, wipeWorkshop } from "../workshop/store.js";
 import { KEYS, forget, readJson, writeJson, writeText } from "../core/storage.js";
-import * as SHIELD from "../../third_party/pixelfx/src/fx/holy/divine-shield.js";
-import { createFx, hex } from "../../third_party/pixelfx/src/core/index.js";
+import { hex } from "../../third_party/pixelfx/src/core/index.js";
+import { bubbleFx } from "../powerups/car-powers.js";
 import { engine } from "../audio/engine-setup.js";
 import { music } from "../audio/music.js";
 import { sfx } from "../audio/sfx.js";
@@ -251,7 +251,7 @@ const DEBUG_EVENTS = {
   turbo: () => world.items.push({ x: game.scroll + W + 20, k: "turbo", ph: 0, lane: player.lane }),
   umb: () => {
     umbrella.hits = 3;
-    umbrella.fx = createFx(SHIELD, { palette: PAL.bubble, seed: 4 });
+    umbrella.fx = bubbleFx({ palette: PAL.bubble, seed: 4 });
     sfx.shield();
   },
 };
