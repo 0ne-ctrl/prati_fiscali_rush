@@ -26,7 +26,8 @@ const lerp = (a, b, k) => a + (b - a) * k;
 // + per-rpm (the silencer: cars are muffled, bikes open); peaks: [Hz, Q, dB] body; drive: waveshaper grit;
 // nz: noise ticking with each firing [band Hz, Q, level]; roar: steady intake / tyre roar [band Hz, Q, level];
 // jit: cycle-to-cycle unsteadiness of the revs (what makes it sound mechanical and not like a synth); lope: idle
-// unsteadiness; vol: loudness trim (balanced for a phone speaker); pops: crackles; whine: CVT belt whine.
+// unsteadiness; vol: loudness trim (balanced for a phone speaker); pops: crackles; whine: CVT belt whine;
+// diesel: knock in the firing noise; spool: turbo whistle that rises with load and revs (and a pssh changing up).
 // A phone speaker plays almost nothing under 300 Hz, so what tells the vehicles apart has to live above that: the
 // cars are muffled hums with a roar under them, the jeep a lumpy V8 burble, the bikes raspy and open.
 export const ENGINES = {
@@ -51,26 +52,29 @@ export const ENGINES = {
     lope: 0.01,
     vol: 1.15,
   },
-  // black 4x4: a big cross-plane V8, slow-revving, the uneven beat of each bank gives the deep burble
+  // black 4x4: a big 2.8 four-cylinder turbo diesel: low and slow-revving, a deep thrum with the diesel knock
+  // ticking on every firing, the turbo whistling as it pulls and a "pssh" from the wastegate when it changes up
   jeep: {
-    p: [0, 90, 180, 270, 360, 450, 540, 630],
-    a: [1, 0.7, 0.9, 0.66, 0.96, 0.74, 0.86, 0.68],
-    w: 0.04,
-    idle: 650,
-    max: 4800,
-    gears: [7.8, 13.4, 20.5, 29, 37],
-    up: 0.6,
-    lp: [240, 0.13],
+    p: [0, 180, 360, 540],
+    a: [1, 0.86, 0.97, 0.82],
+    w: 0.045,
+    idle: 720,
+    max: 4300,
+    gears: [7.2, 12.3, 18.8, 26.5, 34],
+    up: 0.64,
+    lp: [190, 0.1],
     peaks: [
-      [320, 1.2, 7],
-      [600, 1.8, 4],
+      [260, 1.1, 7],
+      [480, 1.6, 4],
     ],
-    drive: 2.5,
-    nz: [600, 1, 0.05],
-    roar: [480, 0.8, 0.06],
-    jit: 0.012,
-    lope: 0.03,
-    vol: 0.5,
+    drive: 2.2,
+    nz: [1900, 1.4, 0.09],
+    roar: [380, 0.8, 0.05],
+    jit: 0.01,
+    lope: 0.025,
+    vol: 1.15,
+    diesel: 1,
+    spool: 1,
   },
   // microcar: a two-cylinder diesel with a CVT, all rattle and clatter, flat out most of the time
   micro: {
@@ -379,9 +383,18 @@ export function makeEngine(api) {
     v.gain.gain.setTargetAtTime(0.8 + 0.2 * thr + 0.15 * r, at, tc);
     v.jg.gain.setTargetAtTime(f * (E.jit || 0) * 35, at, tc);
     if (E.roar) v.rg.gain.setTargetAtTime(E.roar[2] * (0.25 + 0.75 * thr) * (0.35 + r), at, tc);
-    const whine = E.whine ? E.whine * 0.004 * r : 0;
-    v.whg.gain.setTargetAtTime(whine + boost * 0.006, at, 0.15);
-    v.wh.frequency.setTargetAtTime(E.whine && !boost ? 900 + rpm * 0.25 : 1900 + boost * 1500 + r * 900, at, 0.2);
+    const whine = E.whine ? E.whine * 0.004 * r : 0,
+      spool = E.spool ? E.spool * 0.0035 * thr * thr * (0.2 + r) : 0;
+    v.whg.gain.setTargetAtTime(whine + spool + boost * 0.006, at, 0.15);
+    v.wh.frequency.setTargetAtTime(
+      E.whine && !boost
+        ? 900 + rpm * 0.25
+        : E.spool
+          ? 2300 + thr * r * 2600 + boost * 900
+          : 1900 + boost * 1500 + r * 900,
+      at,
+      E.spool ? 0.35 : 0.2,
+    );
   }
   function fadeOut(v, sec) {
     if (!v || v.dead) return;
@@ -541,6 +554,7 @@ export function makeEngine(api) {
       shiftT = 0.15;
       downT = 0;
       if (E.pops && Math.random() < E.pops) pops(V, 2 + ((Math.random() * 3) | 0));
+      if (E.spool) blowOff(V, 0.45);
     } else if (g.shift === "down") {
       downT = 0.16;
       shiftT = 0;
@@ -583,7 +597,7 @@ export function makeEngine(api) {
     const settle = cruise > 3 ? lerp(1, 0.86, clamp((cruise - 3) / 5, 0, 1)) : 1;
     V.out.gain.setTargetAtTime(LEVEL * E.vol * modeLevel() * settle * (s.turbo ? 1.25 : 1), t, cruise > 3 ? 0.8 : 0.15);
   }
-  function blowOff(v) {
+  function blowOff(v, k = 1) {
     const ac = v.ac,
       t = ac.currentTime,
       s = ac.createBufferSource(),
@@ -593,7 +607,7 @@ export function makeEngine(api) {
     f.frequency.setValueAtTime(3500, t);
     f.frequency.exponentialRampToValueAtTime(1200, t + 0.35);
     f.Q.value = 1.2;
-    g.gain.setValueAtTime(0.07, t);
+    g.gain.setValueAtTime(0.07 * k, t);
     g.gain.exponentialRampToValueAtTime(0.001, t + 0.4);
     s.buffer = api.noise();
     s.connect(f).connect(g).connect(v.out);
