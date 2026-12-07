@@ -15,7 +15,7 @@ import { clamp, pick, random, rnd } from "../core/util.js";
 import { COL, PAL } from "../data/palettes.js";
 import { save } from "../data/save.js";
 import { settings } from "../data/settings.js";
-import { BOSS_LEAD_IN } from "../encounters/boss.js";
+import { BOSS_LEAD_IN, bossComesInZone } from "../encounters/boss.js";
 import { Y, playerLane } from "../game/layout.js";
 import { progress } from "../game/progress-setup.js";
 import { addFx, bossFight, game, player, roadEvent, run, spawn, taxi, tutorial, world } from "../game/state.js";
@@ -203,7 +203,7 @@ export function paxLane(lane, eta, k) {
 // no new stop while a boss is on or about to come, or during the market (stalls fill the far lane)
 const paxBossSoon = () => {
   const [zi, r] = zoneAt(run.meters);
-  return r >= ZONES[zi].len - BOSS_LEAD_IN - 220;
+  return bossComesInZone(zi) && r >= ZONES[zi].len - BOSS_LEAD_IN - 220;
 };
 const paxBlocked = () =>
   !!bossFight.boss ||

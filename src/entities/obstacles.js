@@ -10,7 +10,7 @@ import { save } from "../data/save.js";
 import { eventTrafficGap, eventTrafficKind } from "../encounters/road-events.js";
 import { WASH_HALF_LENGTH, updateWash } from "./carwash.js";
 import { crashInto, hopOverPothole } from "../game/damage.js";
-import { difficulty } from "../game/difficulty.js";
+import { cruiseSpeed, difficulty, trafficGap } from "../game/difficulty.js";
 import { playerLane } from "../game/layout.js";
 import { game, player, run, spawn, turbo, world } from "../game/state.js";
 import { tr } from "../i18n/index.js";
@@ -52,7 +52,7 @@ export const redLight = () => world.obstacles.find((o) => o.k === "light" && (o.
 export function updateObs(dt, playing) {
   if (playing && run.meters > 120) {
     // obstacles come per distance driven, not per second: slowing down (or waiting at a light) doesn't bunch them up
-    spawn.obstacleT -= dt * clamp(game.speed / (90 + Math.min(120, run.meters * 0.09)), 0.1, 1);
+    spawn.obstacleT -= dt * clamp(game.speed / cruiseSpeed(run.meters), 0.1, 1);
     // keep the road clear for a stretch before a traffic light and until you are past it, so there is always room to dodge
     const lightNear =
       run.meters >= spawn.lightAt - 45 || world.obstacles.some((o) => o.k === "light" && o.x > player.x - 40);
@@ -112,7 +112,7 @@ export function updateObs(dt, playing) {
       if (k === "moto") sfx.moto();
       if (k === "bus" && random() < 0.6) sfx.busHonk();
       else if (k === "car" && random() < 0.35) sfx.carHonk();
-      spawn.obstacleT = rnd(1.6, 3) * Math.max(0.55, 1 - run.meters / 3000) * difficulty().obs * eventTrafficGap();
+      spawn.obstacleT = rnd(1.6, 3) * trafficGap(run.meters) * difficulty().obs * eventTrafficGap();
     }
   }
   for (const o of world.obstacles) {

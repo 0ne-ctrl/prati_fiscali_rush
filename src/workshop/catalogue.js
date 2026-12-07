@@ -1,40 +1,40 @@
 // What the workshop sells: paints, stickers and helmets, with their prices.
-// catalogue (prices are provisional: the final balance pass may change them)
+// catalogue (prices raised by half in the December 2026 balance pass, with the slower economy)
 // paint: [main, dark, light]; "def" keeps each vehicle's own colours (the black 4x4, the red and white enduro bike...)
 export const PAINT = {
   def: { cost: 0 },
-  white: { cost: 80, c: ["#eeeeea", "#b4b4b0", "#ffffff"] },
-  black: { cost: 80, c: ["#1c1d22", "#0b0b0e", "#464a55"] },
-  red: { cost: 80, c: ["#c8312f", "#8a1f1d", "#ec5a4a"] },
-  blue: { cost: 80, c: ["#2a5aa8", "#183a72", "#5a8ad8"] },
-  green: { cost: 80, c: ["#2f6e3e", "#1c4626", "#5a9a5a"] },
-  yellow: { cost: 80, c: ["#f2c230", "#c8961a", "#ffe27a"] },
-  silver: { cost: 120, c: ["#a8acb4", "#6e727a", "#dde0e6"] },
-  orange: { cost: 100, c: ["#e8702a", "#a84a18", "#ffa060"] },
-  pink: { cost: 100, c: ["#f08ab0", "#b85a80", "#ffc0d8"] },
-  purple: { cost: 100, c: ["#7a4ab0", "#4e2a78", "#a880d8"] },
-  gold: { cost: 400, c: ["#d4a020", "#8a6210", "#ffe070"] },
+  white: { cost: 120, c: ["#eeeeea", "#b4b4b0", "#ffffff"] },
+  black: { cost: 120, c: ["#1c1d22", "#0b0b0e", "#464a55"] },
+  red: { cost: 120, c: ["#c8312f", "#8a1f1d", "#ec5a4a"] },
+  blue: { cost: 120, c: ["#2a5aa8", "#183a72", "#5a8ad8"] },
+  green: { cost: 120, c: ["#2f6e3e", "#1c4626", "#5a9a5a"] },
+  yellow: { cost: 120, c: ["#f2c230", "#c8961a", "#ffe27a"] },
+  silver: { cost: 180, c: ["#a8acb4", "#6e727a", "#dde0e6"] },
+  orange: { cost: 150, c: ["#e8702a", "#a84a18", "#ffa060"] },
+  pink: { cost: 150, c: ["#f08ab0", "#b85a80", "#ffc0d8"] },
+  purple: { cost: 150, c: ["#7a4ab0", "#4e2a78", "#a880d8"] },
+  gold: { cost: 600, c: ["#d4a020", "#8a6210", "#ffe070"] },
 };
 export const STICKER = {
   none: { cost: 0 },
-  stripes: { cost: 50 },
-  heart: { cost: 50 },
-  tri: { cost: 70 },
-  checks: { cost: 80 },
-  flames: { cost: 100 },
-  spqr: { cost: 100 },
-  pigeons: { cost: 150 },
+  stripes: { cost: 80 },
+  heart: { cost: 80 },
+  tri: { cost: 100 },
+  checks: { cost: 120 },
+  flames: { cost: 150 },
+  spqr: { cost: 150 },
+  pigeons: { cost: 220 },
 };
 // helmets: rider gear, shared by every two-wheeler. "def" keeps each bike's own two-tone stock helmet (vehicles/bikes.js)
 export const HELMET = {
   def: { cost: 0 },
-  red: { cost: 60, hm: "#d8302a", hmD: "#9a1c18" },
-  white: { cost: 60, hm: "#f0f0ec", hmD: "#b8bcc2" },
-  black: { cost: 70, hm: "#2a2a30", hmD: "#141418" },
-  yellow: { cost: 70, hm: "#f0c030", hmD: "#a8841a" },
-  blue: { cost: 70, hm: "#2a5aa8", hmD: "#183a72" },
-  tri: { cost: 160, hm: "#f4f4f0", hmD: "#c4c6c8" },
-  gold: { cost: 320, hm: "#e8b830", hmD: "#9a7214", visor: "#5a3a10" },
+  red: { cost: 90, hm: "#d8302a", hmD: "#9a1c18" },
+  white: { cost: 90, hm: "#f0f0ec", hmD: "#b8bcc2" },
+  black: { cost: 100, hm: "#2a2a30", hmD: "#141418" },
+  yellow: { cost: 100, hm: "#f0c030", hmD: "#a8841a" },
+  blue: { cost: 100, hm: "#2a5aa8", hmD: "#183a72" },
+  tri: { cost: 240, hm: "#f4f4f0", hmD: "#c4c6c8" },
+  gold: { cost: 480, hm: "#e8b830", hmD: "#9a7214", visor: "#5a3a10" },
 };
 // the stock ("def") helmet of each two-wheeler: two-tone, so it never looks like one the workshop sells
 // hm shell, hmD shadow at the back, hmT the crown above the visor

@@ -7,6 +7,7 @@ import { W } from "../core/screen.js";
 import { random, rnd } from "../core/util.js";
 import { COL, PAL } from "../data/palettes.js";
 import { save } from "../data/save.js";
+import { difficulty, repairGap } from "../game/difficulty.js";
 import { MAGNET, WIPE } from "../game/economy.js";
 import { Y, landY, playerLane } from "../game/layout.js";
 import { progress } from "../game/progress-setup.js";
@@ -29,7 +30,7 @@ export function spawnRoadPickups(dt, playing) {
     spawn.itemT -= dt;
     if (spawn.itemT <= 0) {
       spawnItem();
-      spawn.itemT = rnd(8, 14);
+      spawn.itemT = rnd(8, 14) * repairGap(run.meters) * difficulty().repair;
     }
     if (run.meters >= spawn.shieldAt) {
       if (shield.t > 0 || world.items.some((i) => i.k === "scudo")) spawn.shieldAt = run.meters + 100;
@@ -51,11 +52,11 @@ export function spawnRoadPickups(dt, playing) {
     }
     spawn.coinT -= dt;
     if (spawn.coinT <= 0) {
-      const n = 3 + ((random() * 4) | 0),
+      const n = 3 + ((random() * 3) | 0),
         x0 = game.scroll + W + 20;
       const ln = random() < 0.5 ? 0 : 1;
       for (let i = 0; i < n; i++) world.items.push({ x: x0 + i * 16, k: "coin", ph: i, lane: ln });
-      spawn.coinT = rnd(2.5, 4.5);
+      spawn.coinT = rnd(6, 9);
     }
     if (WIPE[save.up.wipers] && run.lives < run.maxLives) {
       run.wiperT -= dt;

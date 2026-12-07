@@ -5,16 +5,16 @@ import { MAGNET, PIGGY, REPEL, UPGRADES, WIPE, coinsEarned } from "../src/game/e
 
 const plain = { coins: 0, meters: 0, piggyLevel: 0, vehicleBonus: 1, difficultyBonus: 1 };
 
-test("a run pays the coins collected plus one coin every 25 metres", () => {
-  assert.equal(coinsEarned({ ...plain, coins: 10, meters: 1000 }), 50);
-  assert.equal(coinsEarned({ ...plain, coins: 0, meters: 24 }), 0);
-  assert.equal(coinsEarned({ ...plain, coins: 0, meters: 25 }), 1);
+test("a run pays the coins collected plus one coin every 50 metres", () => {
+  assert.equal(coinsEarned({ ...plain, coins: 10, meters: 1000 }), 30);
+  assert.equal(coinsEarned({ ...plain, coins: 0, meters: 49 }), 0);
+  assert.equal(coinsEarned({ ...plain, coins: 0, meters: 50 }), 1);
 });
 
 test("piggy bank, vehicle and difficulty bonuses multiply", () => {
-  assert.equal(coinsEarned({ ...plain, coins: 40, piggyLevel: 1 }), 60);
-  assert.equal(coinsEarned({ ...plain, coins: 40, piggyLevel: 2 }), 80);
-  assert.equal(coinsEarned({ ...plain, coins: 40, piggyLevel: 2, vehicleBonus: 1.25, difficultyBonus: 1.5 }), 150);
+  assert.equal(coinsEarned({ ...plain, coins: 40, piggyLevel: 1 }), 50);
+  assert.equal(coinsEarned({ ...plain, coins: 40, piggyLevel: 2 }), 60);
+  assert.equal(coinsEarned({ ...plain, coins: 40, piggyLevel: 2, vehicleBonus: 1.25, difficultyBonus: 1.5 }), 113);
 });
 
 test("the result is always a whole number of coins", () => {

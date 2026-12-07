@@ -9,7 +9,7 @@ import { random, rnd } from "../core/util.js";
 import { PAL } from "../data/palettes.js";
 import { washRoof } from "./carwash.js";
 import { droppingHitsCar } from "../game/damage.js";
-import { difficulty } from "../game/difficulty.js";
+import { difficulty, fallGravity } from "../game/difficulty.js";
 import { Y, playerLane } from "../game/layout.js";
 import { addFx, game, player, run, world } from "../game/state.js";
 import { tr } from "../i18n/index.js";
@@ -65,4 +65,4 @@ export function updateDroppings(dt, playing) {
   world.droppings = world.droppings.filter((p) => !p.dead);
   world.decals = world.decals.filter((d) => d.x - game.scroll > -20);
 }
-export const gravity = () => (150 + Math.min(130, run.meters * 0.09)) * difficulty().grav;
+export const gravity = () => fallGravity(run.meters) * difficulty().grav;

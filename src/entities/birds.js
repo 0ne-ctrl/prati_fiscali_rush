@@ -10,7 +10,7 @@ import { COL, PAL } from "../data/palettes.js";
 import { eventBirdGap } from "../encounters/road-events.js";
 import { gravity } from "./droppings.js";
 import { redLight } from "./obstacles.js";
-import { difficulty } from "../game/difficulty.js";
+import { aimChance, birdGap, difficulty, gullChance } from "../game/difficulty.js";
 import { Y, landY } from "../game/layout.js";
 import { game, player, run, sky, spawn, tutorial, world } from "../game/state.js";
 import { tr } from "../i18n/index.js";
@@ -22,11 +22,7 @@ export function spawnBird(fromFlock, forceGull, forceStar) {
   const z = zoneId(),
     star = !forceGull && (forceStar || (z === "tevere" && random() < (fromFlock ? 0.85 : 0.55)));
   const gull =
-    !star &&
-    (forceGull ||
-      (z === "fori"
-        ? random() < 0.6
-        : z !== "venezia" && run.meters > 350 && random() < Math.min(0.3, run.meters / 3000)));
+    !star && (forceGull || (z === "fori" ? random() < 0.6 : z !== "venezia" && random() < gullChance(run.meters)));
   const dir = random() < 0.5 ? 1 : -1,
     sp = rnd(34, 62) * (gull ? 0.8 : 1);
   const y0 = rnd(44, Math.max(80, view.H - 210));
@@ -54,7 +50,7 @@ export function spawnBird(fromFlock, forceGull, forceStar) {
 }
 function scheduleNextDrop(b) {
   const playing = game.screen === "play";
-  b.aim = playing && random() < Math.min(0.8, 0.2 + run.meters / 1800) * difficulty().aim;
+  b.aim = playing && random() < aimChance(run.meters) * difficulty().aim;
   b.dropT = rnd(0.9, 2.2) * (b.gull ? 1.3 : b.star ? 0.8 : 1);
   b.tries = 0;
 }
@@ -81,12 +77,7 @@ export function spawnBirds(dt, playing) {
   if (spawn.birdT <= 0) {
     spawnBird(false);
     spawn.birdT = playing
-      ? Math.max(0.42, 1.9 - run.meters * 0.001) *
-        rnd(0.7, 1.3) *
-        (1 + 0.25 * sky.night) *
-        zk.birds *
-        difficulty().birds *
-        eventBirdGap()
+      ? birdGap(run.meters) * rnd(0.7, 1.3) * (1 + 0.25 * sky.night) * zk.birds * difficulty().birds * eventBirdGap()
       : rnd(1.6, 3);
   }
   if (playing && run.meters >= spawn.flockAt) {

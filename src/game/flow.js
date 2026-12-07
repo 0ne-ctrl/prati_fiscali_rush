@@ -40,7 +40,8 @@ export function resetRun() {
   world.items = [];
   world.effects = [];
   world.popups = [];
-  run.maxLives = 3 + save.up.glass + playerCar().lives + difficulty().lives;
+  // (at least one: a two-wheeler on romano vero starts with a single windscreen)
+  run.maxLives = Math.max(1, 3 + save.up.glass + playerCar().lives + difficulty().lives);
   sky.dayStart = pick([0, 0, 0.3, 0.52]);
   sky.raining = false;
   spawn.weatherAt = rnd(250, 650);

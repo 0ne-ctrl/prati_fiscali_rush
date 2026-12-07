@@ -8,7 +8,7 @@ import { pick, rnd } from "../core/util.js";
 import { COL } from "../data/palettes.js";
 import { closeDebugMenu, debug, debugEnsureRun } from "../debug/debug-menu.js";
 import { drawBoss, drawBossWarn } from "./boss-draw.js";
-import { BOSS_LEAD_IN, startBoss, updateBoss } from "./boss.js";
+import { BOSS_LEAD_IN, bossComesInZone, startBoss, updateBoss } from "./boss.js";
 import { drawPickets } from "./road-events-draw.js";
 import { EVENT_LENGTH, endEvent, startEvent, updateEvent } from "./road-events.js";
 import { setPause } from "../game/loop.js";
@@ -48,11 +48,13 @@ export function updateEncounters(dt) {
   updateRoadPowerUps(dt);
 }
 function scheduleEncounters() {
-  // a boss near the end of each zone, once per pass
+  // a boss near the end of each zone, once per pass (from the second lap on, every other zone: bossComesInZone)
   const [zi, r] = zoneAt(run.meters),
     len = ZONES[zi].len,
-    key = zi + ":" + Math.floor((run.meters + zone.offset) / ZONE_CYCLE);
+    key = zi + ":" + Math.floor((run.meters + zone.offset) / ZONE_CYCLE),
+    bossHere = bossComesInZone(zi);
   if (
+    bossHere &&
     !bossFight.boss &&
     r >= len - BOSS_LEAD_IN &&
     r < len - 80 &&
@@ -64,7 +66,7 @@ function scheduleEncounters() {
   }
   // events now and then, never with a boss about
   if (!roadEvent.current && !bossFight.boss && run.meters >= spawn.eventAt) {
-    const toBoss = len - BOSS_LEAD_IN - r;
+    const toBoss = bossHere ? len - BOSS_LEAD_IN - r : Infinity;
     if (toBoss > 0 && toBoss < EVENT_LENGTH + 60) spawn.eventAt = run.meters + toBoss + BOSS_LEAD_IN + 60;
     else if ((toBoss <= 0 && key !== bossFight.visit) || world.obstacles.some((o) => o.k === "light" || o.k === "wash"))
       spawn.eventAt = run.meters + 40;
@@ -105,7 +107,9 @@ export function drawEncounterHud() {
       [zi, r] = zoneAt(run.meters);
     const bl = bossFight.boss
       ? bossFight.boss.id.toUpperCase()
-      : Math.max(0, Math.round(ZONES[zi].len - BOSS_LEAD_IN - r)) + "M";
+      : bossComesInZone(zi)
+        ? Math.max(0, Math.round(ZONES[zi].len - BOSS_LEAD_IN - r)) + "M"
+        : "-";
     const pu =
       (Object.keys(powerUpT)
         .filter((k) => powerUpT[k] > 0)

@@ -14,10 +14,8 @@ import { drawLook } from "../workshop/look.js";
 import { workshopShopRow } from "../workshop/workshop-screen.js";
 
 // the shop: upgrades, umbrellas and the garage
-// ECONOMY (rebalanced when missions, trophies, passengers, bosses and the workshop arrived): a normal 1 km run earns
-// about 60-80 coins (coins on the road + 1 per 25 m, times piggy bank, vehicle and difficulty); daily missions add up
-// to 200 a day, trophies about 3,000 once; passengers 16-28 each, bosses 12-20. Prices went up a little to match.
-// Saves keep what was already bought.
+// ECONOMY: the numbers and how they were balanced are in game/economy.js (coins on the road + 1 per 50 m, times
+// piggy bank, vehicle and difficulty). Saves keep what was already bought, at whatever price it had.
 function carPreview(id) {
   const keep = view.frame,
     c = document.createElement("canvas");

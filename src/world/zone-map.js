@@ -28,7 +28,7 @@ export function locateOnLap(m) {
 // how each zone plays: bird spawn interval (lower = more birds), flock size and how often flocks come
 export const ZONE_RULES = {
   monte: { birds: 1, flock: 6, flockEvery: 500 },
-  tevere: { birds: 0.85, flock: 8, flockEvery: 300 },
+  tevere: { birds: 0.85, flock: 8, flockEvery: 360 },
   venezia: { birds: 0.72, flock: 8, flockEvery: 380 },
   fori: { birds: 1.12, flock: 5, flockEvery: 520 },
 };

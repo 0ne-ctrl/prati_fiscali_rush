@@ -9,7 +9,7 @@ import { spawnBirds, updateBirds } from "../entities/birds.js";
 import { updateDroppings } from "../entities/droppings.js";
 import { redLight, updateObs } from "../entities/obstacles.js";
 import { spawnRoadPickups, updatePickups } from "../entities/pickups.js";
-import { difficulty } from "./difficulty.js";
+import { cruiseSpeed, difficulty } from "./difficulty.js";
 import { gameOver, payForUmbrella } from "./flow.js";
 import { progress } from "./progress-setup.js";
 import { game, player, run, sky, turbo, tutorial, world } from "./state.js";
@@ -61,11 +61,7 @@ function updateSpeed(dt, playing) {
     updateTutorial(dt);
   } else if (game.screen === "play") {
     // traffic lights: brake to the stop line, wait for green
-    let target =
-      (90 + Math.min(120, run.meters * 0.09)) *
-      (turbo.t > 0 ? TURBO_SPEED : 1) *
-      difficulty().speed *
-      eventSpeedFactor();
+    let target = cruiseSpeed(run.meters) * (turbo.t > 0 ? TURBO_SPEED : 1) * difficulty().speed * eventSpeedFactor();
     const rl = redLight();
     if (rl) {
       // brake to the stop line; once stopped the car stays put until green, so you can drive back and dodge freely

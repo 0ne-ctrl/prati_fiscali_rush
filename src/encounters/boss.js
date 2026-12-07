@@ -15,6 +15,7 @@ import { endEvent } from "./road-events.js";
 import { landY, playerLane } from "../game/layout.js";
 import { addFx, bossFight, game, player, roadEvent, run, spawn, world } from "../game/state.js";
 import { tr } from "../i18n/index.js";
+import { ZONES, ZONE_CYCLE, startZone } from "../world/zones.js";
 
 // zone bosses
 // L: a sweep along the lane the car is in; O: a sweep along the other lane, hard on the heels of the last one;
@@ -26,6 +27,16 @@ const BOSSES = {
   fori: { giant: 1, pal: "gull", hat: "helmet", plan: "CLOCCLO" },
 };
 export const BOSS_LEAD_IN = 330;
+/**
+ * Whether zone `zi` sends its boss on this pass: every other zone, starting with the zone the run started in, and
+ * the other half on the next lap, so every boss still comes round (one every ~2 km). With a boss in every zone they
+ * took up almost half of a long run at top speed.
+ */
+export function bossComesInZone(zi) {
+  const lap = Math.floor(run.meters / ZONE_CYCLE),
+    fromStart = (zi - startZone() + ZONES.length) % ZONES.length;
+  return (fromStart + lap) % 2 === 0;
+}
 function bossFx(pal, flip, seed) {
   return createFx(BIRD, {
     palette: pal === "gull" ? PAL.gull : pal === "star" ? PAL.starling : PAL.pigeon,
@@ -50,14 +61,15 @@ export function startBoss(id) {
     step: 0,
     left: d.plan.length,
     atk: null,
-    wait: 2.4,
+    wait: 1.9,
     hurt: false,
     lives: run.lives,
     lastLane: 0,
     birds: [],
     seen: {},
   };
-  bossFight.boss.diff = clamp(1 - run.meters / 14000, 0.72, 1);
+  // later in a run the warnings get shorter and the attacks come closer together (down to 60% at about 5.6 km)
+  bossFight.boss.diff = clamp(1 - run.meters / 14000, 0.6, 1);
   if (d.giant) bossFight.boss.fx = bossFx(d.pal, true, 7);
   else
     for (let i = 0; i < d.swarm; i++) {
@@ -189,7 +201,7 @@ export function updateBoss(dt, playing) {
         b.atk = null;
         b.left--;
         // a quick follow-up comes before the droppings land; otherwise wait till they are down
-        b.wait = b.plan[b.step] === "O" ? 0.35 : 1.45 * b.diff + 0.25;
+        b.wait = b.plan[b.step] === "O" ? 0.35 : 1.15 * b.diff + 0.2;
       }
     }
   } else if (b.ph === "out") {
