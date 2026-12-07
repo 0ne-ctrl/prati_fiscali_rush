@@ -70,7 +70,7 @@ export const ENGINES = {
     roar: [480, 0.8, 0.06],
     jit: 0.012,
     lope: 0.03,
-    vol: 0.6,
+    vol: 0.5,
   },
   // microcar: a two-cylinder diesel with a CVT, all rattle and clatter, flat out most of the time
   micro: {
@@ -469,7 +469,9 @@ export function makeEngine(api) {
     blipT = 0,
     wasTurbo = false,
     dieT = 0;
-  const modeLevel = () => (api.music() ? 0.75 : 1);
+  // the in-game level: louder than the garage preview, because in a run it has music, birds and effects around it
+  const LEVEL = 0.08;
+  const modeLevel = () => (api.music() ? 0.88 : 1);
   function speedToKmh(speed) {
     return Math.max(0, speed) * 0.42;
   }
@@ -500,7 +502,7 @@ export function makeEngine(api) {
       acc = 0;
       shiftT = downT = 0;
       prevSpeed = s.speed;
-      V.out.gain.setTargetAtTime(0.055 * E.vol * modeLevel(), ac.currentTime, 0.15);
+      V.out.gain.setTargetAtTime(LEVEL * E.vol * modeLevel(), ac.currentTime, 0.15);
     }
     const E = V.E,
       t = ac.currentTime;
@@ -509,7 +511,11 @@ export function makeEngine(api) {
     const a = (s.speed - prevSpeed) / dt;
     prevSpeed = s.speed;
     acc += (a - acc) * Math.min(1, dt * 6);
-    let thr = clamp(0.38 + acc / 70, 0, 1);
+    // on the road the engine is always pulling against the air, so the throttle sits well open even at a steady
+    // speed (with it half closed the sound went dull and thin); a driver's foot is never quite still either, so the
+    // load wanders a little and the engine breathes instead of droning
+    const foot = s.st === "play" ? 0.07 * Math.sin(t * 0.9) + 0.05 * Math.sin(t * 2.3 + 1.7) : 0;
+    let thr = clamp((s.st === "play" ? 0.62 : 0.38) + foot + acc / 70, 0, 1);
     if (s.turbo) thr = Math.max(thr, 0.95);
     // the player's driving: dashing ahead (x rising faster than the road) opens the throttle and kicks down a gear,
     // dropping back closes it; a lane change is a swerve and kicks down too. As fractions of the top steering speed.
@@ -574,8 +580,8 @@ export function makeEngine(api) {
     wasTurbo = s.turbo;
     // cruising at a steady speed for a while: settle a little quieter so the engine never drones
     cruise = Math.abs(acc) < 8 && !g.shift && box.kick <= 0 && s.st === "play" ? cruise + dt : 0;
-    const settle = cruise > 3 ? lerp(1, 0.72, clamp((cruise - 3) / 5, 0, 1)) : 1;
-    V.out.gain.setTargetAtTime(0.055 * E.vol * modeLevel() * settle * (s.turbo ? 1.25 : 1), t, cruise > 3 ? 0.8 : 0.15);
+    const settle = cruise > 3 ? lerp(1, 0.86, clamp((cruise - 3) / 5, 0, 1)) : 1;
+    V.out.gain.setTargetAtTime(LEVEL * E.vol * modeLevel() * settle * (s.turbo ? 1.25 : 1), t, cruise > 3 ? 0.8 : 0.15);
   }
   function blowOff(v) {
     const ac = v.ac,
