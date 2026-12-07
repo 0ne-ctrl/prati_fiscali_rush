@@ -10,7 +10,7 @@ import { updateDroppings } from "../entities/droppings.js";
 import { redLight, updateObs } from "../entities/obstacles.js";
 import { spawnRoadPickups, updatePickups } from "../entities/pickups.js";
 import { difficulty } from "./difficulty.js";
-import { gameOver } from "./flow.js";
+import { gameOver, payForUmbrella } from "./flow.js";
 import { progress } from "./progress-setup.js";
 import { game, player, run, sky, turbo, tutorial, world } from "./state.js";
 import { checkHints } from "./hints.js";
@@ -87,7 +87,10 @@ function updateSpeed(dt, playing) {
   } else if (game.screen === "count") {
     game.speed = 50;
     run.countdownT -= dt;
-    if (run.countdownT <= 0) game.screen = "play";
+    if (run.countdownT <= 0) {
+      game.screen = "play";
+      payForUmbrella();
+    }
   } else game.speed = game.screen === "over" ? 0 : 40;
   game.scroll += game.speed * dt;
   player.wheel += game.speed * dt * 0.25;
@@ -118,13 +121,40 @@ function updateSteering(dt, playing) {
   if (Math.abs(player.lane - player.lf) < 0.01) player.lf = player.lane;
 }
 
+// Banners are the big words in the middle of the screen ("NEW ZONE", "FLOCK!", "TURBO!"...) with the smaller lines
+// under them. They are all written in the same place, so two at once used to be unreadable: now one shows at a time.
+// When another arrives, the one showing bows out within 0.6 s and the newcomer waits for it (held, not drawn).
+let bannerCount = 0;
+function queueBanners() {
+  let lastNew = null;
+  for (const p of world.popups) {
+    if (p.banner !== undefined) continue;
+    const centred = p.x === W / 2;
+    if (centred && p.big) p.banner = ++bannerCount;
+    // the lines under a banner are pushed with it, in the same moment
+    else if (centred && lastNew && lastNew.banner && p.y <= 115) p.banner = lastNew.banner;
+    else p.banner = 0;
+    lastNew = p;
+  }
+  let showing = 0;
+  for (const p of world.popups) if (p.banner && (!showing || p.banner < showing)) showing = p.banner;
+  const othersWaiting = world.popups.some((p) => p.banner > showing);
+  for (const p of world.popups) {
+    if (!p.banner) continue;
+    p.hold = p.banner !== showing;
+    if (!p.hold && othersWaiting) p.t = Math.min(p.t, 0.6);
+  }
+}
+
 function updateEffects(dt) {
   for (const f of world.effects) {
     f.fx.update(dt);
     if (f.rx !== null) f.fx.options.x = Math.round(f.rx - game.scroll);
   }
   world.effects = world.effects.filter((f) => !f.fx.done() && (f.rx === null || f.rx - game.scroll > -100));
+  queueBanners();
   for (const p of world.popups) {
+    if (p.hold) continue;
     p.t -= dt;
     p.y -= 14 * dt;
   }

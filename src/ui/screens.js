@@ -92,6 +92,10 @@ export function initButtons() {
     if (document.hidden) autoPause();
   });
   addEventListener("pagehide", autoPause);
+  // a phone turned sideways shows the "turn it upright" notice (shell.html, #rot): the run waits behind it
+  addEventListener("resize", () => {
+    if (getComputedStyle($("rot")).display !== "none") autoPause();
+  });
   addEventListener("blur", autoPause);
   // the pause button on the game picture; pointerdown stops here so it never starts a steering drag
   $("pausebtn").addEventListener("pointerdown", (e) => e.stopPropagation());

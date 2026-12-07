@@ -88,3 +88,11 @@ test("damaged records start empty instead of breaking the end of a run", () => {
   assert.deepEqual(normaliseRecords({ top: "x", car: null, zone: [], diff: 4 }), freshRecords());
   assert.deepEqual(normaliseRecords({ top: [null, { s: 5 }] }).top, [{ s: 5 }]);
 });
+
+test("upgrade levels, coins and umbrellas outside what the shop sells are brought back in range", () => {
+  const save = normaliseSave({ coins: -5.5, umb: 99, up: { glass: 9, wipers: -2, repel: "x", magnet: 2 } });
+  assert.deepEqual(save.up, { repel: 0, wipers: 0, glass: 2, magnet: 2, piggy: 0 });
+  assert.equal(save.coins, 0);
+  assert.equal(save.umb, 5);
+  assert.equal(normaliseSave({ coins: 120, umb: 2 }).coins, 120);
+});

@@ -14,7 +14,8 @@ import { playerCar } from "../vehicles/vehicles.js";
 
 export function frame(now) {
   // never negative: a run started from a button resets "last" to a time later than this frame's
-  const dt = clamp((now - game.lastFrameAt) / 1000, 0, 0.05);
+  // (up to a tenth of a second: below 10 frames a second the game slows down instead of jumping)
+  const dt = clamp((now - game.lastFrameAt) / 1000, 0, 0.1);
   game.lastFrameAt = now;
   // Whatever goes wrong in a frame, the next one is still asked for: a fault somewhere in the rules, the sound or
   // the drawing costs that frame, never the whole game (it used to stand still for good, until the page was reloaded).
@@ -40,15 +41,13 @@ export function frame(now) {
 function step(dt) {
   // a first-time hint card stands the run still until it is closed (game/hints.js)
   if (game.paused || hint.id) return;
-  // debug speed: several normal-sized steps per frame, so nothing passes through anything at 4x
-  if (debug.ts === 1) update(dt);
-  else {
-    let left = dt * debug.ts;
-    while (left > 1e-6) {
-      const s = Math.min(left, 0.025);
-      update(s);
-      left -= s;
-    }
+  // The rules advance in steps of at most 1/40 s: several per frame when the phone is slow or the debug speed is up,
+  // so a fast dropping never passes through the car between two frames.
+  let left = dt * (debug.ts || 1);
+  while (left > 1e-6) {
+    const s = Math.min(left, 0.025);
+    update(s);
+    left -= s;
   }
 }
 // a fault is written to the console, the first few times only so a repeating one cannot flood it

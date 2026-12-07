@@ -225,6 +225,21 @@ export function initDevice() {
   if (topLevel && "serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
     addEventListener("load", () => {
       navigator.serviceWorker.register("sw.js", { scope: "./", updateViaCache: "none" }).catch(() => {});
+      // On the very first visit the menus' font arrives before the service worker is in charge, so it would not be
+      // kept for offline play until the second visit: ask for it again once the worker is there, and it keeps it.
+      const keepFonts = async () => {
+        try {
+          for (const link of document.querySelectorAll('link[rel="stylesheet"][href*="fonts.googleapis.com"]')) {
+            const css = await (await fetch(link.href, { mode: "cors" })).text();
+            for (const m of css.matchAll(/url\((https:\/\/fonts\.gstatic\.com\/[^)]+)\)/g))
+              fetch(m[1], { mode: "cors" }).catch(() => {});
+          }
+        } catch {
+          // offline or blocked: the menus fall back to the phone's own monospace font
+        }
+      };
+      if (navigator.serviceWorker.controller) keepFonts();
+      else navigator.serviceWorker.addEventListener("controllerchange", keepFonts, { once: true });
     });
     checkUpdate();
     document.addEventListener("visibilitychange", () => {

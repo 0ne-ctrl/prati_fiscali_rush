@@ -29,6 +29,9 @@ import { playerCar } from "../vehicles/vehicles.js";
 import { rebuildScenery } from "../world/scenery.js";
 import { startZone, zoneIndexAt, zoneStart } from "../world/zones.js";
 
+// each countdown has a number: the beeps of one that was left (Menu during the 3-2-1) stay silent
+let countdownNo = 0;
+
 // game flow
 export function resetRun() {
   world.birds = [];
@@ -83,12 +86,7 @@ export function resetRun() {
   spawn.turboAt = rnd(550, 850);
   paxReset();
   resetEncounters();
-  if (save.umb > 0) {
-    save.umb--;
-    storeSave();
-    umbrella.hits = 3;
-    umbrella.fx = bubbleFx({ palette: PAL.bubble, seed: 4 });
-  }
+  umbrella.unpaid = false;
   progress.runStart();
 }
 export function startRun() {
@@ -101,16 +99,26 @@ export function startRun() {
   initAudio();
   music.stop(0.05);
   resetRun();
+  // an umbrella from the shop opens for this run. It is taken from the stock when the countdown ends (payForUmbrella),
+  // so leaving during the 3-2-1 does not waste it; the guided first drive (tutorial.js) never opens one.
+  if (save.umb > 0) {
+    umbrella.hits = 3;
+    umbrella.fx = bubbleFx({ palette: PAL.bubble, seed: 4 });
+    umbrella.unpaid = true;
+  }
   $("title").hidden = true;
   $("over").hidden = true;
   $("shop").hidden = true;
   game.screen = "count";
   run.countdownT = 2.25;
   addFx(COUNT, { x: W / 2, y: Math.round(view.H * 0.4), palette: PAL.countBlue, word: tr("gogo"), seed: 5 });
+  const mine = ++countdownNo,
+    current = () => mine === countdownNo && (game.screen === "count" || game.screen === "play");
   sfx.beep(false);
-  setTimeout(() => sfx.beep(false), 730);
-  setTimeout(() => sfx.beep(false), 1460);
+  setTimeout(() => current() && sfx.beep(false), 730);
+  setTimeout(() => current() && sfx.beep(false), 1460);
   setTimeout(() => {
+    if (!current()) return;
     sfx.beep(true);
     sfx.horn();
     if (game.screen === "play" || game.screen === "count") {
@@ -119,6 +127,13 @@ export function startRun() {
       if (game.paused) music.setPaused(true);
     }
   }, 2200);
+}
+/** The countdown is over and the run is on: the umbrella opened for it leaves the stock. */
+export function payForUmbrella() {
+  if (!umbrella.unpaid) return;
+  umbrella.unpaid = false;
+  save.umb = Math.max(0, save.umb - 1);
+  storeSave();
 }
 // back to the home screen from game over (to change the start zone or the difficulty, or open the options)
 export function goToTitle() {
@@ -139,6 +154,7 @@ export function goToTitle() {
   // (an umbrella with charges left at game over would otherwise keep its bubble around the car on the home screen)
   umbrella.hits = 0;
   umbrella.fx = null;
+  umbrella.unpaid = false;
   player.x = player.tx = W / 2;
   player.ftx = null;
   player.lane = 0;
@@ -156,7 +172,9 @@ export function goToTitle() {
 // "Menu" on the pause screen: the run ends where it is (coins, records, missions and stats count as at a
 // normal game over, without the fanfare) and the home screen comes back
 export function quitToMenu() {
-  gameOver({ quiet: true });
+  // (left during the 3-2-1, the run never began: nothing to count, record or pay)
+  if (game.screen === "count") music.stop(0.05);
+  else gameOver({ quiet: true });
   goToTitle();
 }
 export function gameOver({ quiet = false } = {}) {

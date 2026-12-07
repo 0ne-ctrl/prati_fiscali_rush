@@ -65,7 +65,8 @@ export function drawHud() {
     p.text(tr("streak") + " " + run.streak, W / 2, 40, COL.cream, { align: "center", shadow: COL.ink });
   drawPaxHud(p);
   if (debug.on && debug.info) drawDebugInfo(p);
-  for (const q of world.popups)
+  for (const q of world.popups) {
+    if (q.hold) continue; // a banner waiting for the one before it (game/update.js)
     p.text(q.s, q.x, q.y, q.c, {
       font: q.big ? "big" : "mini",
       scale: q.big ? 2 : 1,
@@ -73,6 +74,7 @@ export function drawHud() {
       outline: COL.ink,
       a: clamp(q.t * 2, 0, 1),
     });
+  }
 }
 
 // the arrow of a first-time hint (game/hints.js): a blinking gold triangle pointing at the thing the card explains,

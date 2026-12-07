@@ -169,6 +169,11 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .optlist .orow{justify-content:flex-start}
 .optlist a{color:inherit}
 @media (max-height:600px){#title .card{display:none}#title h1{font-size:28px}}
+/* short windows (a laptop, a small phone): the first visit's rules card is set tighter so the whole home screen fits */
+@media (min-height:601px) and (max-height:780px){#title{gap:7px;padding:12px 16px 30px}#title h1{font-size:26px}#title .card{font-size:10.5px;line-height:1.35;padding:7px 10px}#title .card p{margin:0 0 4px}#title .big{min-height:46px;padding:10px 26px}#title .tile{min-height:42px}#title .runopts .zbtn{min-height:36px}}
+/* a phone held sideways in the browser: the game is upright only, so say so instead of showing a cut-off menu */
+#rot{display:none;position:fixed;inset:0;z-index:20;background:#2b1410;color:var(--gold);align-items:center;justify-content:center;text-align:center;padding:20px;font:700 16px/1.5 Silkscreen,ui-monospace,monospace}
+@media (orientation:landscape) and (max-height:480px) and (pointer:coarse){#rot{display:flex}}
 /* workshop, records and share sheet (src/workshop/) */
 .cu-btn{font:400 12px Silkscreen,ui-monospace,monospace;min-height:44px;padding:10px 14px;background:transparent;color:var(--ink);border:2px solid #e3a948;cursor:pointer}
 .cu-btn.gold{background:rgba(227,169,72,.18);color:var(--gold)}
@@ -202,6 +207,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 </style>
 </head>
 <body>
+<div id="rot"><p data-t="rotate"></p></div>
 <div id="wrap">
   <div id="cab">
     <canvas id="cv" data-ta="aria"></canvas>

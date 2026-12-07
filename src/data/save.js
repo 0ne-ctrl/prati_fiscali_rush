@@ -1,6 +1,7 @@
 // The player's save: coins, shop upgrades, umbrellas, vehicles owned and the zones reached. Kept in localStorage
 // under KEYS.save and written back after every change with storeSave().
 import { KEYS, readJson, writeJson } from "../core/storage.js";
+import { UMB_MAX, UPGRADES } from "../game/economy.js";
 
 const noUpgrades = () => ({ repel: 0, wipers: 0, glass: 0, magnet: 0, piggy: 0 });
 
@@ -33,8 +34,13 @@ export function normaliseSave(stored) {
   if (!stored || typeof stored !== "object") return result;
   Object.assign(result, stored);
   result.up = Object.assign(noUpgrades(), stored.up);
-  if (!Number.isFinite(result.coins)) result.coins = 0;
-  if (!Number.isFinite(result.umb)) result.umb = 0;
+  // every upgrade at a level the shop has (a level beyond the last one would have no price and no effect)
+  for (const u of UPGRADES) {
+    const level = Math.floor(Number(result.up[u.id]));
+    result.up[u.id] = Number.isFinite(level) ? Math.min(Math.max(level, 0), u.cost.length) : 0;
+  }
+  result.coins = Number.isFinite(result.coins) ? Math.max(0, Math.floor(result.coins)) : 0;
+  result.umb = Number.isFinite(result.umb) ? Math.min(Math.max(Math.floor(result.umb), 0), UMB_MAX) : 0;
   if (!Array.isArray(result.cars) || !result.cars.length) result.cars = ["red", "jeep"];
   return result;
 }

@@ -55,6 +55,7 @@ export const run = {
  *  obstacles  { k (kind), lane, lf (lane, fractional while weaving), home, x, hw (half width), hit, ... }
  *                                                                              (entities/obstacles.js)
  *  popups     { x, y, s (text), t (seconds left), c (colour), big }   floating words such as "TURBO!"
+ *             (update.js adds banner and hold to the big centred ones, so that one shows at a time)
  *  effects    { fx, layer: "world" | "top", rx }   running pixelfx effects; rx pins one to a world x
  */
 export const world = {
@@ -118,7 +119,8 @@ export const zone = {
 };
 
 /** The umbrella bought in the shop: a bubble that blocks the first droppings of a run. */
-export const umbrella = { hits: 0, fx: null };
+// (unpaid: opened for the countdown but not yet taken from the stock; it is spent when the run really begins)
+export const umbrella = { hits: 0, fx: null, unpaid: false };
 
 /** The road shield: for a few seconds nothing can hurt the car (powerups/car-powers.js). */
 export const shield = { t: 0, fx: null, tickT: 0 };

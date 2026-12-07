@@ -47,6 +47,13 @@ export function makeProgress(A) {
     );
   };
   const today = () => dateOf(P.shift | 0);
+  const dayBefore = (date) => {
+    const [y, m, d] = date.split("-").map(Number),
+      t = new Date(y, m - 1, d - 1);
+    return (
+      t.getFullYear() + "-" + String(t.getMonth() + 1).padStart(2, "0") + "-" + String(t.getDate()).padStart(2, "0")
+    );
+  };
   const zonesOpen = () => Math.min(A.zoneCount - 1, A.reached() | 0);
   function checkDay() {
     const d = today();
@@ -61,6 +68,7 @@ export function makeProgress(A) {
   let run = null,
     last = null,
     checkT = 0,
+    saveT = 0,
     earnedRun = [];
   const runVal = (key) => (!run ? 0 : key === "score" ? run.score : run[key] || 0);
   function mProgress(it) {
@@ -181,8 +189,11 @@ export function makeProgress(A) {
       checkT = 0.3;
       if (!run || !counting()) checkDay();
       check();
-      if (P.dirty) {
+      // the running totals are written every couple of seconds, not at every check: writing is slow on some phones
+      saveT -= 0.3;
+      if (P.dirty && (saveT <= 0 || !counting())) {
         P.dirty = false;
+        saveT = 2;
         save();
       }
     }
@@ -213,7 +224,8 @@ export function makeProgress(A) {
       P.day.all = true;
       changed = true;
       A.addCoins(M_ALL);
-      const y = dateOf((P.shift | 0) - 1);
+      // the day before the missions' own day (a run that crosses midnight still completes yesterday's missions)
+      const y = dayBefore(P.day.date);
       P.ds.cur = P.ds.last === y ? P.ds.cur + 1 : P.ds.last === P.day.date ? P.ds.cur : 1;
       P.ds.last = P.day.date;
       P.ds.best = Math.max(P.ds.best, P.ds.cur);
@@ -606,6 +618,13 @@ export function makeProgress(A) {
     A.dbgRefresh();
   }
 
+  // nothing is lost when the game is put away in the middle of a run
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden && P.dirty) {
+      P.dirty = false;
+      save();
+    }
+  });
   checkDay();
   badge();
   return {

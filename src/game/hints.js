@@ -116,7 +116,8 @@ const WHERE = {
   umb: () => (umbrella.hits > 0 && umbrella.fx && run.meters < 60 ? onCar() : null),
   dirty: () => (player.splats.length ? onCar() : null),
   rain: () => (sky.raining && sky.rain > 0.3 ? nowhere() : null),
-  sunset: () => (sky.phase === "sunset" || sky.phase === "night" ? nowhere() : null),
+  // (not in the first stretch: a run that starts in the evening would open with it, before anything about driving)
+  sunset: () => (run.meters > 150 && (sky.phase === "sunset" || sky.phase === "night") ? nowhere() : null),
   tevere: () => (zoneId() === "tevere" ? nowhere() : null),
   venezia: () => (zoneId() === "venezia" ? nowhere() : null),
   fori: () => (zoneId() === "fori" ? nowhere() : null),

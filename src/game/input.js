@@ -7,7 +7,7 @@ import { setPause } from "./loop.js";
 import { game, hint, player } from "./state.js";
 
 function setLane(l) {
-  if (player.lane !== l && (game.screen === "play" || game.screen === "count")) {
+  if (player.lane !== l && !game.paused && (game.screen === "play" || game.screen === "count")) {
     player.lane = l;
     sfx.lane();
   }
@@ -65,7 +65,16 @@ export function initInput() {
       setLane(0);
       e.preventDefault();
     }
-    if ((e.key === "p" || e.key === "Escape") && (game.screen === "play" || game.paused)) setPause(!game.paused);
+    // (P with Caps Lock on too, and during the 3-2-1 as well as on the road)
+    if (
+      (e.key === "p" || e.key === "P" || e.key === "Escape") &&
+      (game.screen === "play" || game.screen === "count" || game.paused)
+    )
+      setPause(!game.paused);
+  });
+  // a key still held when the window loses the keyboard never sends its "key up": let go of the steering for it
+  addEventListener("blur", () => {
+    game.steerKey = 0;
   });
   addEventListener("keyup", (e) => {
     if ((e.key === "ArrowLeft" || e.key === "a" || e.key === "A") && game.steerKey < 0) game.steerKey = 0;
