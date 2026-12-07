@@ -3,8 +3,7 @@ import { recordRun } from "../workshop/records.js";
 import { KEYS, writeText } from "../core/storage.js";
 import * as CONFETTI from "../../third_party/pixelfx/src/fx/ui/confetti.js";
 import * as COUNT from "../../third_party/pixelfx/src/fx/ui/countdown.js";
-import * as SHIELD from "../../third_party/pixelfx/src/fx/holy/divine-shield.js";
-import { createFx } from "../../third_party/pixelfx/src/core/index.js";
+import { bubbleFx } from "../powerups/car-powers.js";
 import { turboSound } from "../audio/ambience.js";
 import { music } from "../audio/music.js";
 import { sfx } from "../audio/sfx.js";
@@ -88,7 +87,7 @@ export function resetRun() {
     save.umb--;
     storeSave();
     umbrella.hits = 3;
-    umbrella.fx = createFx(SHIELD, { palette: PAL.bubble, seed: 4 });
+    umbrella.fx = bubbleFx({ palette: PAL.bubble, seed: 4 });
   }
   progress.runStart();
 }
