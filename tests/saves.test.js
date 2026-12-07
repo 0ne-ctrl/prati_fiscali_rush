@@ -72,3 +72,19 @@ test("workshop saves keep purchases and gain item kinds added later", () => {
   assert.deepEqual(normaliseRecords(null), freshRecords());
   assert.deepEqual(normaliseRecords({ top: [{ score: 9 }] }), { top: [{ score: 9 }], car: {}, zone: {}, diff: {} });
 });
+
+test("today's missions are kept when they all still exist, and picked afresh when one no longer does", () => {
+  const day = (list) => ({ date: "2026-12-07", list, c: { dodged: 12 }, best: {}, swapped: false, all: false });
+  const kept = normaliseProgress({ day: day([{ id: "dodge", tier: 0, done: false }]) });
+  assert.equal(kept.day.c.dodged, 12);
+  // a mission this version does not have, a tier it does not have, or a day that is not a day at all
+  assert.equal(normaliseProgress({ day: day([{ id: "noSuchMission", tier: 0 }]) }).day, null);
+  assert.equal(normaliseProgress({ day: day([{ id: "dodge", tier: 7 }]) }).day, null);
+  assert.equal(normaliseProgress({ day: { date: "2026-12-07", list: "x" } }).day, null);
+  assert.equal(normaliseProgress({ day: 5, tr: 3 }).day, null);
+});
+
+test("damaged records start empty instead of breaking the end of a run", () => {
+  assert.deepEqual(normaliseRecords({ top: "x", car: null, zone: [], diff: 4 }), freshRecords());
+  assert.deepEqual(normaliseRecords({ top: [null, { s: 5 }] }).top, [{ s: 5 }]);
+});

@@ -125,6 +125,19 @@ export function normaliseProgress(stored) {
   P.s = Object.assign(STAT0(), stored.s);
   if (stored.s && stored.s.power === undefined) P.s.power = (stored.s.scudo || 0) + (stored.s.turbo || 0);
   P.ds = Object.assign({ cur: 0, best: 0, last: "" }, stored.ds);
-  P.tr = stored.tr || {};
+  P.tr = stored.tr && typeof stored.tr === "object" ? stored.tr : {};
+  if (!isUsableDay(P.day)) P.day = null; // today's missions are then picked afresh
   return P;
+}
+
+// A stored day can be used only if every one of its missions still exists in this version (one that was renamed
+// or removed since would have no target to measure against) and its counters are there.
+function isUsableDay(day) {
+  if (!day || typeof day !== "object" || typeof day.date !== "string") return false;
+  if (!Array.isArray(day.list) || !day.c || typeof day.c !== "object" || !day.best || typeof day.best !== "object")
+    return false;
+  return day.list.every((it) => {
+    const m = it && MISSIONS.find((x) => x.id === it.id);
+    return !!m && Number.isInteger(it.tier) && it.tier >= 0 && it.tier < m.n.length;
+  });
 }

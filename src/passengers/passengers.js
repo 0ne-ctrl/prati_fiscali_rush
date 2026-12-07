@@ -98,7 +98,7 @@ export function paxSpawnStop(type) {
   taxi.pax = {
     st: "wait",
     type: type || pick(PASSENGER_IDS),
-    box: { wx: game.scroll + W + STOP_HALF_LENGTH + 30, k: "pick" },
+    box: { wx: game.scroll + newStopX(), k: "pick" },
   };
   world.popups.push({ x: W / 2, y: 80, s: tr("px_wait"), t: 1.6, c: hex("#ffe066"), big: 1 });
   sfx.paxCall();
@@ -212,11 +212,29 @@ const paxBlocked = () =>
   world.obstacles.some((o) => (o.k === "light" || o.k === "wash") && o.x > player.x - 60) ||
   run.meters >= spawn.lightAt - 60 ||
   run.meters >= spawn.washAt - 40;
+// Where a new stop's box would be painted (the screen x of its centre), just off the right edge.
+const newStopX = () => W + STOP_HALF_LENGTH + 30;
+// Whether something already on the road would be in a new stop's box when the car gets there: anything in the far
+// lane (or a scooter still weaving) that arrives within a moment of the box. paxLane keeps away what comes after
+// the box is painted; this looks at what was there before, so the box is painted only once it will be free.
+function stopWouldBeOccupied() {
+  const pace = Math.max(game.speed, 60),
+    eta = (newStopX() - player.x) / pace;
+  return world.obstacles.some((o) => {
+    if (o.k === "light" || o.k === "wash") return false; // (paxBlocked keeps stops away from those)
+    if (o.k !== "moto" && (o.home ?? o.lane) !== 1) return false;
+    if (o.x < player.x - o.hw) return false; // already behind the car
+    const closing = ROAD_FIXED_KINDS[o.k] ? 1 : o.k === "moto" ? 0.3 : 0.5; // as in entities/obstacles.js
+    return Math.abs((o.x - player.x) / (closing * pace) - eta) < (o.k === "bus" ? 2.2 : 1.7);
+  });
+}
+const ROAD_FIXED_KINDS = { hole: 1, dp: 1, kick: 1, stall: 1 };
 export function paxUpdate(dt, playing) {
   if (tutorial.step >= 0) return;
   if (!playing) return;
   if (taxi.pax.st === "none" && run.meters >= spawn.passengerAt) {
     if (paxBlocked()) spawn.passengerAt = run.meters + 40;
+    else if (stopWouldBeOccupied()) spawn.passengerAt = run.meters + 15;
     else paxSpawnStop();
   }
   // a waiting passenger gives up when a boss arrives (the stop would sit under the attacks)
@@ -229,8 +247,9 @@ export function paxUpdate(dt, playing) {
     taxi.pax.m0 = run.meters;
     if (bossFight.boss && !taxi.pax.box) taxi.pax.left = Math.max(taxi.pax.left, 40); // the destination waits until the boss has gone
     if (!taxi.pax.box && taxi.pax.left <= 26) {
-      if (world.obstacles.some((o) => (o.k === "light" || o.k === "wash") && o.x > W - 40)) taxi.pax.left = 26;
-      else taxi.pax.box = { wx: game.scroll + W + STOP_HALF_LENGTH + 30, k: "drop" };
+      if (world.obstacles.some((o) => (o.k === "light" || o.k === "wash") && o.x > W - 40) || stopWouldBeOccupied())
+        taxi.pax.left = 26; // the destination comes a little further on, where the lane is free
+      else taxi.pax.box = { wx: game.scroll + newStopX(), k: "drop" };
     }
   }
   const x = paxBox();

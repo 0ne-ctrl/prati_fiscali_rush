@@ -12,45 +12,40 @@ function setLane(l) {
     sfx.lane();
   }
 }
-let drag = null,
-  lx = 0,
-  sx0 = 0,
-  sy0 = 0;
+// Every finger on the screen is followed on its own (pointer id -> where it was last seen and where its swipe
+// began), so one thumb can steer while the other swipes between the lanes: neither takes the controls from the other.
+const fingers = new Map();
 export function initInput() {
   cab.addEventListener("pointerdown", (e) => {
     if (game.screen !== "play" && game.screen !== "count") return;
-    drag = e.pointerId;
-    lx = e.clientX;
-    sx0 = e.clientX;
-    sy0 = e.clientY;
+    fingers.set(e.pointerId, { lx: e.clientX, sx0: e.clientX, sy0: e.clientY });
     try {
       cab.setPointerCapture(e.pointerId);
     } catch {}
   });
   cab.addEventListener("pointermove", (e) => {
-    if (drag !== e.pointerId) return;
-    // while a hint card is up the car stays where it is, whatever the finger still on the screen does
+    const f = fingers.get(e.pointerId);
+    if (!f) return;
+    // while a hint card is up the car stays where it is, whatever the fingers still on the screen do
     if (hint.id) {
       player.ftx = null;
-      lx = sx0 = e.clientX;
-      sy0 = e.clientY;
+      f.lx = f.sx0 = e.clientX;
+      f.sy0 = e.clientY;
       return;
     }
     // the finger moves a target; the car heads for it at keyboard speed (see updateSteering)
     if (player.ftx === null) player.ftx = player.tx;
-    player.ftx = clamp(player.ftx + (((e.clientX - lx) * W) / cab.clientWidth) * 1.5, 24, W - 24);
-    lx = e.clientX;
-    const dy = e.clientY - sy0,
-      dx = e.clientX - sx0;
+    player.ftx = clamp(player.ftx + (((e.clientX - f.lx) * W) / cab.clientWidth) * 1.5, 24, W - 24);
+    f.lx = e.clientX;
+    const dy = e.clientY - f.sy0,
+      dx = e.clientX - f.sx0;
     if (Math.abs(dy) > 26 && Math.abs(dy) > Math.abs(dx) * 1.2) {
       setLane(dy < 0 ? 1 : 0);
-      sy0 = e.clientY;
-      sx0 = e.clientX;
+      f.sy0 = e.clientY;
+      f.sx0 = e.clientX;
     }
   });
-  const endDrag = (e) => {
-    if (drag === e.pointerId) drag = null;
-  };
+  const endDrag = (e) => fingers.delete(e.pointerId);
   cab.addEventListener("pointerup", endDrag);
   cab.addEventListener("pointercancel", endDrag);
   addEventListener("keydown", (e) => {

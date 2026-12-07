@@ -16,32 +16,45 @@ export function frame(now) {
   // never negative: a run started from a button resets "last" to a time later than this frame's
   const dt = clamp((now - game.lastFrameAt) / 1000, 0, 0.05);
   game.lastFrameAt = now;
-  trackFps(dt);
-  engine.tick(dt * (debug.ts || 1), {
-    st: game.screen,
-    speed: game.speed,
-    paused: game.paused || !!hint.id,
-    turbo: turbo.t > 0,
-    car: save.car,
-    bike: playerCar().bike,
-    stopped: !!(redLight() && redLight().stopped),
-  });
-  // debug speed: several normal-sized steps per frame, so nothing passes through anything at 4x
-  // a first-time hint card stands the run still until it is closed (game/hints.js)
-  if (!game.paused && !hint.id) {
-    if (debug.ts === 1) update(dt);
-    else {
-      let left = dt * debug.ts;
-      while (left > 1e-6) {
-        const s = Math.min(left, 0.025);
-        update(s);
-        left -= s;
-      }
-    }
+  // Whatever goes wrong in a frame, the next one is still asked for: a fault somewhere in the rules, the sound or
+  // the drawing costs that frame, never the whole game (it used to stand still for good, until the page was reloaded).
+  try {
+    trackFps(dt);
+    engine.tick(dt * (debug.ts || 1), {
+      st: game.screen,
+      speed: game.speed,
+      paused: game.paused || !!hint.id,
+      turbo: turbo.t > 0,
+      car: save.car,
+      bike: playerCar().bike,
+      stopped: !!(redLight() && redLight().stopped),
+    });
+    step(dt);
+    draw();
+  } catch (err) {
+    reportFault(err);
   }
-  draw();
   showPauseButton();
   requestAnimationFrame(frame);
+}
+function step(dt) {
+  // a first-time hint card stands the run still until it is closed (game/hints.js)
+  if (game.paused || hint.id) return;
+  // debug speed: several normal-sized steps per frame, so nothing passes through anything at 4x
+  if (debug.ts === 1) update(dt);
+  else {
+    let left = dt * debug.ts;
+    while (left > 1e-6) {
+      const s = Math.min(left, 0.025);
+      update(s);
+      left -= s;
+    }
+  }
+}
+// a fault is written to the console, the first few times only so a repeating one cannot flood it
+let faults = 0;
+function reportFault(err) {
+  if (faults++ < 5) console.error("Prati Fiscali Rush: frame fault", err);
 }
 // the on-screen pause button: there only while the car is on the road and the game is running
 const pauseBtn = $("pausebtn");

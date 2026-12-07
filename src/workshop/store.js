@@ -26,7 +26,13 @@ export function normaliseLooks(stored) {
 }
 
 export function normaliseRecords(stored) {
-  return stored ? Object.assign(freshRecords(), stored) : freshRecords();
+  const records = freshRecords();
+  if (!stored || typeof stored !== "object") return records;
+  // a part that is not what it should be (a damaged save) starts empty instead of breaking the end of a run
+  if (Array.isArray(stored.top)) records.top = stored.top.filter((r) => r && typeof r === "object");
+  for (const k of ["car", "zone", "diff"])
+    if (stored[k] && typeof stored[k] === "object" && !Array.isArray(stored[k])) records[k] = stored[k];
+  return records;
 }
 
 export const workshopData = {
