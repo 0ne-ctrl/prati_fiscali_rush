@@ -15,6 +15,7 @@ import { setPause } from "../game/loop.js";
 import { bossFight, game, player, powerUps, roadEvent, run, spawn, tutorial, world, zone } from "../game/state.js";
 import { tr } from "../i18n/index.js";
 import { POWER_UPS, powerUpT, spawnRoadPowerUp, updateRoadPowerUps } from "../powerups/road-powerups.js";
+import { refillHorn } from "../powerups/horn.js";
 import { drawCaffe } from "../render/powerups.js";
 import { ZONES, ZONE_CYCLE, zoneAt } from "../world/zones.js";
 
@@ -173,5 +174,6 @@ export function debugEncounterGrid(grid) {
       tr("db_" + k),
       () => debugEncounter(() => world.items.push({ x: game.scroll + W + 20, k, ph: 0, lane: player.lane })),
     ]);
+  btns.push([tr("db_hornReady"), () => debugEncounter(refillHorn)]);
   grid(tr("dgAct"), btns, tr("dgActHint"), 2);
 }

@@ -12,6 +12,7 @@ import { initInput } from "./game/input.js";
 import { frame } from "./game/loop.js";
 import { initFeatureLinks, initProgress } from "./game/progress-setup.js";
 import { zone } from "./game/state.js";
+import { initHornButton } from "./ui/horn-button.js";
 import { applyLang, initButtons } from "./ui/screens.js";
 import { initWorkshop } from "./workshop/index.js";
 import { startZone, zoneIndexAt, zoneStart } from "./world/zones.js";
@@ -24,6 +25,7 @@ function boot() {
   initInput();
   initButtons();
   initHints();
+  initHornButton();
   initDevice();
   initProgress();
   initFeatureLinks();

@@ -157,6 +157,18 @@ export const sfx = {
     tone(880, 880, 0.07, "square", 0.035);
     tone(660, 660, 0.09, "square", 0.035, 0.1);
   },
+  // the horn button: each vehicle has its own voice (see HORN_VOICES below)
+  playerHorn: (car) => {
+    const v = HORN_VOICES[car] || HORN_VOICES.red;
+    v.beeps.forEach(([at, len]) => honk(v.f, len, v.vol, at, v.ratio, v.bright));
+  },
+  // pressed while still recharging: a dry click, so the finger knows it was heard
+  hornEmpty: () => tone(180, 120, 0.05, "square", 0.025),
+  // recharged: a quiet ping
+  hornReady: () => {
+    tone(988, 988, 0.05, "triangle", 0.03);
+    tone(1480, 1480, 0.09, "triangle", 0.025, 0.05);
+  },
   bigHorn: () => {
     honk(330, 0.22, 0.07);
     honk(440, 0.4, 0.07, 0.25);
@@ -203,4 +215,44 @@ export const sfx = {
     tone(440, 220, 0.3, "square", 0.04);
     tone(330, 165, 0.35, "square", 0.03, 0.15);
   },
+};
+
+// The horn of each vehicle: pitch (Hz), the two-tone interval, how bright, how loud, and the beeps as
+// [start, length] in seconds. Big and low for the 4x4, a quick nasal "meep meep" for the small ones, a thin
+// buzzer for the scooters, a single long blast for the enduro bike.
+const HORN_VOICES = {
+  red: {
+    f: 415,
+    ratio: 1.26,
+    bright: 4,
+    vol: 0.055,
+    beeps: [
+      [0, 0.13],
+      [0.17, 0.3],
+    ],
+  },
+  jeep: { f: 262, ratio: 1.19, bright: 3.2, vol: 0.07, beeps: [[0, 0.5]] },
+  micro: {
+    f: 560,
+    ratio: 1.12,
+    bright: 4.5,
+    vol: 0.05,
+    beeps: [
+      [0, 0.09],
+      [0.13, 0.09],
+    ],
+  },
+  cabrio: { f: 370, ratio: 1.335, bright: 3.5, vol: 0.055, beeps: [[0, 0.38]] },
+  scoot: {
+    f: 660,
+    ratio: 1.03,
+    bright: 5,
+    vol: 0.04,
+    beeps: [
+      [0, 0.1],
+      [0.14, 0.18],
+    ],
+  },
+  maxi: { f: 600, ratio: 1.06, bright: 5, vol: 0.045, beeps: [[0, 0.24]] },
+  guzzi: { f: 470, ratio: 1.2, bright: 4.2, vol: 0.055, beeps: [[0, 0.42]] },
 };

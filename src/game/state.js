@@ -142,6 +142,13 @@ export const powerUps = {
   coffeeT: 0, // seconds left of the coffee break
 };
 
+/** The horn button: one honk sends the birds away for a moment, then it has to recharge (powerups/horn.js). */
+export const horn = {
+  cd: 0, // seconds until it can be used again (0 = ready)
+  cdT: 1, // how long the recharge that is running takes, for the button's fill
+  scareT: 0, // seconds left in which no bird comes near and none drops
+};
+
 /** The zone boss on screen, if any, and the visit it belongs to (encounters/boss.js). */
 export const bossFight = { boss: null, visit: "" };
 

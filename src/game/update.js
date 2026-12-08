@@ -18,6 +18,7 @@ import { updateTutorial } from "./tutorial.js";
 import { updateStreetAndZone } from "./zone-progress.js";
 import { paxUpdate } from "../passengers/passengers.js";
 import { TURBO_SPEED, updateShieldAndTurbo } from "../powerups/car-powers.js";
+import { updateHorn } from "../powerups/horn.js";
 import { playerCar } from "../vehicles/vehicles.js";
 import { growScenery } from "../world/scenery.js";
 import { updateWeather } from "../world/weather.js";
@@ -40,6 +41,7 @@ export function update(dt) {
   updateStreetAndZone(playing);
 
   updateEncounters(dt);
+  updateHorn(dt, playing);
   spawnBirds(dt, playing);
 
   updateBirds(dt);

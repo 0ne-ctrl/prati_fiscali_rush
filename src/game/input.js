@@ -1,8 +1,10 @@
 // Controls: drag left and right to steer, swipe up or down to change lane; arrow keys or WASD on a
-// keyboard, P or Escape to pause (on a phone: the pause button under the HUD, wired in ui/screens.js).
+// keyboard, P or Escape to pause (on a phone: the pause button under the HUD, wired in ui/screens.js), H for the
+// horn (on a phone: the horn button on the right, ui/horn-button.js).
 import { sfx } from "../audio/sfx.js";
 import { W, cab } from "../core/screen.js";
 import { clamp } from "../core/util.js";
+import { honkHorn } from "../powerups/horn.js";
 import { setPause } from "./loop.js";
 import { game, hint, player } from "./state.js";
 
@@ -65,6 +67,7 @@ export function initInput() {
       setLane(0);
       e.preventDefault();
     }
+    if ((e.key === "h" || e.key === "H") && !e.repeat) honkHorn();
     // (P with Caps Lock on too, and during the 3-2-1 as well as on the road)
     if (
       (e.key === "p" || e.key === "P" || e.key === "Escape") &&
