@@ -24,6 +24,7 @@ export const XMAS_STRINGS = {
       "Alla <b>terza</b> cacca o botta la corsa finisce. Puliscono il vetro: <b>spugna</b>, <b>autolavaggio</b> e la <b>neve</b> fitta.",
     h_dirtyB:
       "In moto le cacche finiscono sul <b>casco</b>, e alla terza la corsa finisce. Lo puliscono <b>spugna</b>, <b>autolavaggio</b> e <b>neve</b> fitta.",
+    hornShoo: "OH OH OH!",
     t6: "Al <b>semaforo rosso</b> ti fermi, ma i piccioni no. Con la <b>neve</b> la macchina scivola. Tre cacche sul vetro e hai finito!",
   },
   en: {
@@ -47,6 +48,7 @@ export const XMAS_STRINGS = {
       "On the <b>third</b> splat or knock the run is over. These clean the glass: a <b>sponge</b>, the <b>car wash</b> and heavy <b>snow</b>.",
     h_dirtyB:
       "On a bike the droppings land on your <b>helmet</b>, and the third one ends the run. A <b>sponge</b>, the <b>car wash</b> and heavy <b>snow</b> clean it.",
+    hornShoo: "HO HO HO!",
     t6: "At a <b>red light</b> you stop, but the pigeons don't. In the <b>snow</b> the car slides. Three splats on the glass and you're done!",
   },
 };

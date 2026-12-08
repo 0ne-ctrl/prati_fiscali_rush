@@ -7,6 +7,8 @@
 // and it recharges this horn at once.
 import { buzz } from "../device/device.js";
 import { sfx } from "../audio/sfx.js";
+import { W } from "../core/screen.js";
+import { clamp } from "../core/util.js";
 import { COL } from "../data/palettes.js";
 import { save } from "../data/save.js";
 import { difficulty } from "../game/difficulty.js";
@@ -40,7 +42,8 @@ export function honkHorn() {
   sfx.playerHorn(save.car);
   buzz("tap");
   for (const b of world.birds) scareBird(b);
-  world.popups.push({ x: player.x, y: Y.carTop - 30, s: tr("hornShoo"), t: 1, c: COL.cream });
+  // a little higher than the close-call "+points" (game/near-miss.js), so the two never sit on top of each other
+  world.popups.push({ x: clamp(player.x, 36, W - 36), y: Y.carTop - 44, s: tr("hornShoo"), t: 1, c: COL.cream });
   return true;
 }
 
