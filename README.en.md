@@ -1,0 +1,114 @@
+# Prati Fiscali Rush
+
+[Italiano](README.md) · **English**
+
+A pixel-art phone game, played in portrait: drive through Rome, from Jonio to Via dei Prati Fiscali, dodging pigeon droppings. The game is in Italian and English, with a language switch.
+
+**Play:** https://0ne-ctrl.github.io/prati_fiscali_rush/
+
+It can be installed as an app on a phone and also works offline.
+
+## Contents
+
+- [In the game](#in-the-game)
+- [Building](#building)
+- [Code layout](#code-layout)
+- [Saves](#saves)
+- [Credits](#credits)
+
+## In the game
+
+### Close-call combo
+
+Brushing past trouble without getting hurt pays bonus points: a dropping landing right beside the car, or a last-moment lane change away from a dropping, a car, a bus or a pothole. Close calls less than 3.5 seconds apart build a combo: each one is worth 10 points times the combo, up to x5. A hit resets the combo. The points go into the score only, never into coins. Nothing counts during the practice drive, with the shield up, or against boss attacks. Rules in `src/game/near-miss.js`.
+
+### Horn
+
+During a run the button on the right, above the pavement (or **H** on a keyboard), sounds your vehicle's horn: the birds on screen flee, and for 2 seconds none come and none drop (droppings already falling still land). Then it recharges: 14 s on Relaxed, 18 s on Normal, 24 s on Real Roman. It gives no points. The Air horn pickup on the road recharges it at once. Rules in `src/powerups/horn.js`, button in `src/ui/horn-button.js`, horn voices in `src/audio/sfx.js`.
+
+### Guide
+
+The game explains itself through one **guide**, made of identical cards (title, short text, gold arrow pointing at the thing): `src/ui/guide-card.js`.
+
+- **Practice drive** (`src/game/tutorial.js`): before the very first run, seven lessons (steering, lanes, dropping shadows, coins and sponges, potholes and traffic, the glass). The run goes on, the card says "Your turn" and moves on by itself once the player has done what it asks; "Skip" ends it.
+- **Hints** (`src/game/hints.js`): everything else is explained the first time it happens (bosses, events, passengers, power-ups, traffic, rain, zones...). The run stands still and a tap anywhere carries on; "No more hints" turns them off.
+
+Lessons and hints are listed in `src/data/hints.js`, with the `l_*` and `h_*` texts in `src/i18n/strings.js`. Each lesson done marks the hints it makes unnecessary (`teaches`) as seen, so a practice drive skipped halfway leaves the rest to the hints. In the Options, Guide section: "Restart the guide" (forgets everything and starts again from the practice drive), hints ON/OFF, and how many cards have come up. They are saved in `piccioni-tut` and `piccioni-hints`.
+
+### Christmas
+
+The **Xmas** switch on the home screen turns on the Christmas version (remembered like the other settings, key `piccioni-xmas`): snow instead of rain, lights between the street lamps and along the shops, snow on the roofs, little firs on the pavements, the big tree in Piazza Venezia, pandoro instead of maritozzo, reindeer antlers on the cars, a Santa hat on helmets, and Jingle Bells in chiptune with sleigh bells. Drawing is in `src/render/xmas.js`, the re-worded strings in `src/i18n/xmas-strings.js` (and `TXP_XMAS` in `src/progress/strings.js`).
+
+### Debug menu
+
+Add `#debug` to the address or tap the title 7 times: a menu opens to jump to a zone, trigger bosses, events and power-ups, try the sounds, load an old save, flip through or reset the hints, or wipe everything.
+
+## Building
+
+```
+npm ci          # once
+npm run build   # src/ -> index.html
+npm run dev     # dev server at http://localhost:8080 (unbundled modules)
+npm test        # automated tests
+npm run check   # format, lint, tests, and a check that index.html is up to date
+```
+
+`index.html` at the root is the whole game in one page, the one GitHub Pages serves: `tools/build.mjs` bundles `src/main.js` with esbuild and pastes it into `src/shell.html`. Rebuild it and commit it after every change to the sources.
+
+Do not run prettier on `src/shell.html`: the whitespace between panel elements changes the page (that is why it is in `.prettierignore`).
+
+### Installable app
+
+`manifest.webmanifest`, `sw.js` and `icons/` make the game installable and playable offline. Icons are rebuilt with `python3 tools/make-icons.py icons`. If the manifest or icons change, bump the `?v=` on the manifest link in `src/shell.html`, or phones that already have the app keep showing the old ones.
+
+## Code layout
+
+```
+src/
+  main.js      start-up: wires everything in order and starts the frame loop
+  shell.html   page, CSS and panels; the build pastes the game in at /*__GAME__*/
+
+  core/        building blocks with no game rules: storage (localStorage), dom, util, color, events, screen
+  data/        save (coins and purchases), settings, palettes, hints (the guide's list)
+  i18n/        strings (every IT and EN text), xmas-strings (Christmas texts), index (tr, format)
+
+  game/        the run itself: state (all state), loop, update, flow, input, layout, damage,
+               difficulty, economy, near-miss (close-call combo), tutorial, hints,
+               zone-progress, progress-setup
+  world/       zone-map, zones, scenery, weather, daylight
+  entities/    birds, droppings, obstacles, pickups, carwash
+  powerups/    car-powers (shield, turbo), road-powerups, horn, coffee-break
+  encounters/  boss, road-events (derby, strike, market) and their drawing
+  passengers/  passengers and their drawing
+  vehicles/    vehicles (catalogue), cars, bikes (pixel art)
+
+  render/      drawing only: frame, backdrop, road, landmarks, trees, props, traffic, player,
+               droppings, pickups, powerups, carwash, hud, outline (black contour), xmas
+  audio/       synth, sfx, music, ambience, engine, gearbox, engine-setup
+  ui/          screens (home, game over, options), shop, guide-card, horn-button
+  progress/    daily missions, trophies, medals, stats
+  workshop/    workshop, records, sharing
+  device/      install and vibration
+  debug/       debug menu
+
+tests/         automated checks (node --test)
+tools/         build.mjs, dev.mjs, make-icons.py
+third_party/pixelfx/   the effects library (MIT), vendored in the repository
+```
+
+How it fits together:
+
+- **State.** Everything that changes during a run lives in `game/state.js`, in named objects (`run`, `world`, `player`, `shield`, `turbo`, `bossFight`...).
+- **Loop.** Each frame, `game/loop.js` calls `update(dt)` (`game/update.js`, a list of named steps) and then `render/frame.js`. Rules do not draw, and drawing does not change rules.
+- **Features around the run.** Missions, workshop, vibration and engines follow the run through a few hooks and the events `pfr:boss`, `pfr:event`, `pfr:power` (`core/events.js`).
+- **Text.** Every string exists in Italian and English (`i18n/strings.js`, `progress/strings.js`); a test checks that both languages have the same keys. Rome street and place names stay Italian in both.
+- **Graphics.** Everything is drawn into a pixelfx frame 240 pixels wide; effects (birds, explosions, confetti...) come from pixelfx. Characters and important objects get a one-pixel black outline (`render/outline.js`).
+- **Sound.** Effects, chiptune music and engines are made with Web Audio, with no audio files.
+
+## Saves
+
+Everything stays in the browser's `localStorage`. The keys are still called `piccioni-*`, after the game's first name: **do not rename them**, or players lose their progress. They are listed in `src/core/storage.js`. Saves from older versions are completed on load (`normaliseSave`, `normaliseProgress`, `normaliseLooks`), with tests in `tests/saves.test.js`.
+
+## Credits
+
+Pixel effects by [pixelfx](https://github.com/patch-gg/pixelfx) (MIT License, © 2026 Patch, Hugo Duprez). The part used is in `third_party/pixelfx/` with its licence and notice, and a copy is bundled into `index.html`.
