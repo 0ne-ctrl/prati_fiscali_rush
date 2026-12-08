@@ -8,6 +8,7 @@ import { Y } from "../game/layout.js";
 import { game, sky, world } from "../game/state.js";
 import { drawFarDome, drawZoneBuilding } from "./landmarks.js";
 import { SKY_NIGHT, SKY_RAIN, SKY_SET, tintPx } from "../world/daylight.js";
+import { drawSnow, isXmas, lightString, snowCap } from "./xmas.js";
 
 const STARS = Array.from({ length: 46 }, (_, i) => [(i * 97 + 13) % 240, ((i * 53 + 7) % 150) + 8, i % 5 === 0]);
 // after the tint: stars and the moon only where the sky still shows, lit windows, rain
@@ -35,7 +36,9 @@ export function drawNight() {
       }
     p.glow(mx, my, 24, hex("#c8d0ff"), 0.25 * a);
   }
-  if (sky.rain > 0.02) {
+  if (isXmas())
+    drawSnow(); // at Christmas the rain falls as snow
+  else if (sky.rain > 0.02) {
     const n = Math.round(90 * sky.rain),
       rc = hex("#b8c8dc");
     for (let i = 0; i < n; i++) {
@@ -169,5 +172,12 @@ export function drawBuilding(b, ox) {
     const p = painter();
     fill(x + 3, sy - 8, w - 8, 8, b.shop[1]);
     p.text(b.shop[0], x + (w - 2) / 2, sy - 6, COL.cream, { align: "center" });
+  }
+  if (isXmas()) {
+    // Christmas: snow on the roof, lights draped along the shop front
+    snowCap(x - 1, top - 4, w + 2);
+    const ly = sy - (b.shop[0] ? 10 : 2);
+    lightString(x + 1, ly, x + Math.round(w / 2), ly, 3, b.s);
+    lightString(x + Math.round(w / 2), ly, x + w - 3, ly, 3, b.s + 3);
   }
 }

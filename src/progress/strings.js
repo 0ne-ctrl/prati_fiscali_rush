@@ -329,3 +329,24 @@ export const TXP = {
     dgHint: "New day moves the date forward here only, to test the mission change.",
   },
 };
+
+// While the Christmas version is on (xmas/), the pandoro takes the maritozzo's place and the rain falls as snow.
+// The statistics keep counting both together, so their names say so.
+export const TXP_XMAS = {
+  it: {
+    m_corn: "Mangia {n} pandori",
+    td_corn: "Maritozzi e pandori mangiati",
+    s_corn: "Maritozzi e pandori",
+    m_rain: "Guida {n} sotto la neve",
+    td_rain: "Distanza guidata sotto pioggia e neve",
+    s_rain: "Sotto pioggia e neve",
+  },
+  en: {
+    m_corn: "Eat {n} pandori",
+    td_corn: "Maritozzi and pandori eaten",
+    s_corn: "Maritozzi and pandori",
+    m_rain: "Drive {n} in the snow",
+    td_rain: "Distance driven in rain and snow",
+    s_rain: "In rain and snow",
+  },
+};

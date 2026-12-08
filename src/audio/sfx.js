@@ -222,6 +222,11 @@ export const sfx = {
     tone(440, 220, 0.3, "square", 0.04);
     tone(330, 165, 0.35, "square", 0.03, 0.15);
   },
+  // the Christmas switch turned on: "jin-gle bells" and a shake of sleigh bells
+  jingle: () => {
+    [988, 988, 988].forEach((f, i) => tone(f, f, i === 2 ? 0.26 : 0.1, "square", 0.045, i * 0.14));
+    for (let i = 0; i < 5; i++) noise(0.05, 0.08, 7200, 0.02 + i * 0.09, "bandpass");
+  },
 };
 
 // The horn of each vehicle: pitch (Hz), the two-tone interval, how bright, how loud, and the beeps as
