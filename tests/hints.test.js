@@ -1,8 +1,8 @@
-// First-time hints: every hint has its text in both languages, and saves from before hints existed still get the
-// hints for everything except what the guided first drive already taught.
+// The guide: every lesson of the first drive and every hint has its text in both languages, and saves from before
+// hints existed still get the hints for everything except what the guided first drive already taught.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { HINT_IDS, TAUGHT_BY_TUTORIAL, normaliseHints } from "../src/data/hints.js";
+import { HINT_IDS, LESSONS, LESSON_END, TAUGHT_BY_TUTORIAL, normaliseHints } from "../src/data/hints.js";
 import { STRINGS } from "../src/i18n/strings.js";
 
 test("every hint has a title and a text in Italian and in English", () => {
@@ -13,6 +13,27 @@ test("every hint has a title and a text in Italian and in English", () => {
     }
   assert.equal(new Set(HINT_IDS).size, HINT_IDS.length, "no hint listed twice");
   for (const id of TAUGHT_BY_TUTORIAL) assert.ok(HINT_IDS.includes(id), id);
+});
+
+test("every lesson of the first drive has a title and a text in Italian and in English", () => {
+  const ids = [...LESSONS.map((l) => l.id), LESSON_END];
+  for (const id of ids)
+    for (const lang of ["it", "en"]) {
+      assert.ok(STRINGS[lang]["l_" + id + "T"], lang + " l_" + id + "T");
+      assert.ok(STRINGS[lang]["l_" + id], lang + " l_" + id);
+    }
+  for (const lang of ["it", "en"]) assert.ok(STRINGS[lang].l_glassB, lang + " l_glassB (the bike's helmet)");
+  assert.equal(new Set(ids).size, ids.length, "no lesson listed twice");
+});
+
+test("what a lesson teaches is a real hint, taught by one lesson only", () => {
+  for (const id of TAUGHT_BY_TUTORIAL) assert.ok(HINT_IDS.includes(id), id);
+  assert.equal(new Set(TAUGHT_BY_TUTORIAL).size, TAUGHT_BY_TUTORIAL.length);
+  assert.deepEqual(
+    [...TAUGHT_BY_TUTORIAL].sort(),
+    ["car", "coin", "hole", "sponge"],
+    "the basics old saves count as seen",
+  );
 });
 
 test("a new player has seen no hint", () => {

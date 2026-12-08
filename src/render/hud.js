@@ -89,10 +89,11 @@ function drawNearCombo(p, y) {
   fill(W / 2 - 20, y + 10, w, 1, blue);
 }
 
-// the arrow of a first-time hint (game/hints.js): a blinking gold triangle pointing at the thing the card explains,
-// above it, or below it when the thing is at the very top of the screen. The run is frozen, so it blinks on the clock.
+// the arrow of the guide card (ui/guide-card.js): a blinking gold triangle pointing at the thing the card explains,
+// above it, or below it when the thing is at the very top of the screen. A hint freezes the run, so it blinks on
+// the clock.
 export function drawHintArrow() {
-  if (!hint.id || hint.x === null || Math.floor(performance.now() / 280) % 4 === 3) return;
+  if ((!hint.id && !hint.live) || hint.x === null || Math.floor(performance.now() / 280) % 4 === 3) return;
   const bob = Math.floor(performance.now() / 140) % 4 < 2 ? 0 : 2,
     x = hint.x,
     down = hint.y > 30,

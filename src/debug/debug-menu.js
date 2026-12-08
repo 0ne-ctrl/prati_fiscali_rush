@@ -124,7 +124,7 @@ export function drawDebugInfo(p) {
 }
 let resumeAfterDebug = false;
 export function showDebugButton() {
-  $("dbg-btn").hidden = !debug.on || !$("dbg").hidden || !!hint.id;
+  $("dbg-btn").hidden = !debug.on || !$("dbg").hidden || !!hint.id || hint.live; // (it would sit on the guide card)
 }
 function openDebugMenu() {
   resumeAfterDebug = (game.screen === "play" || game.screen === "count") && !game.paused;

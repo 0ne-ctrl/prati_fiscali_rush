@@ -177,9 +177,13 @@ export const tutorial = {
   seen: !!readText(KEYS.tutorial), // whether the tutorial has ever been finished or skipped
 };
 
-/** The first-time hint card on screen, if any (game/hints.js). While one is up the run stands still. */
+/**
+ * The guide card on screen, if any (ui/guide-card.js): a first-time hint (game/hints.js), while which the run
+ * stands still, or a lesson of the guided first drive (game/tutorial.js), while which it goes on.
+ */
 export const hint = {
-  id: null, // the hint showing, or null
+  id: null, // the hint showing (the run stands still), or null
+  live: false, // a lesson card is showing (the run goes on)
   shownAt: 0, // performance.now() when it appeared (a tap in the first moment does not close it)
   nextAt: 0, // game time before which no new hint comes up, so two never follow each other at once
   x: 0, // where the arrow points, in frame pixels (no arrow when x is null)

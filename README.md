@@ -77,11 +77,21 @@ Durante la corsa il tasto a destra, sopra il marciapiede (o **H** da tastiera), 
 
 During a run the button on the right, above the pavement (or **H** on a keyboard), sounds your vehicle's horn: the birds on screen flee, and for 2 seconds none come and none drop (droppings already falling still land). Then it recharges: 14 s relaxed, 18 s normal, 24 s romano vero. No points. The Air horn pickup on the road (the old "horn" power-up) recharges it at once. Rules in `src/powerups/horn.js`, button in `src/ui/horn-button.js`, voices in `src/audio/sfx.js`.
 
-## Suggerimenti / Hints
+## Guida / Guide
 
-Oltre al tutorial guidato, la prima volta che succede qualcosa (un boss, un evento, un passeggero, ogni power-up, un tipo di traffico, la pioggia, una zona nuova...) la corsa si ferma e una scheda breve spiega cosa fare, con una freccia sulla cosa. Ognuna compare una volta sola: l'elenco e il salvataggio sono in `src/data/hints.js`, quando compare ciascuna in `src/game/hints.js`. Dalle Opzioni si spengono o si rivedono tutte.
+Il gioco si spiega da solo con un'unica **guida**, fatta di schede tutte uguali (titolo, testo breve, freccia dorata sulla cosa di cui si parla): `src/ui/guide-card.js`.
 
-Besides the guided tutorial, the first time something happens (a boss, an event, a passenger, each power-up, a kind of traffic, rain, a new zone...) the run stands still and a short card says what to do, with an arrow on the thing. Each comes once: the list and what is remembered are in `src/data/hints.js`, when each one comes up in `src/game/hints.js`. The options turn them off or show them all again.
+- **Giro di prova** (`src/game/tutorial.js`): prima della primissima corsa, sette lezioni (sterzare, corsie, ombre delle cacche, monete e spugne, buche e traffico, vetro). La corsa continua, la scheda dice "Tocca a te" e passa alla successiva da sola quando hai fatto quello che chiede; "Salta" la chiude.
+- **Suggerimenti** (`src/game/hints.js`): tutto il resto viene spiegato la prima volta che succede (boss, eventi, passeggeri, power-up, traffico, pioggia, zone...). La corsa si ferma e un tocco ovunque riparte; "Basta consigli" li spegne.
+
+Le lezioni e i suggerimenti sono elencati in `src/data/hints.js`, testi `l_*` e `h_*` in `src/i18n/strings.js`. Ogni lezione completata segna come già visti i suggerimenti che rende inutili (`teaches`), quindi chi salta il giro di prova a metà riceve il resto come suggerimenti. Dalle Opzioni (sezione Guida): "Ricomincia la guida" (dimentica tutto e riparte dal giro di prova), suggerimenti SÌ/NO, quante schede sono state scoperte. Salvataggio invariato: `piccioni-tut` e `piccioni-hints`.
+
+The game explains itself through one **guide**, made of identical cards (title, short text, gold arrow on the thing): `src/ui/guide-card.js`.
+
+- **Practice drive** (`src/game/tutorial.js`): before the very first run, seven lessons (steering, lanes, dropping shadows, coins and sponges, potholes and traffic, the glass). The run goes on, the card says "Your turn" and moves on by itself once the player has done what it asks; "Skip" ends it.
+- **Hints** (`src/game/hints.js`): everything else is explained the first time it happens. The run stands still and a tap anywhere carries on; "No more hints" turns them off.
+
+Lessons and hints are listed in `src/data/hints.js`, texts `l_*` and `h_*` in `src/i18n/strings.js`. Each lesson done marks the hints it makes unnecessary (`teaches`) as seen, so a drive skipped halfway leaves the rest to the hints. In the options (Guide section): "Restart the guide" (forgets everything and starts again from the practice drive), hints ON/OFF, and how many cards have come up. The save is unchanged: `piccioni-tut` and `piccioni-hints`.
 
 ## Natale / Christmas
 
