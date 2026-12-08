@@ -78,7 +78,11 @@ export function drawZoneBuilding(b, ox) {
         fill(x + w - 2, top, 2, b.h, d);
         for (let y = top + 6; y < wall - 6; y += 10)
           for (let wx = x + 4; wx < x + w - 6; wx += 8) {
-            const k = (wx * 3 + y + s) % 5;
+            // pattern from the window's place on the building, not on screen: screen x changes every frame
+            // as the bank scrolls, which made the lit windows blink
+            const col = (wx - x - 4) / 8,
+              row = (y - top - 6) / 10,
+              k = (col * 3 + row * 2 + ((col * row) % 3) + s) % 5;
             if (sky.night > 0.35 && k < 2) emissive(() => fill(wx, y, 4, 5, hex("#f0c070")));
             else fill(wx, y, 4, 5, k === 0 ? b.sh : mixColor(COL.ink, COL.haze, 0.3));
           }
@@ -163,7 +167,7 @@ function drawMonument(p, b, x, base, w, s) {
         fill(wx - 1, y - 1, 8, 12, l);
         fill(wx, y, 6, 10, COL.ink);
         fill(wx, y + 4, 6, 1, l);
-        if (sky.night > 0.35 && (wx + r + s) % 3 === 0)
+        if (sky.night > 0.35 && (wx - x + r + s) % 3 === 0)
           emissive(() => {
             fill(wx, y, 6, 4, hex("#ffd27a"));
             fill(wx, y + 5, 6, 5, hex("#ffd27a"));
