@@ -4,6 +4,7 @@ import { KEYS, writeText } from "../core/storage.js";
 import * as CONFETTI from "../../third_party/pixelfx/src/fx/ui/confetti.js";
 import * as COUNT from "../../third_party/pixelfx/src/fx/ui/countdown.js";
 import { bubbleFx } from "../powerups/car-powers.js";
+import { resetHorn } from "../powerups/horn.js";
 import { turboSound } from "../audio/ambience.js";
 import { music } from "../audio/music.js";
 import { sfx } from "../audio/sfx.js";
@@ -23,6 +24,7 @@ import { addFx, game, player, run, shield, sky, spawn, taxi, turbo, tutorial, um
 import { dropHint } from "./hints.js";
 import { showTutorialStep, startTutorial } from "./tutorial.js";
 import { tr } from "../i18n/index.js";
+import { resetNearMiss } from "./near-miss.js";
 import { paxOver, paxReset } from "../passengers/passengers.js";
 import { applyLang, showWallet } from "../ui/screens.js";
 import { playerCar } from "../vehicles/vehicles.js";
@@ -65,6 +67,7 @@ export function resetRun() {
   player.lane = 0;
   player.lf = 0;
   player.hop = 0;
+  resetNearMiss();
   world.obstacles = [];
   spawn.obstacleT = 5;
   spawn.birdT = 2.4;
@@ -81,6 +84,7 @@ export function resetRun() {
   shield.t = 0;
   shield.fx = null;
   spawn.shieldAt = rnd(350, 600);
+  resetHorn();
   turbo.t = 0;
   turbo.metres = 0;
   turbo.gain = 0;

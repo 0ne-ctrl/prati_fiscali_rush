@@ -71,6 +71,9 @@ function makeZoneBuilding(x, z) {
   if (random() < 0.4) return { x, k: "cols", w: rnd(44, 70) | 0, h: rnd(60, 96) | 0, s };
   return { x, k: "ruin", w: rnd(46, 80) | 0, h: rnd(40, 88) | 0, s };
 }
+/** Christmas lights hang between two street lamps at most this many pixels apart (render/props.js). */
+export const LAMP_STRING_MAX = 170;
+
 export function growScenery() {
   const bs = game.scroll * 0.55,
     fs = game.scroll * 0.2,
@@ -126,7 +129,8 @@ export function growScenery() {
     });
     world.propsEnd += rnd(34, 74) + (k === "parked" ? 30 : k === "vigile" ? 40 : 0);
   }
-  world.props = world.props.filter((p) => p.x > game.scroll - 60);
+  // street lamps stay a little longer: in the Christmas version the next lamp's string of lights hangs from them
+  world.props = world.props.filter((p) => p.x > game.scroll - (p.k === "lamp" ? LAMP_STRING_MAX + 10 : 60));
   const ts = game.scroll * TREE_PARALLAX;
   while (world.treesEnd < ts + W + 80) {
     // plane trees all along the Tiber (where the starlings roost), pines on the Fori, a few pines in Piazza Venezia

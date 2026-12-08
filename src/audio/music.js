@@ -1,21 +1,44 @@
 // The music: an original chiptune in A minor with a tarantella feel, played by a small sequencer
 // (square-wave lead, triangle bass, noise drums). It speeds up a little as the run gets longer and during a turbo.
+// In the Christmas version (xmas/) it plays Jingle Bells instead (James Lord Pierpont, 1857, public domain), with
+// sleigh bells in place of the hi-hat.
 import { audio, musicOn } from "./synth.js";
 import { random } from "../core/util.js";
+import { settings } from "../data/settings.js";
 import { game, run, turbo } from "../game/state.js";
 
-// music: original chiptune in A minor, tarantella-flavoured. Lead square, triangle bass, noise drums.
-// "." = rest, "-" = hold the previous note. 8 eighth notes per bar, 16 bars: A (minor) then B (relative major).
-const LEAD = (
-  "A4 - C5 E5 A5 - E5 C5 | D5 - F5 A5 G5 F5 E5 D5 | E5 - G#4 B4 E5 - D5 C5 | B4 C5 D5 B4 E5 - - . |" +
-  "A4 - C5 E5 A5 - B5 C6 | B5 A5 G5 F5 E5 - D5 E5 | F5 E5 D5 C5 B4 - E5 G#5 | A5 - E5 - A4 - . . |" +
-  "C5 E5 G5 E5 C6 - G5 E5 | F5 A5 C6 A5 F5 - E5 D5 | G4 B4 D5 G5 F5 E5 D5 B4 | C5 - E5 - G5 - - . |" +
-  "A4 C5 E5 A5 G5 F5 E5 D5 | D5 F5 A5 F5 D5 - C5 B4 | E5 - B4 E5 G#5 - B5 G#5 | A5 - - - E5 - . ."
-)
-  .replace(/\|/g, " ")
-  .trim()
-  .split(/\s+/);
-const BASS = ["A2", "D3", "E2", "E2", "A2", "C3", "D3 E2", "A2", "C3", "F2", "G2", "C3", "A2", "D3", "E2", "A2"];
+// "." = rest, "-" = hold the previous note. 8 eighth notes per bar; one bass root per bar (two if it changes
+// chord half-way).
+const notes = (text) => text.replace(/\|/g, " ").trim().split(/\s+/);
+const TUNES = {
+  // original chiptune in A minor, tarantella-flavoured: 16 bars, A (minor) then B (relative major)
+  roma: {
+    lead: notes(
+      "A4 - C5 E5 A5 - E5 C5 | D5 - F5 A5 G5 F5 E5 D5 | E5 - G#4 B4 E5 - D5 C5 | B4 C5 D5 B4 E5 - - . |" +
+        "A4 - C5 E5 A5 - B5 C6 | B5 A5 G5 F5 E5 - D5 E5 | F5 E5 D5 C5 B4 - E5 G#5 | A5 - E5 - A4 - . . |" +
+        "C5 E5 G5 E5 C6 - G5 E5 | F5 A5 C6 A5 F5 - E5 D5 | G4 B4 D5 G5 F5 E5 D5 B4 | C5 - E5 - G5 - - . |" +
+        "A4 C5 E5 A5 G5 F5 E5 D5 | D5 F5 A5 F5 D5 - C5 B4 | E5 - B4 E5 G#5 - B5 G#5 | A5 - - - E5 - . .",
+    ),
+    bass: ["A2", "D3", "E2", "E2", "A2", "C3", "D3 E2", "A2", "C3", "F2", "G2", "C3", "A2", "D3", "E2", "A2"],
+  },
+  // Jingle Bells in G, an octave up so the square wave rings like a music box: verse, then chorus twice
+  natale: {
+    lead: notes(
+      "D5 - B5 - A5 - G5 - | D5 - - - - - D5 D5 | D5 - B5 - A5 - G5 - | E5 - - - - - - . |" +
+        "E5 - C6 - B5 - A5 - | F#5 - - - - - - . | D6 - D6 - C6 - A5 - | B5 - - - - - - . |" +
+        "D5 - B5 - A5 - G5 - | D5 - - - - - D5 D5 | D5 - B5 - A5 - G5 - | E5 - - - - - E5 - |" +
+        "E5 - C6 - B5 - A5 - | D6 - D6 - D6 - D6 - | E6 - D6 - C6 - A5 - | G5 - - - D6 - - . |" +
+        "B5 - B5 - B5 - - . | B5 - B5 - B5 - - . | B5 - D6 - G5 - - A5 | B5 - - - - - - . |" +
+        "C6 - C6 - C6 - - C6 | C6 - B5 - B5 - B5 B5 | B5 - A5 - A5 - B5 - | A5 - - - D6 - - . |" +
+        "B5 - B5 - B5 - - . | B5 - B5 - B5 - - . | B5 - D6 - G5 - - A5 | B5 - - - - - - . |" +
+        "C6 - C6 - C6 - - C6 | C6 - B5 - B5 - B5 B5 | D6 - D6 - C6 - A5 - | G5 - - - - - . .",
+    ),
+    bass: [
+      ...["G2", "G2", "G2", "C3", "C3", "D3", "D3", "G2", "G2", "G2", "G2", "C3", "C3", "D3", "D3", "G2 D3"],
+      ...["G2", "G2", "G2", "G2", "C3", "G2", "A2", "D3", "G2", "G2", "G2", "G2", "C3", "G2", "D3", "G2"],
+    ],
+  },
+};
 const NOTE = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
 const noteMidi = (n) => 12 * (+n[n.length - 1] + 1) + NOTE[n[0]] + (n[1] === "#" ? 1 : 0);
 const noteHz = (m) => 440 * 2 ** ((m - 69) / 12);
@@ -44,6 +67,26 @@ function playDrum(k, t) {
     o.stop(t + 0.17);
     return;
   }
+  if (k === "bells") {
+    // sleigh bells: a burst of bright noise that shimmers as it dies away
+    const s = audio.ctx.createBufferSource(),
+      f = audio.ctx.createBiquadFilter(),
+      g = audio.ctx.createGain();
+    f.type = "bandpass";
+    f.frequency.value = 7200;
+    f.Q.value = 2.5;
+    g.gain.setValueAtTime(0.001, t);
+    for (let i = 0; i < 4; i++) {
+      g.gain.linearRampToValueAtTime(0.11 * (1 - i * 0.22), t + i * 0.028 + 0.004);
+      g.gain.linearRampToValueAtTime(0.03 * (1 - i * 0.22), t + i * 0.028 + 0.02);
+    }
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
+    s.buffer = audio.noise;
+    s.connect(f).connect(g).connect(audio.musicBus);
+    s.start(t, random() * 0.5);
+    s.stop(t + 0.18);
+    return;
+  }
   const s = audio.ctx.createBufferSource(),
     f = audio.ctx.createBiquadFilter(),
     g = audio.ctx.createGain(),
@@ -63,6 +106,7 @@ class MusicPlayer {
   #step = 0; // position in the tune, in eighth notes
   #nextAt = 0; // audio time of the next eighth note
   #timer = 0;
+  #tune = TUNES.roma;
 
   /** Starts the tune from the top (or carries on if it is already playing). Does nothing if music is off. */
   start() {
@@ -70,6 +114,7 @@ class MusicPlayer {
     if (!this.playing) {
       this.playing = true;
       this.#step = 0;
+      this.#tune = settings.xmas ? TUNES.natale : TUNES.roma;
       this.#nextAt = audio.ctx.currentTime + 0.05;
     }
     audio.musicBus.gain.cancelScheduledValues(audio.ctx.currentTime);
@@ -101,6 +146,8 @@ class MusicPlayer {
     if (!audio.ctx || !this.playing) return;
     // a little faster the further you drive, and during a turbo
     const eighth = 60 / (144 + Math.min(36, run.meters / 120)) / 2 / (turbo.t > 0 ? 1.2 : 1);
+    const { lead: LEAD, bass: BASS } = this.#tune,
+      bells = this.#tune === TUNES.natale;
     while (this.#nextAt < audio.ctx.currentTime + 0.2) {
       const t = this.#nextAt,
         i = this.#step % LEAD.length,
@@ -120,7 +167,9 @@ class MusicPlayer {
         if (bassNote !== null) playVoice(noteHz(bassNote), t, eighth * 0.9, "triangle", 0.16);
         if (beat % 4 === 0) playDrum("kick", t);
         if (beat % 4 === 2) playDrum("snare", t);
-        if (beat % 2 === 1 || (bar % 4 === 3 && beat >= 6)) playDrum("hat", t);
+        if (bells) {
+          if (beat % 2 === 1 || bar % 4 === 3) playDrum("bells", t);
+        } else if (beat % 2 === 1 || (bar % 4 === 3 && beat >= 6)) playDrum("hat", t);
         this.#step++;
       }
       this.#nextAt += eighth;

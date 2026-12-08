@@ -71,11 +71,23 @@ Tutto resta nel `localStorage` del browser. Le chiavi si chiamano ancora `piccio
 
 Everything stays in the browser's `localStorage`. The keys are still called `piccioni-*`, after the game's first name: **do not rename them**, or players lose their progress. They are listed in `src/core/storage.js`. Saves from older versions are completed on load, with tests in `tests/saves.test.js`.
 
+## Clacson / Horn
+
+Durante la corsa il tasto a destra, sopra il marciapiede (o **H** da tastiera), suona il clacson del proprio veicolo: gli uccelli sullo schermo scappano e per 2 secondi non ne arrivano altri e nessuno sgancia (le cacche già in aria cadono lo stesso). Poi si ricarica: 14 s rilassato, 18 s normale, 24 s romano vero. Niente punti. La Supertromba sulla strada (il vecchio power-up "clacson") lo ricarica subito. Regole in `src/powerups/horn.js`, tasto in `src/ui/horn-button.js`, voci in `src/audio/sfx.js`.
+
+During a run the button on the right, above the pavement (or **H** on a keyboard), sounds your vehicle's horn: the birds on screen flee, and for 2 seconds none come and none drop (droppings already falling still land). Then it recharges: 14 s relaxed, 18 s normal, 24 s romano vero. No points. The Air horn pickup on the road (the old "horn" power-up) recharges it at once. Rules in `src/powerups/horn.js`, button in `src/ui/horn-button.js`, voices in `src/audio/sfx.js`.
+
 ## Suggerimenti / Hints
 
 Oltre al tutorial guidato, la prima volta che succede qualcosa (un boss, un evento, un passeggero, ogni power-up, un tipo di traffico, la pioggia, una zona nuova...) la corsa si ferma e una scheda breve spiega cosa fare, con una freccia sulla cosa. Ognuna compare una volta sola: l'elenco e il salvataggio sono in `src/data/hints.js`, quando compare ciascuna in `src/game/hints.js`. Dalle Opzioni si spengono o si rivedono tutte.
 
 Besides the guided tutorial, the first time something happens (a boss, an event, a passenger, each power-up, a kind of traffic, rain, a new zone...) the run stands still and a short card says what to do, with an arrow on the thing. Each comes once: the list and what is remembered are in `src/data/hints.js`, when each one comes up in `src/game/hints.js`. The options turn them off or show them all again.
+
+## Natale / Christmas
+
+Lo switch **Natale** nella schermata iniziale accende la versione natalizia (ricordata come le altre impostazioni, chiave `piccioni-xmas`): neve al posto della pioggia, luci tra i lampioni e sulle vetrine, neve sui tetti, alberelli sui marciapiedi, il grande albero di Piazza Venezia, il pandoro al posto del maritozzo, corna da renna sulle macchine e cappello da Babbo Natale sui caschi, e Jingle Bells in chiptune con i sonagli. Il disegno è in `src/render/xmas.js`, i testi che cambiano in `src/i18n/xmas-strings.js` (e `TXP_XMAS` in `src/progress/strings.js`).
+
+The **Xmas** switch on the home screen turns on the Christmas version (remembered like the other settings, key `piccioni-xmas`): snow instead of rain, lights between the street lamps and along the shops, snow on the roofs, little firs on the pavements, the big tree in Piazza Venezia, pandoro instead of maritozzo, reindeer antlers on the cars and a Santa hat on helmets, and Jingle Bells in chiptune with sleigh bells. Drawing is in `src/render/xmas.js`, the re-worded strings in `src/i18n/xmas-strings.js` (and `TXP_XMAS` in `src/progress/strings.js`).
 
 ## Debug
 

@@ -7,17 +7,19 @@ import { updateEncounters } from "../encounters/index.js";
 import { eventSpeedFactor } from "../encounters/road-events.js";
 import { spawnBirds, updateBirds } from "../entities/birds.js";
 import { updateDroppings } from "../entities/droppings.js";
-import { redLight, updateObs } from "../entities/obstacles.js";
+import { closingSpeed, redLight, updateObs } from "../entities/obstacles.js";
 import { spawnRoadPickups, updatePickups } from "../entities/pickups.js";
 import { cruiseSpeed, difficulty } from "./difficulty.js";
 import { gameOver, payForUmbrella } from "./flow.js";
 import { progress } from "./progress-setup.js";
 import { game, player, run, sky, turbo, tutorial, world } from "./state.js";
 import { checkHints } from "./hints.js";
+import { updateNearMiss } from "./near-miss.js";
 import { updateTutorial } from "./tutorial.js";
 import { updateStreetAndZone } from "./zone-progress.js";
 import { paxUpdate } from "../passengers/passengers.js";
 import { TURBO_SPEED, updateShieldAndTurbo } from "../powerups/car-powers.js";
+import { updateHorn } from "../powerups/horn.js";
 import { playerCar } from "../vehicles/vehicles.js";
 import { growScenery } from "../world/scenery.js";
 import { updateWeather } from "../world/weather.js";
@@ -34,12 +36,14 @@ export function update(dt) {
 
   updateWeather(dt, playing);
   updateSteering(dt, playing);
+  updateNearMiss(dt, closingSpeed);
   updateObs(dt, playing);
   growScenery();
 
   updateStreetAndZone(playing);
 
   updateEncounters(dt);
+  updateHorn(dt, playing);
   spawnBirds(dt, playing);
 
   updateBirds(dt);

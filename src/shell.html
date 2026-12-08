@@ -114,6 +114,18 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 #pausebtn[hidden]{display:none}
 #pausebtn i{display:block;width:max(5px,calc(var(--u,1.7px)*3));height:45%;background:var(--gold)}
 #pausebtn:active{transform:translateY(2px);box-shadow:0 1px 0 #8a4418}
+/* horn button during a run (ui/horn-button.js): on the right, over the shop fronts just above the pavement, off
+   the road where the thumb steers. --cd is the recharge left (1 just after a honk, 0 ready): a dark shutter. */
+#hornbtn{position:absolute;z-index:3;right:calc(var(--u,1.7px)*3);bottom:calc(var(--u,1.7px)*112);width:max(54px,calc(var(--u,1.7px)*30));height:max(54px,calc(var(--u,1.7px)*30));padding:0;overflow:hidden;background:rgba(43,20,16,.88);border:max(2px,calc(var(--u,1.7px)*1)) solid #8a5a2a;box-shadow:0 3px 0 #5a2c10;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+#hornbtn[hidden]{display:none}
+#hornbtn svg{position:absolute;left:12%;top:12%;width:76%;height:76%;fill:#b08a50}
+#hornbtn b{position:absolute;left:0;right:0;top:0;height:calc(var(--cd,0)*100%);background:rgba(18,8,6,.72);border-bottom:2px solid #e3a948}
+#hornbtn.rdy{border-color:#e3a948;box-shadow:0 3px 0 #8a4418;animation:hornrdy .5s steps(2) 2}
+#hornbtn.rdy svg{fill:var(--gold)}
+#hornbtn.rdy b{display:none}
+#hornbtn.honk{animation:hornhonk .25s steps(2)}
+@keyframes hornrdy{50%{background:rgba(227,169,72,.55)}}
+@keyframes hornhonk{0%{transform:translateY(2px) scale(.94)}}
 #dbg-btn{position:absolute;left:4px;top:calc(var(--u,1.7px)*23 + max(52px,calc(var(--u,1.7px)*28)));z-index:3;min-height:30px;padding:0 6px;font:700 11px/1 Silkscreen,ui-monospace,monospace;color:var(--gold);background:rgba(43,20,16,.75);border:2px solid #e3a948;cursor:pointer}
 #dbg-btn[hidden]{display:none}
 #dbg{z-index:4}
@@ -174,6 +186,18 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 /* a phone held sideways in the browser: the game is upright only, so say so instead of showing a cut-off menu */
 #rot{display:none;position:fixed;inset:0;z-index:20;background:#2b1410;color:var(--gold);align-items:center;justify-content:center;text-align:center;padding:20px;font:700 16px/1.5 Silkscreen,ui-monospace,monospace}
 @media (orientation:landscape) and (max-height:480px) and (pointer:coarse){#rot{display:flex}}
+/* the Christmas switch on the home screen (xmas/): a little tree, the word, and a sliding knob; green when on.
+   With it on the title turns white and red. */
+.xsw{display:flex;align-items:center;gap:6px;min-height:44px;padding:0 8px;border:2px solid #e3a948;background:transparent;color:var(--ink);font:700 12px Silkscreen,ui-monospace,monospace;cursor:pointer}
+.xtree{display:block;width:12px;height:16px;flex:none;background:linear-gradient(#ffd860 0 3px,#3aa04e 3px 13px,#8a5a2a 13px);clip-path:polygon(50% 0,62% 18%,50% 18%,85% 50%,68% 50%,100% 81%,58% 81%,58% 100%,42% 100%,42% 81%,0 81%,32% 50%,15% 50%,50% 18%,38% 18%)}
+.xsw .trk{position:relative;display:block;width:26px;height:14px;flex:none;background:#4a2a1c;border:2px solid #8a5a2a}
+.xsw .trk::after{content:"";position:absolute;top:1px;left:1px;width:8px;height:8px;background:#d8c0a0}
+.xsw[aria-checked=true]{border-color:#8ae09a;background:rgba(42,138,74,.45)}
+.xsw[aria-checked=true] .trk{background:#2a8a4a;border-color:#8ae09a}
+.xsw[aria-checked=true] .trk::after{left:13px;background:#fff}
+@media (max-width:359px){.xsw{gap:4px;padding:0 6px}.xsw span{display:none}}
+#cab.xmas h1.name{color:#fff8f0;text-shadow:3px 3px 0 #c8202a,6px 6px 0 rgba(0,0,0,.25)}
+#cab.xmas .where{color:#fff}
 /* workshop, records and share sheet (src/workshop/) */
 .cu-btn{font:400 12px Silkscreen,ui-monospace,monospace;min-height:44px;padding:10px 14px;background:transparent;color:var(--ink);border:2px solid #e3a948;cursor:pointer}
 .cu-btn.gold{background:rgba(227,169,72,.18);color:var(--gold)}
@@ -214,7 +238,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
     <div class="tut" id="tut" hidden><p><span id="tut-n"></span> <span id="tut-t"></span></p><button id="tut-skip" data-t="skip"></button></div>
     <div class="ov" id="title">
       <h1 class="name">Prati Fiscali<br>Rush</h1>
-      <p class="where">Jonio &middot; Roma</p>
+      <p class="where" id="t-where">Jonio &middot; Roma</p>
       <div class="card" id="t-card">
         <p data-t="c1"></p>
         <p data-t="c2"></p>
@@ -229,7 +253,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
         <button class="tile progbtn" data-from="title"><span class="plbl"></span></button>
         <button class="tile" id="recbtn"><span data-t="cu_recs"></span></button>
       </div>
-      <div class="row"><button class="mute tutb" id="optbtn" data-t="opts"></button><button class="lang" aria-label="Lingua / Language"><span data-l="it">IT</span><span data-l="en">EN</span></button></div>
+      <div class="row"><button class="mute tutb" id="optbtn" data-t="opts"></button><button class="lang" aria-label="Lingua / Language"><span data-l="it">IT</span><span data-l="en">EN</span></button><button class="xsw" id="xmasbtn" role="switch" aria-checked="false" data-ta="xmasAria"><i class="xtree"></i><span data-t="xmas"></span><i class="trk"></i></button></div>
       <p class="credit"><span data-t="fx"></span> <a href="https://github.com/patch-gg/pixelfx">pixelfx</a> (MIT)</p>
     </div>
     <div class="ov shop" id="opts" hidden>
@@ -300,6 +324,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
       <button class="big" id="dbg-close" data-t="dbgClose"></button>
     </div>
     <button id="pausebtn" hidden data-ta="pauseBtn"><i></i><i></i></button>
+    <button id="hornbtn" hidden data-ta="hornBtn"><svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><path d="M1 6h1v4H1zM2 5h1v6H2zM3 4h2v8H3zM5 5h1v6H5zM6 7h4v2H6zM10 6h1v4h-1zM11 5h1v6h-1zM12 3h2v10h-2zM15 2h1v2h-1zM15 7h1v2h-1zM15 12h1v2h-1z"/></svg><b></b></button>
     <button id="dbg-btn" hidden>DEBUG</button>
   </div>
 </div>

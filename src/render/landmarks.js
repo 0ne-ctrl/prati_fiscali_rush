@@ -7,6 +7,7 @@ import { W, emissive, fill, painter, view } from "../core/screen.js";
 import { COL } from "../data/palettes.js";
 import { Y } from "../game/layout.js";
 import { game, sky } from "../game/state.js";
+import { drawBigTree, isXmas, snowCap } from "./xmas.js";
 
 // the zones' buildings and landmarks (middle layer, parallax 0.55)
 const ZONE_COL = Object.fromEntries(
@@ -140,6 +141,11 @@ export function drawZoneBuilding(b, ox) {
   if (view.floodlit) emissive(draw);
   else draw();
   view.floodlit = false;
+  if (isXmas()) {
+    // Christmas: the big tree stands in the square in front of the Vittoriano; snow on the palazzi's battlements
+    if (b.k === "vitt") drawBigTree(x + 30, base, Math.min(108, b.h - 10));
+    else if (b.k === "palazzo") snowCap(x, base - b.h - 4, w);
+  }
 }
 function drawMonument(p, b, x, base, w, s) {
   if (b.k === "palazzo") {

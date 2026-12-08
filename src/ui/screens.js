@@ -32,6 +32,7 @@ export function applyLang() {
   showTutorialStep();
   showHintOptions();
   $("t-best").textContent = game.best ? tr("best") + game.best : "";
+  showXmas();
   $("t-card").hidden = tutorial.seen; // the rules card only until the first tutorial; afterwards the home screen stays compact
   if (game.screen === "over") $("o-best").textContent = game.newBest ? tr("newBest") : tr("best") + game.best;
   showWallet();
@@ -41,6 +42,22 @@ export function applyLang() {
   if (!$("shop").hidden) renderShop();
   if (!$("dbg").hidden) renderDebugMenu();
   progress.lang();
+}
+// the Christmas switch on the home screen, and what it changes around the canvas (the title's colours, the
+// line under it); everything in the picture reads settings.xmas as it draws (render/xmas.js)
+function showXmas() {
+  const b = $("xmasbtn");
+  b.setAttribute("aria-checked", String(settings.xmas));
+  $("cab").classList.toggle("xmas", settings.xmas);
+  $("t-where").innerHTML = tr(settings.xmas ? "xWhere" : "where");
+}
+function toggleXmas() {
+  settings.xmas = !settings.xmas;
+  writeText(KEYS.xmas, settings.xmas ? "1" : "0");
+  initAudio();
+  if (settings.xmas) sfx.jingle();
+  else sfx.click();
+  applyLang(); // the pandoro, the snow and the rest have their own wording
 }
 // the options' first-time hints row: on/off, and "show them again" (which says so for a moment once tapped)
 let hintsReplayedAt = -1e9;
@@ -126,6 +143,7 @@ export function initButtons() {
   });
   $("zonebtn").addEventListener("click", cycleStartZone);
   $("diffbtn").addEventListener("click", cycleDifficulty);
+  $("xmasbtn").addEventListener("click", toggleXmas);
   $("tut-skip").addEventListener("click", (e) => {
     e.stopPropagation();
     endTutorial();

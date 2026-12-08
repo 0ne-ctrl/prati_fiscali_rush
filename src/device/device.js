@@ -45,6 +45,7 @@ const PATTERNS = {
   over: [120, 60, 260],
   tap: [15],
   pick: [12],
+  near: [8],
   big: [40, 30, 40, 30, 90],
 };
 let lastBuzz = 0;

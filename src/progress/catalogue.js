@@ -26,6 +26,8 @@ export const MISSIONS = [
   { id: "boss", scope: "day", key: "boss", n: [1, 2, 4] },
   { id: "bossR", scope: "run", key: "bossRun", n: [1, 2, 3] },
   { id: "event", scope: "day", key: "events", n: [1, 2, 3] },
+  { id: "near", scope: "day", key: "near", n: [10, 25, 50] },
+  { id: "nearC", scope: "run", key: "nearMax", n: [3, 4, 6] },
 ];
 // rewards: rebalanced with the rest of the economy (a normal 1 km run earns about 60-80 coins)
 export const M_REWARD = [20, 40, 80],
@@ -38,6 +40,7 @@ export const TROPHIES = [
   { id: "run", n: [1000, 2500, 5000], fmt: "m", val: (P) => P.s.bestM },
   { id: "score", n: [2000, 5000, 10000], val: (P) => P.s.best },
   { id: "streak", n: [25, 50, 100], val: (P) => P.s.streak },
+  { id: "near", n: [50, 500, 2500], val: (P) => P.s.near },
   { id: "coins", n: [300, 1500, 6000], val: (P) => P.s.coins },
   { id: "corn", n: [10, 50, 200], val: (P) => P.s.corn },
   { id: "runs", n: [10, 50, 200], val: (P) => P.s.runs },
@@ -108,6 +111,8 @@ export const STAT0 = () => ({
   roof: 0,
   magnet: 0,
   caffe: 0,
+  near: 0,
+  nearC: 0,
 });
 export const DAY0 = (date) => ({ date, list: [], c: {}, best: {}, swapped: false, all: false });
 

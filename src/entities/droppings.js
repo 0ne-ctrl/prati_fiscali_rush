@@ -9,6 +9,7 @@ import { random, rnd } from "../core/util.js";
 import { PAL } from "../data/palettes.js";
 import { washRoof } from "./carwash.js";
 import { droppingHitsCar } from "../game/damage.js";
+import { droppingLanded } from "../game/near-miss.js";
 import { difficulty, fallGravity } from "../game/difficulty.js";
 import { Y, playerLane } from "../game/layout.js";
 import { addFx, game, player, run, world } from "../game/state.js";
@@ -43,12 +44,15 @@ export function updateDroppings(dt, playing) {
           "world",
           p.x + game.scroll,
         );
+      if (playing) droppingLanded(p);
       if (playing && !p.boss) {
         run.dodged++;
         run.streak++;
         sfx.plop();
         if (run.streak % 10 === 0) {
           run.bonus += run.streak;
+          // one big counter at a time (the close-call combo uses the same one)
+          world.effects = world.effects.filter((f) => f.fx.meta !== COMBO.meta);
           addFx(COMBO, {
             x: W / 2,
             y: 104,

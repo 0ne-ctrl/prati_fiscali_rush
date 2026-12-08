@@ -35,6 +35,13 @@ export const sfx = {
     tone(659, 659, 0.08, "square", 0.05, 0.08);
     tone(784, 784, 0.14, "square", 0.05, 0.16);
   },
+  // a close call: a swish past the car and a blip that climbs with the combo (level 1-5)
+  near: (level = 1) => {
+    noise(0.12, 0.09, 2600, 0, "bandpass");
+    const f = 620 * Math.pow(1.122, level - 1);
+    tone(f, f * 1.5, 0.07, "triangle", 0.05);
+    if (level >= 3) tone(f * 1.5, f * 2, 0.08, "square", 0.03, 0.06);
+  },
   beep: (hi) => tone(hi ? 880 : 440, hi ? 880 : 440, hi ? 0.3 : 0.12, "square", 0.05),
   crash: () => {
     noise(0.35, 0.45, 320);
@@ -157,6 +164,18 @@ export const sfx = {
     tone(880, 880, 0.07, "square", 0.035);
     tone(660, 660, 0.09, "square", 0.035, 0.1);
   },
+  // the horn button: each vehicle has its own voice (see HORN_VOICES below)
+  playerHorn: (car) => {
+    const v = HORN_VOICES[car] || HORN_VOICES.red;
+    v.beeps.forEach(([at, len]) => honk(v.f, len, v.vol, at, v.ratio, v.bright));
+  },
+  // pressed while still recharging: a dry click, so the finger knows it was heard
+  hornEmpty: () => tone(180, 120, 0.05, "square", 0.025),
+  // recharged: a quiet ping
+  hornReady: () => {
+    tone(988, 988, 0.05, "triangle", 0.03);
+    tone(1480, 1480, 0.09, "triangle", 0.025, 0.05);
+  },
   bigHorn: () => {
     honk(330, 0.22, 0.07);
     honk(440, 0.4, 0.07, 0.25);
@@ -203,4 +222,49 @@ export const sfx = {
     tone(440, 220, 0.3, "square", 0.04);
     tone(330, 165, 0.35, "square", 0.03, 0.15);
   },
+  // the Christmas switch turned on: "jin-gle bells" and a shake of sleigh bells
+  jingle: () => {
+    [988, 988, 988].forEach((f, i) => tone(f, f, i === 2 ? 0.26 : 0.1, "square", 0.045, i * 0.14));
+    for (let i = 0; i < 5; i++) noise(0.05, 0.08, 7200, 0.02 + i * 0.09, "bandpass");
+  },
+};
+
+// The horn of each vehicle: pitch (Hz), the two-tone interval, how bright, how loud, and the beeps as
+// [start, length] in seconds. Big and low for the 4x4, a quick nasal "meep meep" for the small ones, a thin
+// buzzer for the scooters, a single long blast for the enduro bike.
+const HORN_VOICES = {
+  red: {
+    f: 415,
+    ratio: 1.26,
+    bright: 4,
+    vol: 0.055,
+    beeps: [
+      [0, 0.13],
+      [0.17, 0.3],
+    ],
+  },
+  jeep: { f: 262, ratio: 1.19, bright: 3.2, vol: 0.07, beeps: [[0, 0.5]] },
+  micro: {
+    f: 560,
+    ratio: 1.12,
+    bright: 4.5,
+    vol: 0.05,
+    beeps: [
+      [0, 0.09],
+      [0.13, 0.09],
+    ],
+  },
+  cabrio: { f: 370, ratio: 1.335, bright: 3.5, vol: 0.055, beeps: [[0, 0.38]] },
+  scoot: {
+    f: 660,
+    ratio: 1.03,
+    bright: 5,
+    vol: 0.04,
+    beeps: [
+      [0, 0.1],
+      [0.14, 0.18],
+    ],
+  },
+  maxi: { f: 600, ratio: 1.06, bright: 5, vol: 0.045, beeps: [[0, 0.24]] },
+  guzzi: { f: 470, ratio: 1.2, bright: 4.2, vol: 0.055, beeps: [[0, 0.42]] },
 };

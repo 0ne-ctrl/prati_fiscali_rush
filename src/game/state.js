@@ -122,6 +122,15 @@ export const zone = {
 // (unpaid: opened for the countdown but not yet taken from the stock; it is spent when the run really begins)
 export const umbrella = { hits: 0, fx: null, unpaid: false };
 
+/** The close-call combo (game/near-miss.js). */
+export const nearMiss = {
+  combo: 0, // close calls in the combo going on (0 when none)
+  t: 0, // seconds left for the next close call to add to it
+  best: 0, // longest combo of this run
+  count: 0, // close calls this run
+  lane: 0, // the lane the car was in last frame, to notice it changing
+};
+
 /** The road shield: for a few seconds nothing can hurt the car (powerups/car-powers.js). */
 export const shield = { t: 0, fx: null, tickT: 0 };
 
@@ -140,6 +149,13 @@ export const powerUps = {
   roofPopupAt: 0, // game time before which no new "+10" pops up
   hornRing: 0, // seconds left of the horn's sound rings
   coffeeT: 0, // seconds left of the coffee break
+};
+
+/** The horn button: one honk sends the birds away for a moment, then it has to recharge (powerups/horn.js). */
+export const horn = {
+  cd: 0, // seconds until it can be used again (0 = ready)
+  cdT: 1, // how long the recharge that is running takes, for the button's fill
+  scareT: 0, // seconds left in which no bird comes near and none drops
 };
 
 /** The zone boss on screen, if any, and the visit it belongs to (encounters/boss.js). */

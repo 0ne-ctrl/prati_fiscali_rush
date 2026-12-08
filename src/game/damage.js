@@ -14,6 +14,7 @@ import { COL, PAL } from "../data/palettes.js";
 import { save } from "../data/save.js";
 import { debug } from "../debug/debug-menu.js";
 import { REPEL } from "./economy.js";
+import { breakNearCombo } from "./near-miss.js";
 import { Y, landY, laneBase, playerLane } from "./layout.js";
 import { progress } from "./progress-setup.js";
 import { addFx, game, player, run, shield, turbo, tutorial, umbrella, world } from "./state.js";
@@ -71,6 +72,7 @@ export function droppingHitsCar(p) {
   run.invulnT = 1.1;
   game.shake = 6;
   run.streak = 0;
+  breakNearCombo();
   progress.ev("splat");
   paxHurt("splat");
   const cc = playerCar();
@@ -161,6 +163,7 @@ export function crashInto(o) {
   run.invulnT = 1.2;
   game.shake = 8;
   run.streak = 0;
+  breakNearCombo();
   progress.ev(o.k === "hole" ? "hole" : "crash");
   paxHurt("crash");
   const cc = playerCar();

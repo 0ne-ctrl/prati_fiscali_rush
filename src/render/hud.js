@@ -5,7 +5,8 @@ import { W, fill, painter } from "../core/screen.js";
 import { clamp } from "../core/util.js";
 import { COL } from "../data/palettes.js";
 import { debug, drawDebugInfo } from "../debug/debug-menu.js";
-import { game, hint, run, world } from "../game/state.js";
+import { game, hint, nearMiss, run, world } from "../game/state.js";
+import { COMBO_WINDOW } from "../game/near-miss.js";
 import { tr } from "../i18n/index.js";
 import { drawPaxHud } from "../passengers/draw.js";
 import { playerCar } from "../vehicles/vehicles.js";
@@ -63,6 +64,7 @@ export function drawHud() {
   p.text(name, W / 2, 28, COL.plaqueT, { align: "center" });
   if (run.streak >= 3 && game.screen === "play")
     p.text(tr("streak") + " " + run.streak, W / 2, 40, COL.cream, { align: "center", shadow: COL.ink });
+  drawNearCombo(p, run.streak >= 3 ? 50 : 40);
   drawPaxHud(p);
   if (debug.on && debug.info) drawDebugInfo(p);
   for (const q of world.popups) {
@@ -75,6 +77,16 @@ export function drawHud() {
       a: clamp(q.t * 2, 0, 1),
     });
   }
+}
+
+// the close-call combo going on (game/near-miss.js): its length and a bar draining until it runs out
+function drawNearCombo(p, y) {
+  if (nearMiss.combo < 2 || nearMiss.t <= 0 || game.screen !== "play") return;
+  const blue = hex("#8ff4ff");
+  p.text(tr("nearCombo") + " x" + nearMiss.combo, W / 2, y, blue, { align: "center", shadow: COL.ink });
+  const w = Math.round(40 * (nearMiss.t / COMBO_WINDOW));
+  fill(W / 2 - 21, y + 9, 42, 3, COL.ink);
+  fill(W / 2 - 20, y + 10, w, 1, blue);
 }
 
 // the arrow of a first-time hint (game/hints.js): a blinking gold triangle pointing at the thing the card explains,

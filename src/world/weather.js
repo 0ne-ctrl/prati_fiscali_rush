@@ -10,6 +10,10 @@ import { Y } from "../game/layout.js";
 import { game, player, run, sky, spawn, world } from "../game/state.js";
 import { tr } from "../i18n/index.js";
 import { updateDaylight } from "./daylight.js";
+import { isXmas } from "../render/xmas.js";
+
+/** How loud the rain loop should be: snow (the Christmas version) is quieter than rain. */
+export const rainLevel = () => (isXmas() ? sky.rain * 0.3 : sky.rain);
 
 export function updateWeather(dt, playing) {
   // weather and time of day
@@ -20,7 +24,7 @@ export function updateWeather(dt, playing) {
   }
   if (game.screen === "title") sky.raining = false;
   sky.rain += ((sky.raining ? 1 : 0) - sky.rain) * Math.min(1, dt * 0.6);
-  rainSound(sky.rain);
+  rainSound(rainLevel());
   if (playing && sky.rain > 0.7 && run.lives < run.maxLives && player.splats.length) {
     run.rainWashT -= dt;
     if (run.rainWashT <= 0) {

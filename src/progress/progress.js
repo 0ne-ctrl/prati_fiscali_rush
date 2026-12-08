@@ -3,7 +3,7 @@
 // every frame, progress.runStart() / progress.runEnd() around a run (see game/progress-setup.js); everything else (counting, saving, the Progress screen,
 // rewards, its own Italian and English text) lives here. Saved in localStorage "piccioni-progress".
 // The medals are drawn with pixelfx, like everything else in the game.
-import { TXP } from "./strings.js";
+import { TXP, TXP_XMAS } from "./strings.js";
 import {
   DAY0,
   MISSIONS,
@@ -22,12 +22,12 @@ import { KEYS, forget, readJson, writeJson } from "../core/storage.js";
 const $ = (id) => document.getElementById(id);
 
 export function makeProgress(A) {
-  // A: the game's side. lang(), state(), addCoins(n), toast(text, colour, big), celebrate(big), snd(name),
+  // A: the game's side. lang(), xmas(), state(), addCoins(n), toast(text, colour, big), celebrate(big), snd(name),
   //    zoneName(i), zoneCount, reached(), allCars(), allUpgrades(), carName(id)
   const P = normaliseProgress(readJson(KEYS.progress));
   const save = () => writeJson(KEYS.progress, P);
   const T = (k, v) => {
-    let s = TXP[A.lang()][k] ?? k;
+    let s = (A.xmas?.() && TXP_XMAS[A.lang()][k]) || (TXP[A.lang()][k] ?? k);
     if (v) for (const n in v) s = s.split("{" + n + "}").join(v[n]);
     return s;
   };
@@ -105,6 +105,7 @@ export function makeProgress(A) {
       coins: 0,
       corn: 0,
       streakMax: 0,
+      nearMax: 0,
       cleanM: 0,
       cleanMax: 0,
       holeM: 0,
@@ -164,6 +165,8 @@ export function makeProgress(A) {
         run.cleanMax = Math.max(run.cleanMax, run.cleanM);
         run.holeFree = Math.max(run.holeFree, run.holeM);
         run.streakMax = Math.max(run.streakMax, S.streak);
+        run.nearMax = Math.max(run.nearMax, S.nearCombo || 0);
+        P.s.nearC = Math.max(P.s.nearC, run.nearMax);
         run.lastM = S.lives === 1 && S.maxLives > 1 ? run.lastM + dm : 0;
         add("m", dm);
         add("dodged", dd);
@@ -432,6 +435,8 @@ export function makeProgress(A) {
         ["s_dodged", num(s.dodged)],
         ["s_splat", num(s.splat)],
         ["s_streak", num(s.streak)],
+        ["s_near", num(s.near)],
+        ["s_nearC", num(s.nearC)],
         ["s_crash", num(s.crash)],
         ["s_hole", num(s.hole)],
         ["s_jump", num(s.jump)],

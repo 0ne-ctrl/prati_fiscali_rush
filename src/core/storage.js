@@ -17,6 +17,7 @@ export const KEYS = {
   workshop: "piccioni-custom", // paints, stickers and helmets (workshop/)
   records: "piccioni-records", // local records (workshop/)
   hints: "piccioni-hints", // first-time hints already shown, and whether hints are off (data/hints.js)
+  xmas: "piccioni-xmas", // "1" while the Christmas version is switched on (home screen switch, xmas/)
 };
 
 export function readText(key) {
