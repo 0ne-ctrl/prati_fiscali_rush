@@ -5,7 +5,7 @@ import * as SPARK from "../../third_party/pixelfx/src/fx/impacts/hit-spark.js";
 import * as SPLASH from "../../third_party/pixelfx/src/fx/water/splash.js";
 import { sfx } from "../audio/sfx.js";
 import { W } from "../core/screen.js";
-import { random, rnd } from "../core/util.js";
+import { clamp, random, rnd } from "../core/util.js";
 import { PAL } from "../data/palettes.js";
 import { washRoof } from "./carwash.js";
 import { droppingHitsCar } from "../game/damage.js";
@@ -26,7 +26,7 @@ export function updateDroppings(dt, playing) {
     if (washRoof(p)) {
       p.dead = 1;
       addFx(SPARK, { x: Math.round(p.x), y: Math.round(p.y), palette: PAL.splash, seed: (random() * 99) | 0 });
-      if (playing) sfx.plop();
+      if (playing) sfx.roadSplat(0.6, screenPan(p.x));
       continue;
     }
     if (playing && p.lane === playerLane() && p.y >= Y.carTop && p.y <= Y.car - 4 && Math.abs(p.x - player.x) < hw) {
@@ -44,11 +44,13 @@ export function updateDroppings(dt, playing) {
           "world",
           p.x + game.scroll,
         );
-      if (playing) droppingLanded(p);
+      if (playing) {
+        droppingLanded(p);
+        roadSplatSound(p);
+      }
       if (playing && !p.boss) {
         run.dodged++;
         run.streak++;
-        sfx.plop();
         if (run.streak % 10 === 0) {
           run.bonus += run.streak;
           // one big counter at a time (the close-call combo uses the same one)
@@ -69,4 +71,11 @@ export function updateDroppings(dt, playing) {
   world.droppings = world.droppings.filter((p) => !p.dead);
   world.decals = world.decals.filter((d) => d.x - game.scroll > -20);
 }
+// every dropping that reaches the road is heard: loud right beside the vehicle, fading with distance and in the
+// other lane, from the side of the screen where it fell
+function roadSplatSound(p) {
+  const near = clamp(1 - Math.abs(p.x - player.x) / (W * 0.7), 0, 1) * (p.lane === playerLane() ? 1 : 0.6);
+  sfx.roadSplat(near, screenPan(p.x), p.big);
+}
+const screenPan = (x) => clamp((x - W / 2) / (W / 2), -1, 1);
 export const gravity = () => fallGravity(run.meters) * difficulty().grav;

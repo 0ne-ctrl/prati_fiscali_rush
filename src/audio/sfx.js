@@ -1,14 +1,41 @@
 // The sound effects, by name: sfx.coin(), sfx.splat()... Each is a few tones and noise bursts from
 // synth.js, written out like a tiny score: tone(from Hz, to Hz, seconds, wave, volume, delay).
-import { honk, noise, tone } from "./synth.js";
+import { audio, honk, noise, squelch, tone } from "./synth.js";
 import { random, rnd } from "../core/util.js";
 
 export const sfx = {
-  splat: () => {
-    noise(0.35, 0.4, 700);
-    noise(0.08, 0.25, 2500, 0.02, "bandpass");
-    tone(220, 60, 0.25, "sawtooth", 0.05);
+  // a dropping on the windscreen / helmet: a loud wet "SPLAT", different every time. The old one was mostly below
+  // 700 Hz, which a phone speaker barely plays, so on a phone it vanished under the engine; this one lives in the
+  // 400 Hz - 4 kHz band phones play well, with a small low thump on top for headphones.
+  splat: (big) => {
+    const k = big ? 1.25 : 1,
+      p = rnd(0.85, 1.18); // pitch of this splat
+    squelch(0.2 * k, 0.7, 2600 * p, 420 * p, 1.1); // the hit
+    squelch(0.12 * k, 0.35, 5200 * p, 1800 * p, 2.5, 0.004); // the wet spray
+    tone(820 * p, 190 * p, 0.13 * k, "triangle", 0.11, 0.01); // the squish
+    tone(150, 55, 0.18, "sine", 0.18); // the thump
+    // a few drips running down
+    const drips = 2 + ((random() * 3) | 0);
+    for (let i = 0; i < drips; i++) {
+      const f = rnd(1400, 2600);
+      tone(f, f * 0.55, 0.035, "sine", 0.05, 0.14 + i * rnd(0.06, 0.11));
+    }
   },
+  // a dropping landing on the road: a softer "splut", quieter the further from the vehicle (near 0..1), panned to
+  // where it fell (pan -1..1). Rate-limited, so a whole flock unloading doesn't turn into noise.
+  roadSplat: (near = 0.5, pan = 0, big = false) => {
+    if (!audio.ctx) return;
+    const now = audio.ctx.currentTime;
+    if (now - lastRoadSplat < 0.06) return;
+    lastRoadSplat = now;
+    const v = 0.22 + 0.5 * near,
+      p = rnd(0.8, 1.25),
+      d = big ? 0.13 : 0.09;
+    squelch(d, v, 1900 * p, 520 * p, 1.4, 0, pan * 0.7);
+    squelch(d * 0.6, v * 0.35, 4200 * p, 1600 * p, 2.5, 0.003, pan * 0.7);
+    tone(560 * p, 200 * p, 0.05, "triangle", v * 0.18, 0.004);
+  },
+  // a splat being washed off the windscreen by the rain
   plop: () => noise(0.1, 0.1, 1400),
   horn: () => {
     honk(392, 0.14, 0.05);
@@ -228,6 +255,8 @@ export const sfx = {
     for (let i = 0; i < 5; i++) noise(0.05, 0.08, 7200, 0.02 + i * 0.09, "bandpass");
   },
 };
+
+let lastRoadSplat = -1;
 
 // The horn of each vehicle: pitch (Hz), the two-tone interval, how bright, how loud, and the beeps as
 // [start, length] in seconds. Big and low for the 4x4, a quick nasal "meep meep" for the small ones, a thin

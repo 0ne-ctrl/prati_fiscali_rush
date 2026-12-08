@@ -520,6 +520,23 @@ export function renderDebugMenu() {
     engine.L("dgEngHint"),
     2,
   );
+  grid(
+    tr("dgSplat"),
+    [
+      ["dgSplatCar", () => sfx.splat(false)],
+      ["dgSplatBig", () => sfx.splat(true)],
+      ["dgSplatNear", () => sfx.roadSplat(1, 0.3)],
+      ["dgSplatFar", () => sfx.roadSplat(0.1, -0.8)],
+    ].map(([k, f]) => [
+      tr(k),
+      () => {
+        initAudio();
+        f();
+      },
+    ]),
+    tr("dgSplatHint"),
+    2,
+  );
   sect("dsSave");
   grid(tr("dgSave") + " · " + save.coins, [
     ["+100", () => debugSaveAction("c100")],

@@ -77,6 +77,33 @@ export function noise(dur, vol = 0.25, freq = 900, when = 0, ftype = "lowpass") 
   s.start(t0, random() * 0.5);
   s.stop(t0 + dur + 0.02);
 }
+// a wet splash: a burst of noise through a bandpass that slides from f0 down to f1 (the "splut" of something soft
+// landing), with a quick attack so it cuts through the engine. `pan` places it left/right (-1..1) where supported.
+export function squelch(dur, vol = 0.3, f0 = 2000, f1 = 500, q = 1.2, when = 0, pan = 0) {
+  if (!audio.ctx || !sfxOn()) return;
+  const ac = audio.ctx,
+    t0 = ac.currentTime + when,
+    s = ac.createBufferSource(),
+    f = ac.createBiquadFilter(),
+    g = ac.createGain();
+  f.type = "bandpass";
+  f.Q.value = q;
+  f.frequency.setValueAtTime(f0, t0);
+  f.frequency.exponentialRampToValueAtTime(Math.max(60, f1), t0 + dur);
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.exponentialRampToValueAtTime(vol, t0 + 0.006);
+  g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+  s.buffer = audio.noise;
+  let out = s.connect(f).connect(g);
+  if (pan && ac.createStereoPanner) {
+    const p = ac.createStereoPanner();
+    p.pan.value = Math.max(-1, Math.min(1, pan));
+    out = out.connect(p);
+  }
+  out.connect(audio.sfxBus);
+  s.start(t0, random() * 0.5);
+  s.stop(t0 + dur + 0.02);
+}
 // a car horn: two detuned square waves through a lowpass, so it sounds like a horn and not a beep.
 // `ratio` is the second note over the first (1.26, a major third, is the usual two-tone car horn) and `bright`
 // where the lowpass sits, in multiples of f (lower = more muffled).
