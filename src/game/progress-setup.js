@@ -26,6 +26,7 @@ export let progress = null;
 export function initProgress() {
   progress = makeProgress({
     lang: () => settings.lang,
+    xmas: () => settings.xmas,
     state: () => ({
       st: game.screen,
       tut: tutorial.step,

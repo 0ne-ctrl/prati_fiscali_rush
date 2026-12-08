@@ -8,6 +8,7 @@ import { outlined } from "../render/outline.js";
 import { CARS } from "../vehicles/vehicles.js";
 import { BODY, HELMET, PAINT } from "./catalogue.js";
 import { lookOf, workshopData } from "./store.js";
+import { drawAntlers, drawSantaHat, isXmas } from "../render/xmas.js";
 
 // drawing the player's vehicle in its own look
 const mapCache = {};
@@ -52,6 +53,7 @@ export function drawLook(id, p, cx, by, a, look = lookOf(id), helmet = workshopD
     helmetNow = "def";
   }
   drawSticker(id, look, cx, by);
+  if (isXmas() && !v.bike) drawAntlers(cx, by, v.h, v.hw);
 }
 export const drawPlayer = (p, cx, by, a) => drawLook(save.car, p, cx, by, a);
 // called by the rider drawing in vehicles/bikes.js with the paint swap turned off, so a helmet keeps its colours
@@ -67,7 +69,10 @@ export function playerHelmet(o) {
   });
 }
 export function drawHelmetExtras(p, o) {
-  if (!drawingPlayer || helmetNow !== "tri") return;
+  if (drawingPlayer && helmetNow === "tri") drawTricolourBands(o);
+  if (drawingPlayer && isXmas()) drawSantaHat(o.head[0], o.head[1]); // Christmas: a Santa hat over any helmet
+}
+function drawTricolourBands(o) {
   // green, white and red bands over the back of the shell, above the visor
   const [ex, ey] = o.head,
     cols = [hex("#2a9a4a"), hex("#2a9a4a"), hex("#f4f4f0"), hex("#d8282a"), hex("#d8282a")];

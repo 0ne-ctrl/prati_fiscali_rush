@@ -77,6 +77,12 @@ Oltre al tutorial guidato, la prima volta che succede qualcosa (un boss, un even
 
 Besides the guided tutorial, the first time something happens (a boss, an event, a passenger, each power-up, a kind of traffic, rain, a new zone...) the run stands still and a short card says what to do, with an arrow on the thing. Each comes once: the list and what is remembered are in `src/data/hints.js`, when each one comes up in `src/game/hints.js`. The options turn them off or show them all again.
 
+## Natale / Christmas
+
+Lo switch **Natale** nella schermata iniziale accende la versione natalizia (ricordata come le altre impostazioni, chiave `piccioni-xmas`): neve al posto della pioggia, luci tra i lampioni e sulle vetrine, neve sui tetti, alberelli sui marciapiedi, il grande albero di Piazza Venezia, il pandoro al posto del maritozzo, corna da renna sulle macchine e cappello da Babbo Natale sui caschi, e Jingle Bells in chiptune con i sonagli. Il disegno è in `src/render/xmas.js`, i testi che cambiano in `src/i18n/xmas-strings.js` (e `TXP_XMAS` in `src/progress/strings.js`).
+
+The **Xmas** switch on the home screen turns on the Christmas version (remembered like the other settings, key `piccioni-xmas`): snow instead of rain, lights between the street lamps and along the shops, snow on the roofs, little firs on the pavements, the big tree in Piazza Venezia, pandoro instead of maritozzo, reindeer antlers on the cars and a Santa hat on helmets, and Jingle Bells in chiptune with sleigh bells. Drawing is in `src/render/xmas.js`, the re-worded strings in `src/i18n/xmas-strings.js` (and `TXP_XMAS` in `src/progress/strings.js`).
+
 ## Debug
 
 Aggiungi `#debug` all'indirizzo oppure tocca 7 volte il titolo: si apre un menu per saltare a una zona, provocare boss, eventi e power-up, provare i suoni, caricare un salvataggio vecchio, sfogliare o azzerare i suggerimenti, o azzerare tutto.

@@ -3,7 +3,7 @@
 // every frame, progress.runStart() / progress.runEnd() around a run (see game/progress-setup.js); everything else (counting, saving, the Progress screen,
 // rewards, its own Italian and English text) lives here. Saved in localStorage "piccioni-progress".
 // The medals are drawn with pixelfx, like everything else in the game.
-import { TXP } from "./strings.js";
+import { TXP, TXP_XMAS } from "./strings.js";
 import {
   DAY0,
   MISSIONS,
@@ -22,12 +22,12 @@ import { KEYS, forget, readJson, writeJson } from "../core/storage.js";
 const $ = (id) => document.getElementById(id);
 
 export function makeProgress(A) {
-  // A: the game's side. lang(), state(), addCoins(n), toast(text, colour, big), celebrate(big), snd(name),
+  // A: the game's side. lang(), xmas(), state(), addCoins(n), toast(text, colour, big), celebrate(big), snd(name),
   //    zoneName(i), zoneCount, reached(), allCars(), allUpgrades(), carName(id)
   const P = normaliseProgress(readJson(KEYS.progress));
   const save = () => writeJson(KEYS.progress, P);
   const T = (k, v) => {
-    let s = TXP[A.lang()][k] ?? k;
+    let s = (A.xmas?.() && TXP_XMAS[A.lang()][k]) || (TXP[A.lang()][k] ?? k);
     if (v) for (const n in v) s = s.split("{" + n + "}").join(v[n]);
     return s;
   };

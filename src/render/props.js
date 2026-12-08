@@ -6,6 +6,7 @@ import { COL } from "../data/palettes.js";
 import { Y } from "../game/layout.js";
 import { game, sky, world } from "../game/state.js";
 import { drawParked, drawVespa } from "./traffic.js";
+import { drawPavementFir, isXmas, lampBow, lampLights } from "./xmas.js";
 
 // a person standing on the pavement, side-on
 export function person(x, by, shirt, legs, skin, hat, arm) {
@@ -139,11 +140,22 @@ export function drawMurmur() {
 }
 export function drawProps() {
   const p = painter(),
-    by = Y.road;
+    by = Y.road,
+    xmas = isXmas();
+  let lastLamp = -1e9; // Christmas: lights hang from one street lamp to the next
   for (const q of world.props) {
     const x = Math.round(q.x - game.scroll);
+    if (xmas && q.k === "lamp") {
+      if (x - lastLamp < 170) lampLights(lastLamp, x, by - 65);
+      lastLamp = x;
+    }
     if (x < -40 || x > W + 40) continue;
+    if (xmas && q.k === "bush") {
+      drawPavementFir(x, by, q.s);
+      continue;
+    }
     if (q.k === "lamp") {
+      if (xmas) lampBow(x, by - 58);
       fill(x, by - 66, 2, 66, COL.pole);
       fill(x, by - 66, 9, 2, COL.pole);
       fill(x - 1, by - 3, 4, 3, COL.pole);
