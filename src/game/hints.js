@@ -15,6 +15,7 @@ import { showDebugButton } from "../debug/debug-menu.js";
 import { HINT_IDS, TAUGHT_BY_TUTORIAL, loadHints, storeHints } from "../data/hints.js";
 import { tr } from "../i18n/index.js";
 import { paxBox } from "../passengers/passengers.js";
+import { hornButtonAt } from "../ui/horn-button.js";
 import { playerCar } from "../vehicles/vehicles.js";
 import { zoneId } from "../world/zones.js";
 import { Y, landY, laneBase } from "./layout.js";
@@ -23,6 +24,7 @@ import {
   bossFight,
   game,
   hint,
+  horn,
   nearMiss,
   player,
   roadEvent,
@@ -126,6 +128,12 @@ const WHERE = {
   flock: () => {
     const n = world.birds.filter((b) => !b.flee && b.x > 0 && b.x < W).length;
     return n >= 5 ? birdOnScreen(() => true) : null;
+  },
+  // the horn button, once it is charged and there are a few birds about to try it on
+  hornBtn: () => {
+    if (horn.cd > 0 || run.meters < 60) return null;
+    const n = world.birds.filter((b) => !b.flee && b.x > 0 && b.x < W).length;
+    return n >= 2 ? hornButtonAt() : null;
   },
   gull: () => birdOnScreen((b) => b.gull),
   star: () => birdOnScreen((b) => b.star),

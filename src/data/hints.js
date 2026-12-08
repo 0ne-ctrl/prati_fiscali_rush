@@ -41,6 +41,7 @@ export const HINT_IDS = [
   "coin",
   // birds, weather, time of day, zones, the car itself
   "flock",
+  "hornBtn",
   "gull",
   "star",
   "umb",

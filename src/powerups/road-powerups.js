@@ -1,5 +1,5 @@
-// Three smaller power-ups found on the road: the horn (birds flee for 5 s, and a boss
-// loses its next move), the pop-up roof (10 s, droppings bounce off for +10 each) and the super magnet (10 s,
+// Three smaller power-ups found on the road: the Supertromba, an air horn (birds flee for 5 s, a boss
+// loses its next move, and the horn button is recharged; internal id still "horn"), the pop-up roof (10 s, droppings bounce off for +10 each) and the super magnet (10 s,
 // pulls pickups in from both lanes).
 import * as BURST from "../../third_party/pixelfx/src/fx/pickups/collect-burst.js";
 import * as POOF from "../../third_party/pixelfx/src/fx/spawn/poof.js";
@@ -13,6 +13,7 @@ import { COL, PAL } from "../data/palettes.js";
 import { Y, landY, playerLane } from "../game/layout.js";
 import { addFx, bossFight, game, player, powerUps, run, spawn, world } from "../game/state.js";
 import { tr } from "../i18n/index.js";
+import { refillHorn, scareBird } from "./horn.js";
 
 // road power-ups
 export const POWER_UPS = {
@@ -45,10 +46,8 @@ function startPowerUp(k) {
       run.bonus += n * 5;
       world.popups.push({ x: player.x, y: Y.carTop - 30, s: "+" + n * 5, t: 1.3, c: COL.gold });
     }
-    for (const b of world.birds) {
-      b.flee = 1;
-      b.vx = (b.vx >= 0 ? 1 : -1) * Math.max(130, Math.abs(b.vx) * 2.5);
-    }
+    for (const b of world.birds) scareBird(b);
+    refillHorn();
     if (bossFight.boss && bossFight.boss.atk && bossFight.boss.atk.ph === "warn") {
       bossFight.boss.atk = null;
       bossFight.boss.wait = 1;
@@ -150,10 +149,7 @@ export function updateRoadPowerUps(dt) {
     spawn.birdT = Math.max(spawn.birdT, 0.3);
     spawn.flockAt = Math.max(spawn.flockAt, run.meters + 40);
     for (const b of world.birds) {
-      if (!b.flee) {
-        b.flee = 1;
-        b.vx = (b.vx >= 0 ? 1 : -1) * Math.max(130, Math.abs(b.vx) * 2.5);
-      }
+      scareBird(b);
       b.y0 -= 50 * dt;
       b.dropT = Math.max(b.dropT, 0.4);
     }

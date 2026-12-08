@@ -10,6 +10,7 @@ import { redLight } from "../entities/obstacles.js";
 import { game, hint, player, sky, turbo } from "./state.js";
 import { STEER_SPEED, update } from "./update.js";
 import { draw } from "../render/frame.js";
+import { showHornButton } from "../ui/horn-button.js";
 import { playerCar } from "../vehicles/vehicles.js";
 
 export function frame(now) {
@@ -39,6 +40,7 @@ export function frame(now) {
     reportFault(err);
   }
   showPauseButton();
+  showHornButton();
   requestAnimationFrame(frame);
 }
 function step(dt) {

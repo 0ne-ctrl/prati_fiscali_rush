@@ -71,6 +71,12 @@ Tutto resta nel `localStorage` del browser. Le chiavi si chiamano ancora `piccio
 
 Everything stays in the browser's `localStorage`. The keys are still called `piccioni-*`, after the game's first name: **do not rename them**, or players lose their progress. They are listed in `src/core/storage.js`. Saves from older versions are completed on load, with tests in `tests/saves.test.js`.
 
+## Clacson / Horn
+
+Durante la corsa il tasto a destra, sopra il marciapiede (o **H** da tastiera), suona il clacson del proprio veicolo: gli uccelli sullo schermo scappano e per 2 secondi non ne arrivano altri e nessuno sgancia (le cacche già in aria cadono lo stesso). Poi si ricarica: 14 s rilassato, 18 s normale, 24 s romano vero. Niente punti. La Supertromba sulla strada (il vecchio power-up "clacson") lo ricarica subito. Regole in `src/powerups/horn.js`, tasto in `src/ui/horn-button.js`, voci in `src/audio/sfx.js`.
+
+During a run the button on the right, above the pavement (or **H** on a keyboard), sounds your vehicle's horn: the birds on screen flee, and for 2 seconds none come and none drop (droppings already falling still land). Then it recharges: 14 s relaxed, 18 s normal, 24 s romano vero. No points. The Air horn pickup on the road (the old "horn" power-up) recharges it at once. Rules in `src/powerups/horn.js`, button in `src/ui/horn-button.js`, voices in `src/audio/sfx.js`.
+
 ## Suggerimenti / Hints
 
 Oltre al tutorial guidato, la prima volta che succede qualcosa (un boss, un evento, un passeggero, ogni power-up, un tipo di traffico, la pioggia, una zona nuova...) la corsa si ferma e una scheda breve spiega cosa fare, con una freccia sulla cosa. Ognuna compare una volta sola: l'elenco e il salvataggio sono in `src/data/hints.js`, quando compare ciascuna in `src/game/hints.js`. Dalle Opzioni si spengono o si rivedono tutte.

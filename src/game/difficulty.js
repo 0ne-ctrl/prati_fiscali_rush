@@ -1,20 +1,43 @@
-// Difficulty: relaxed, normal and "romano vero". Every knob is a multiplier, so the rest of the code only ever
+// Difficulty: relaxed, normal and "romano vero". Every knob but the horn is a multiplier, so the rest of the code only ever
 // multiplies by difficulty().something:
 //   speed  cruise speed                      birds  seconds between birds (higher = fewer birds)
 //   aim    chance that a bird aims at you    obs    gap between obstacles
 //   grav   how fast droppings fall           flock  flock size
 //   lives  extra windscreens                 coins  coins earned at the end of a run
 //   repair seconds between sponges and maritozzi (higher = fewer repairs)
+//   horn   seconds the horn button takes to recharge (not a multiplier: powerups/horn.js)
 // Chosen on the home screen and remembered.
 import { KEYS, writeText } from "../core/storage.js";
 import { clamp } from "../core/util.js";
 import { settings } from "../data/settings.js";
 
 export const DIFFICULTIES = {
-  easy: { speed: 0.85, birds: 1.4, aim: 0.6, obs: 1.35, grav: 0.85, flock: 0.7, lives: 1, coins: 0.7, repair: 0.85 },
-  normal: { speed: 1, birds: 1, aim: 1, obs: 1, grav: 1, flock: 1, lives: 0, coins: 1, repair: 1 },
+  easy: {
+    speed: 0.85,
+    birds: 1.4,
+    aim: 0.6,
+    obs: 1.35,
+    grav: 0.85,
+    flock: 0.7,
+    lives: 1,
+    coins: 0.7,
+    repair: 0.85,
+    horn: 14,
+  },
+  normal: { speed: 1, birds: 1, aim: 1, obs: 1, grav: 1, flock: 1, lives: 0, coins: 1, repair: 1, horn: 18 },
   // romano vero: one windscreen fewer as well (without it the bot lasted as long as on normal, at x1.5 the coins)
-  roman: { speed: 1.15, birds: 0.75, aim: 1.3, obs: 0.8, grav: 1.15, flock: 1.3, lives: -1, coins: 1.5, repair: 1 },
+  roman: {
+    speed: 1.15,
+    birds: 0.75,
+    aim: 1.3,
+    obs: 0.8,
+    grav: 1.15,
+    flock: 1.3,
+    lives: -1,
+    coins: 1.5,
+    repair: 1,
+    horn: 24,
+  },
 };
 export const DIFFICULTY_IDS = Object.keys(DIFFICULTIES);
 

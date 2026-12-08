@@ -77,20 +77,22 @@ export function noise(dur, vol = 0.25, freq = 900, when = 0, ftype = "lowpass") 
   s.start(t0, random() * 0.5);
   s.stop(t0 + dur + 0.02);
 }
-// a car horn: two detuned square waves through a lowpass, so it sounds like a horn and not a beep
-export function honk(f, dur, vol = 0.05, when = 0) {
+// a car horn: two detuned square waves through a lowpass, so it sounds like a horn and not a beep.
+// `ratio` is the second note over the first (1.26, a major third, is the usual two-tone car horn) and `bright`
+// where the lowpass sits, in multiples of f (lower = more muffled).
+export function honk(f, dur, vol = 0.05, when = 0, ratio = 1.26, bright = 4) {
   if (!audio.ctx || !sfxOn()) return;
   const t0 = audio.ctx.currentTime + when,
     f1 = audio.ctx.createBiquadFilter(),
     g = audio.ctx.createGain();
   f1.type = "lowpass";
-  f1.frequency.value = f * 4;
+  f1.frequency.value = f * bright;
   g.gain.setValueAtTime(0.0001, t0);
   g.gain.exponentialRampToValueAtTime(vol, t0 + 0.015);
   g.gain.setValueAtTime(vol, t0 + dur - 0.03);
   g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
   f1.connect(g).connect(audio.sfxBus);
-  for (const m of [1, 1.26]) {
+  for (const m of [1, ratio]) {
     const o = audio.ctx.createOscillator();
     o.type = "square";
     o.frequency.value = f * m;
