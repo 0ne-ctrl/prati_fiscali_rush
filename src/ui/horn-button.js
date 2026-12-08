@@ -6,7 +6,7 @@
 // up as it fills.
 import { $ } from "../core/dom.js";
 import { W, cab } from "../core/screen.js";
-import { dropHint } from "../game/hints.js";
+import { dropHint, hintClosable } from "../game/hints.js";
 import { game, hint, tutorial } from "../game/state.js";
 import { hornCharge, honkHorn } from "../powerups/horn.js";
 
@@ -19,7 +19,7 @@ export function initHornButton() {
     e.preventDefault();
     // the card that points at the button: pressing the button is the obvious answer, so it closes the card
     if (hint.id === "hornBtn") {
-      dropHint();
+      if (hintClosable()) dropHint();
       return;
     }
     if (honkHorn()) {
@@ -28,6 +28,8 @@ export function initHornButton() {
       btn.classList.add("honk");
     }
   });
+  // the press animation must end, or it would keep winning over the "ready again" flash (same CSS weight)
+  btn.addEventListener("animationend", () => btn.classList.remove("honk"));
   // no click, context menu or long-press callout on a phone
   btn.addEventListener("click", (e) => e.preventDefault());
   btn.addEventListener("contextmenu", (e) => e.preventDefault());

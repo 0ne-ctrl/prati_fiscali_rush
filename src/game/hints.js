@@ -227,6 +227,8 @@ export function forgetHints() {
   hint.nextAt = 0;
   save();
 }
+/** Whether the card on screen has been up long enough to be closed by a tap (not by the tap that was already coming). */
+export const hintClosable = () => !!hint.id && performance.now() - hint.shownAt >= TAP_GUARD;
 export const hintCount = () => [seen.size, HINT_IDS.length];
 /** Debug: show every card one after the other, over whatever is on screen (each tap shows the next). */
 export function demoHints() {
@@ -237,7 +239,7 @@ export function demoHints() {
 // The card closes on a tap anywhere. The tap is not stopped, so the same touch goes on to steer the car.
 export function initHints() {
   box.addEventListener("pointerdown", () => {
-    if (!hint.id || performance.now() - hint.shownAt < TAP_GUARD) return;
+    if (!hintClosable()) return;
     advance();
   });
   $("h-off").addEventListener("pointerdown", (e) => e.stopPropagation());

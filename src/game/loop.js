@@ -7,11 +7,12 @@ import { clamp } from "../core/util.js";
 import { save } from "../data/save.js";
 import { debug, trackFps } from "../debug/debug-menu.js";
 import { redLight } from "../entities/obstacles.js";
-import { game, hint, player, sky, turbo } from "./state.js";
+import { game, hint, player, turbo } from "./state.js";
 import { STEER_SPEED, update } from "./update.js";
 import { draw } from "../render/frame.js";
 import { showHornButton } from "../ui/horn-button.js";
 import { playerCar } from "../vehicles/vehicles.js";
+import { rainLevel } from "../world/weather.js";
 
 export function frame(now) {
   // never negative: a run started from a button resets "last" to a time later than this frame's
@@ -67,7 +68,7 @@ function showPauseButton() {
   if (pauseBtn.hidden !== hide) pauseBtn.hidden = hide;
 }
 export function setPause(v) {
-  setTimeout(() => rainSound(sky.rain), 0);
+  setTimeout(() => rainSound(rainLevel()), 0);
   music.setPaused(v);
   game.paused = v;
   $("pause").hidden = !v;

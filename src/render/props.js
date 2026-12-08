@@ -5,6 +5,7 @@ import { W, emissive, fill, painter } from "../core/screen.js";
 import { COL } from "../data/palettes.js";
 import { Y } from "../game/layout.js";
 import { game, sky, world } from "../game/state.js";
+import { LAMP_STRING_MAX } from "../world/scenery.js";
 import { drawParked, drawVespa } from "./traffic.js";
 import { drawPavementFir, isXmas, lampBow, lampLights } from "./xmas.js";
 
@@ -142,12 +143,14 @@ export function drawProps() {
   const p = painter(),
     by = Y.road,
     xmas = isXmas();
-  let lastLamp = -1e9; // Christmas: lights hang from one street lamp to the next
+  let lastLamp = -1e9, // Christmas: lights hang from one street lamp to the next
+    lastSeed = 0;
   for (const q of world.props) {
     const x = Math.round(q.x - game.scroll);
     if (xmas && q.k === "lamp") {
-      if (x - lastLamp < 170) lampLights(lastLamp, x, by - 65);
+      if (x - lastLamp < LAMP_STRING_MAX) lampLights(lastLamp, x, by - 65, lastSeed);
       lastLamp = x;
+      lastSeed = q.s;
     }
     if (x < -40 || x > W + 40) continue;
     if (xmas && q.k === "bush") {

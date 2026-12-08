@@ -90,9 +90,9 @@ export function snowCap(x, y, w) {
 
 // ---- the street ----------------------------------------------------------------------------------------------
 
-/** Lights strung between two neighbouring street lamps (their tops at x0 and x1, height y). */
-export function lampLights(x0, x1, y) {
-  lightString(x0 + 9, y, x1 + 1, y, Math.min(12, (x1 - x0) / 8), (x0 + game.scroll) & 7);
+/** Lights strung between two neighbouring street lamps (their tops at x0 and x1, height y); seed picks the colours. */
+export function lampLights(x0, x1, y, seed) {
+  lightString(x0 + 9, y, x1 + 1, y, Math.min(12, (x1 - x0) / 8), seed & 7);
 }
 
 /** A red bow tied round a street lamp, just under the lamp head. */
