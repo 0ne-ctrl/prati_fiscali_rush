@@ -34,6 +34,7 @@ export function droppingHitsCar(p) {
     addFx(SPARK, { x: Math.round(p.x), y: Y.carTop - 12, palette: PAL.gold, seed: (random() * 99) | 0 });
     world.decals.push({ x: p.x + game.scroll + (p.x < player.x ? -26 : 26), y: landY(playerLane()) + 2, big: p.big });
     sfx.ting();
+    sfx.roadSplat(0.5);
     return;
   }
   if (turbo.t > 0) {
@@ -45,6 +46,7 @@ export function droppingHitsCar(p) {
       world.popups.push({ x: player.x, y: Y.carTop - 36, s: tr("blown"), t: 1, c: hex("#ffa830") });
     }
     sfx.whoosh();
+    sfx.roadSplat(0.35);
     return;
   }
   if (umbrella.hits > 0) {
@@ -65,6 +67,7 @@ export function droppingHitsCar(p) {
     world.popups.push({ x: player.x, y: Y.carTop - 34, s: tr("repelled"), t: 1, c: COL.gold });
     world.decals.push({ x: p.x + game.scroll + (p.x < player.x ? -24 : 24), y: landY(playerLane()) + 2, big: p.big });
     sfx.pick();
+    sfx.roadSplat(0.5);
     progress.ev("repel");
     return;
   }
@@ -85,7 +88,7 @@ export function droppingHitsCar(p) {
     seed: (random() * 99) | 0,
   });
   run.splatFx = makeScreenSplat();
-  sfx.splat();
+  sfx.splat(p.big);
   buzz(run.lives <= 0 ? "over" : "splat");
   dieIfOutOfLives();
 }
