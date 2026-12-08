@@ -35,6 +35,13 @@ export const sfx = {
     tone(659, 659, 0.08, "square", 0.05, 0.08);
     tone(784, 784, 0.14, "square", 0.05, 0.16);
   },
+  // a close call: a swish past the car and a blip that climbs with the combo (level 1-5)
+  near: (level = 1) => {
+    noise(0.12, 0.09, 2600, 0, "bandpass");
+    const f = 620 * Math.pow(1.122, level - 1);
+    tone(f, f * 1.5, 0.07, "triangle", 0.05);
+    if (level >= 3) tone(f * 1.5, f * 2, 0.08, "square", 0.03, 0.06);
+  },
   beep: (hi) => tone(hi ? 880 : 440, hi ? 880 : 440, hi ? 0.3 : 0.12, "square", 0.05),
   crash: () => {
     noise(0.35, 0.45, 320);

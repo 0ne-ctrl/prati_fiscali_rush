@@ -12,6 +12,7 @@ import { WASH_HALF_LENGTH, updateWash } from "./carwash.js";
 import { crashInto, hopOverPothole } from "../game/damage.js";
 import { cruiseSpeed, difficulty, trafficGap } from "../game/difficulty.js";
 import { playerLane } from "../game/layout.js";
+import { obstacleWentBy } from "../game/near-miss.js";
 import { game, player, run, spawn, turbo, world } from "../game/state.js";
 import { tr } from "../i18n/index.js";
 import { paxLane } from "../passengers/passengers.js";
@@ -21,7 +22,8 @@ import { zoneId } from "../world/zones.js";
 // road obstacles: potholes (fixed to the road) and slower cars in traffic
 const TRAFFIC = ["red", "jeep", "micro", "cabrio"];
 const ROAD_FIXED = { hole: 1, dp: 1, kick: 1, light: 1, wash: 1, stall: 1 };
-const closingSpeed = (o) => (ROAD_FIXED[o.k] ? game.speed : o.k === "moto" ? game.speed * 0.3 : game.speed * 0.5);
+export const closingSpeed = (o) =>
+  ROAD_FIXED[o.k] ? game.speed : o.k === "moto" ? game.speed * 0.3 : game.speed * 0.5;
 export const makeObstacle = (k, lane) => ({
   k,
   lane,
@@ -149,6 +151,7 @@ export function updateObs(dt, playing) {
       if (o.k === "hole" && playerCar().offroad) hopOverPothole();
       else crashInto(o);
     }
+    if (playing && o.near) obstacleWentBy(o);
   }
   world.obstacles = world.obstacles.filter((o) => o.x > -80);
 }

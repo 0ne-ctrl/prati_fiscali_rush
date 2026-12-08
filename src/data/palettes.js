@@ -5,6 +5,7 @@ import { hex } from "../../third_party/pixelfx/src/core/index.js";
 
 // palettes
 export const PAL = {
+  thrill: ["#061a2a", "#0b3a5a", "#1270a0", "#22b0d8", "#4ee0f4", "#9ff4ff", "#e0fdff", "#ffffff"],
   turbo: ["#3a1a08", "#a83a10", "#ff6a1a", "#ffa830", "#ffe066", "#a3dcff", "#ffffff"],
   pigeon: ["#121418", "#262a32", "#3c424c", "#59606c", "#7c8490", "#a8b0bc", "#e2e6ec"],
   pigeonNeck: ["#1e2a3a", "#2f6a56", "#6a5a9a", "#a8d0b8"],

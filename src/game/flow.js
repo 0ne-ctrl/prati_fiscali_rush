@@ -23,6 +23,7 @@ import { addFx, game, player, run, shield, sky, spawn, taxi, turbo, tutorial, um
 import { dropHint } from "./hints.js";
 import { showTutorialStep, startTutorial } from "./tutorial.js";
 import { tr } from "../i18n/index.js";
+import { resetNearMiss } from "./near-miss.js";
 import { paxOver, paxReset } from "../passengers/passengers.js";
 import { applyLang, showWallet } from "../ui/screens.js";
 import { playerCar } from "../vehicles/vehicles.js";
@@ -65,6 +66,7 @@ export function resetRun() {
   player.lane = 0;
   player.lf = 0;
   player.hop = 0;
+  resetNearMiss();
   world.obstacles = [];
   spawn.obstacleT = 5;
   spawn.birdT = 2.4;

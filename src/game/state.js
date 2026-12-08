@@ -122,6 +122,15 @@ export const zone = {
 // (unpaid: opened for the countdown but not yet taken from the stock; it is spent when the run really begins)
 export const umbrella = { hits: 0, fx: null, unpaid: false };
 
+/** The close-call combo (game/near-miss.js). */
+export const nearMiss = {
+  combo: 0, // close calls in the combo going on (0 when none)
+  t: 0, // seconds left for the next close call to add to it
+  best: 0, // longest combo of this run
+  count: 0, // close calls this run
+  lane: 0, // the lane the car was in last frame, to notice it changing
+};
+
 /** The road shield: for a few seconds nothing can hurt the car (powerups/car-powers.js). */
 export const shield = { t: 0, fx: null, tickT: 0 };
 

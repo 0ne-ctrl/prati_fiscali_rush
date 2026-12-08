@@ -15,7 +15,7 @@ import { save, storeSave } from "../data/save.js";
 import { settings } from "../data/settings.js";
 import { renderDebugMenu } from "../debug/debug-menu.js";
 import { UPGRADES } from "./economy.js";
-import { addFx, game, run, sky, tutorial, world, zone } from "./state.js";
+import { addFx, game, nearMiss, run, sky, tutorial, world, zone } from "./state.js";
 import { tr } from "../i18n/index.js";
 import { showWallet } from "../ui/screens.js";
 import { CARS } from "../vehicles/vehicles.js";
@@ -34,6 +34,7 @@ export function initProgress() {
       runCoins: run.coins,
       cornetti: run.maritozzi,
       streak: run.streak,
+      nearCombo: nearMiss.combo,
       lives: run.lives,
       maxLives: run.maxLives,
       score: Math.floor(run.meters) + run.bonus,

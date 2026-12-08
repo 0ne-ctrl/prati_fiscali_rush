@@ -24,6 +24,7 @@ import { DIFFICULTY_IDS, setDifficulty } from "../game/difficulty.js";
 import { UMB_MAX, UPGRADES } from "../game/economy.js";
 import { resetRun } from "../game/flow.js";
 import { setPause } from "../game/loop.js";
+import { Y, landY } from "../game/layout.js";
 import { progress } from "../game/progress-setup.js";
 import {
   game,
@@ -242,6 +243,12 @@ const DEBUG_EVENTS = {
     player.splats.push({ dx: rnd(-cc.hw * 0.6, cc.hw * 0.3) | 0, dy: -(rnd(cc.h * 0.5, cc.h * 0.85) | 0) });
     sfx.splat();
   },
+  // a dropping that lands just beside the car: a close call (game/near-miss.js)
+  near: () => {
+    const lane = player.lane,
+      x = Math.min(W - 8, player.x + playerCar().hw + 7);
+    world.droppings.push({ x, y: Y.carTop - 70, vx: 0, vy: 40, big: false, star: false, lane, gy: landY(lane) });
+  },
   sponge: () => world.items.push({ x: game.scroll + W + 20, k: "sponge", ph: 0, lane: player.lane }),
   cornetto: () => world.items.push({ x: game.scroll + W + 20, k: "cornetto", ph: 0, lane: player.lane }),
   coins: () => {
@@ -454,6 +461,7 @@ export function renderDebugMenu() {
       "flock",
       "gull",
       "splat",
+      "near",
       "sponge",
       "cornetto",
       "coins",

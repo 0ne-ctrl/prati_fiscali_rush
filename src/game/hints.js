@@ -18,7 +18,21 @@ import { paxBox } from "../passengers/passengers.js";
 import { playerCar } from "../vehicles/vehicles.js";
 import { zoneId } from "../world/zones.js";
 import { Y, landY, laneBase } from "./layout.js";
-import { bossFight, game, hint, player, roadEvent, run, sky, taxi, tutorial, umbrella, world } from "./state.js";
+import { COMBO_WINDOW } from "./near-miss.js";
+import {
+  bossFight,
+  game,
+  hint,
+  nearMiss,
+  player,
+  roadEvent,
+  run,
+  sky,
+  taxi,
+  tutorial,
+  umbrella,
+  world,
+} from "./state.js";
 
 /** What the player has been shown: { seen: [ids], off }. */
 const store = loadHints(tutorial.seen);
@@ -99,6 +113,8 @@ const WHERE = {
   kick: () => obstacleOnScreen("kick"),
   hole: () => obstacleOnScreen("hole"),
   car: () => obstacleOnScreen("car"),
+  // right after the first close call, while its "+10" is still in the air
+  near: () => (nearMiss.count > 0 && nearMiss.t > COMBO_WINDOW - 1 ? onCar() : null),
   scudo: () => itemOnScreen((k) => k === "scudo"),
   turbo: () => itemOnScreen((k) => k === "turbo"),
   horn: () => itemOnScreen((k) => k === "horn"),
