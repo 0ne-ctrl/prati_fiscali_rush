@@ -1,118 +1,114 @@
 # Prati Fiscali Rush
 
-Mini gioco pixel art per telefono (verticale): guida per Roma, tra Jonio e Via dei Prati Fiscali, schivando i regali dei piccioni. Italiano e inglese, con selettore in gioco.
+**Italiano** · [English](README.en.md)
 
-A pixel-art phone game (portrait): drive through Rome, from Jonio to Via dei Prati Fiscali, dodging pigeon droppings. Italian and English, switchable in game.
+Mini gioco pixel art per telefono, in verticale: guidi per Roma, da Jonio a Via dei Prati Fiscali, schivando i regali dei piccioni. Il gioco è in italiano e in inglese, con un selettore della lingua.
 
-**Gioca / Play:** https://0ne-ctrl.github.io/prati_fiscali_rush/
+**Gioca:** https://0ne-ctrl.github.io/prati_fiscali_rush/
 
-## Come si costruisce / Build
+Si può installare come app sul telefono e funziona anche offline.
 
-```
-npm ci          # una volta / once
-npm run build   # src/ -> index.html
-npm run dev     # server di sviluppo / dev server, http://localhost:8080 (moduli non impacchettati / unbundled modules)
-npm test        # test automatici / automated tests
-npm run check   # formato, lint, test, e index.html aggiornato / format, lint, tests, and index.html up to date
-```
+## Indice
 
-`index.html` nella radice è il gioco completo in un'unica pagina, quella che GitHub Pages serve: `tools/build.mjs` impacchetta `src/main.js` con esbuild e lo incolla dentro `src/shell.html`. Dopo ogni modifica ai sorgenti va rigenerato e messo nel commit.
+- [Nel gioco](#nel-gioco)
+- [Come si costruisce](#come-si-costruisce)
+- [Struttura del codice](#struttura-del-codice)
+- [Salvataggi](#salvataggi)
+- [Licenze](#licenze)
 
-`index.html` at the root is the whole game in one page, the one GitHub Pages serves: `tools/build.mjs` bundles `src/main.js` with esbuild and pastes it into `src/shell.html`. Rebuild and commit it after every change to the sources.
+## Nel gioco
 
-## Struttura / Layout
+### Combo da brivido
 
-```
-src/
-  main.js      avvio / start-up: wires everything in order and starts the frame loop
-  shell.html   pagina, CSS e pannelli / page, CSS and panels; the build pastes the game in at /*__GAME__*/
+Passare vicinissimo ai guai senza farsi male dà punti extra: una cacca che cade proprio accanto alla macchina, oppure un cambio di corsia all'ultimo momento davanti a una cacca, un'auto, un autobus o una buca. I brividi a meno di 3,5 secondi l'uno dall'altro fanno combo: ognuno vale 10 punti per il numero della combo, fino a x5. Un colpo azzera la combo. I punti vanno solo nel punteggio, non nelle monete. Non contano nel giro di prova, con lo scudo attivo o contro gli attacchi dei boss. Regole in `src/game/near-miss.js`.
 
-  core/        mattoni senza regole di gioco / building blocks with no game rules
-               storage (localStorage), dom, util, color, events, screen
-  data/        save (monete e acquisti / coins and purchases), settings, palettes
-  i18n/        strings (tutti i testi IT e EN / every string), index (tr, format)
+### Clacson
 
-  game/        la partita / the run itself
-               state (tutto lo stato / all state), loop, update, flow, input, layout,
-               damage, difficulty, economy, tutorial, hints, zone-progress, progress-setup
-  world/       zone-map, zones, scenery, weather, daylight
-  entities/    birds, droppings, obstacles, pickups, carwash
-  powerups/    car-powers (scudo, turbo / shield, turbo), road-powerups, coffee-break
-  encounters/  boss, road-events (derby, sciopero, mercato) + drawing
-  passengers/  passengers, draw
-  vehicles/    vehicles (catalogo / catalogue), cars, bikes (pixel art)
+Durante la corsa il tasto a destra, sopra il marciapiede (o **H** da tastiera), suona il clacson del proprio veicolo: gli uccelli sullo schermo scappano e per 2 secondi non ne arrivano altri e nessuno sgancia (le cacche già in aria cadono lo stesso). Poi si ricarica: 14 s in modalità Rilassata, 18 s in Normale, 24 s in Romano vero. Non dà punti. La Supertromba sulla strada lo ricarica subito. Regole in `src/powerups/horn.js`, tasto in `src/ui/horn-button.js`, voci dei clacson in `src/audio/sfx.js`.
 
-  render/      solo disegno / drawing only: frame, backdrop, road, landmarks, trees, props,
-               traffic, player, droppings, pickups, powerups, carwash, hud
-  audio/       synth, sfx, music (MusicPlayer), ambience (LoopingSound), engine, gearbox, engine-setup
-  ui/          screens (home, game over, opzioni), shop
-  progress/    missioni, trofei, statistiche / missions, trophies, stats
-  workshop/    officina, record, condivisione / workshop, records, sharing
-  device/      installazione e vibrazione / install and vibration
-  debug/       menu di debug / debug menu
-
-tests/         controlli automatici / automated checks (node --test)
-tools/         build.mjs, dev.mjs, make-icons.py
-third_party/pixelfx/   la libreria degli effetti (MIT) / the effects library, vendored
-```
-
-Come è organizzato / How it fits together:
-
-- **Stato / State.** Tutto ciò che cambia durante una partita sta in `game/state.js`, in oggetti con nome (`run`, `world`, `player`, `shield`, `turbo`, `bossFight`...). / Everything that changes during a run lives in `game/state.js`, in named objects.
-- **Ciclo / Loop.** `game/loop.js` chiama a ogni fotogramma `update(dt)` (`game/update.js`, un elenco di passi con nome) e poi `render/frame.js`. Le regole non disegnano e il disegno non cambia le regole. / Each frame calls `update(dt)`, a list of named steps, then `render/frame.js`. Rules do not draw, drawing does not change rules.
-- **Funzioni attorno alla partita / Features around the run.** Missioni, officina, vibrazione e motori ascoltano la partita tramite pochi agganci e gli eventi `pfr:boss`, `pfr:event`, `pfr:power` (`core/events.js`). / Missions, workshop, vibration and engines follow the run through a few hooks and those events.
-- **Testi / Text.** Ogni frase esiste in italiano e in inglese (`i18n/strings.js`, `progress/strings.js`); un test controlla che le due lingue abbiano le stesse chiavi. / Every string exists in both languages; a test checks the keys match.
-- **Grafica / Graphics.** Tutto è disegnato in un fotogramma pixelfx di 240 pixel di larghezza; gli effetti (uccelli, esplosioni, coriandoli...) vengono da pixelfx. / Everything is drawn into a 240-pixel-wide pixelfx frame; effects come from pixelfx.
-- **Suoni / Sound.** Effetti, musica chiptune e motori sono generati con Web Audio, senza file audio. / Effects, chiptune music and engines are made with Web Audio, no audio files.
-
-## Salvataggi / Saves
-
-Tutto resta nel `localStorage` del browser. Le chiavi si chiamano ancora `piccioni-*`, dal primo nome del gioco: **non vanno rinominate**, altrimenti chi gioca perde i progressi. L'elenco è in `src/core/storage.js`. I salvataggi delle versioni precedenti vengono completati al caricamento (`normaliseSave`, `normaliseProgress`, `normaliseLooks`), con test in `tests/saves.test.js`.
-
-Everything stays in the browser's `localStorage`. The keys are still called `piccioni-*`, after the game's first name: **do not rename them**, or players lose their progress. They are listed in `src/core/storage.js`. Saves from older versions are completed on load, with tests in `tests/saves.test.js`.
-
-## Clacson / Horn
-
-Durante la corsa il tasto a destra, sopra il marciapiede (o **H** da tastiera), suona il clacson del proprio veicolo: gli uccelli sullo schermo scappano e per 2 secondi non ne arrivano altri e nessuno sgancia (le cacche già in aria cadono lo stesso). Poi si ricarica: 14 s rilassato, 18 s normale, 24 s romano vero. Niente punti. La Supertromba sulla strada (il vecchio power-up "clacson") lo ricarica subito. Regole in `src/powerups/horn.js`, tasto in `src/ui/horn-button.js`, voci in `src/audio/sfx.js`.
-
-During a run the button on the right, above the pavement (or **H** on a keyboard), sounds your vehicle's horn: the birds on screen flee, and for 2 seconds none come and none drop (droppings already falling still land). Then it recharges: 14 s relaxed, 18 s normal, 24 s romano vero. No points. The Air horn pickup on the road (the old "horn" power-up) recharges it at once. Rules in `src/powerups/horn.js`, button in `src/ui/horn-button.js`, voices in `src/audio/sfx.js`.
-
-## Guida / Guide
+### Guida
 
 Il gioco si spiega da solo con un'unica **guida**, fatta di schede tutte uguali (titolo, testo breve, freccia dorata sulla cosa di cui si parla): `src/ui/guide-card.js`.
 
 - **Giro di prova** (`src/game/tutorial.js`): prima della primissima corsa, sette lezioni (sterzare, corsie, ombre delle cacche, monete e spugne, buche e traffico, vetro). La corsa continua, la scheda dice "Tocca a te" e passa alla successiva da sola quando hai fatto quello che chiede; "Salta" la chiude.
 - **Suggerimenti** (`src/game/hints.js`): tutto il resto viene spiegato la prima volta che succede (boss, eventi, passeggeri, power-up, traffico, pioggia, zone...). La corsa si ferma e un tocco ovunque riparte; "Basta consigli" li spegne.
 
-Le lezioni e i suggerimenti sono elencati in `src/data/hints.js`, testi `l_*` e `h_*` in `src/i18n/strings.js`. Ogni lezione completata segna come già visti i suggerimenti che rende inutili (`teaches`), quindi chi salta il giro di prova a metà riceve il resto come suggerimenti. Dalle Opzioni (sezione Guida): "Ricomincia la guida" (dimentica tutto e riparte dal giro di prova), suggerimenti SÌ/NO, quante schede sono state scoperte. Salvataggio invariato: `piccioni-tut` e `piccioni-hints`.
+Le lezioni e i suggerimenti sono elencati in `src/data/hints.js`, con i testi `l_*` e `h_*` in `src/i18n/strings.js`. Ogni lezione completata segna come già visti i suggerimenti che rende inutili (`teaches`), quindi chi salta il giro di prova a metà riceve il resto come suggerimenti. Nelle Opzioni, sezione Guida: "Ricomincia la guida" (dimentica tutto e riparte dal giro di prova), suggerimenti SÌ/NO e quante schede sono state scoperte. Si salvano in `piccioni-tut` e `piccioni-hints`.
 
-The game explains itself through one **guide**, made of identical cards (title, short text, gold arrow on the thing): `src/ui/guide-card.js`.
+### Natale
 
-- **Practice drive** (`src/game/tutorial.js`): before the very first run, seven lessons (steering, lanes, dropping shadows, coins and sponges, potholes and traffic, the glass). The run goes on, the card says "Your turn" and moves on by itself once the player has done what it asks; "Skip" ends it.
-- **Hints** (`src/game/hints.js`): everything else is explained the first time it happens. The run stands still and a tap anywhere carries on; "No more hints" turns them off.
+Lo switch **Natale** nella schermata iniziale accende la versione natalizia (ricordata come le altre impostazioni, chiave `piccioni-xmas`): neve al posto della pioggia, luci tra i lampioni e sulle vetrine, neve sui tetti, alberelli sui marciapiedi, il grande albero di Piazza Venezia, il pandoro al posto del maritozzo, corna da renna sulle macchine, cappello da Babbo Natale sui caschi e Jingle Bells in chiptune con i sonagli. Il disegno è in `src/render/xmas.js`, i testi che cambiano in `src/i18n/xmas-strings.js` (e `TXP_XMAS` in `src/progress/strings.js`).
 
-Lessons and hints are listed in `src/data/hints.js`, texts `l_*` and `h_*` in `src/i18n/strings.js`. Each lesson done marks the hints it makes unnecessary (`teaches`) as seen, so a drive skipped halfway leaves the rest to the hints. In the options (Guide section): "Restart the guide" (forgets everything and starts again from the practice drive), hints ON/OFF, and how many cards have come up. The save is unchanged: `piccioni-tut` and `piccioni-hints`.
-
-## Natale / Christmas
-
-Lo switch **Natale** nella schermata iniziale accende la versione natalizia (ricordata come le altre impostazioni, chiave `piccioni-xmas`): neve al posto della pioggia, luci tra i lampioni e sulle vetrine, neve sui tetti, alberelli sui marciapiedi, il grande albero di Piazza Venezia, il pandoro al posto del maritozzo, corna da renna sulle macchine e cappello da Babbo Natale sui caschi, e Jingle Bells in chiptune con i sonagli. Il disegno è in `src/render/xmas.js`, i testi che cambiano in `src/i18n/xmas-strings.js` (e `TXP_XMAS` in `src/progress/strings.js`).
-
-The **Xmas** switch on the home screen turns on the Christmas version (remembered like the other settings, key `piccioni-xmas`): snow instead of rain, lights between the street lamps and along the shops, snow on the roofs, little firs on the pavements, the big tree in Piazza Venezia, pandoro instead of maritozzo, reindeer antlers on the cars and a Santa hat on helmets, and Jingle Bells in chiptune with sleigh bells. Drawing is in `src/render/xmas.js`, the re-worded strings in `src/i18n/xmas-strings.js` (and `TXP_XMAS` in `src/progress/strings.js`).
-
-## Debug
+### Menu di debug
 
 Aggiungi `#debug` all'indirizzo oppure tocca 7 volte il titolo: si apre un menu per saltare a una zona, provocare boss, eventi e power-up, provare i suoni, caricare un salvataggio vecchio, sfogliare o azzerare i suggerimenti, o azzerare tutto.
 
-Add `#debug` to the address or tap the title 7 times: a menu to jump to a zone, trigger bosses, events and power-ups, try the sounds, load an old save, flip through or reset the hints, or wipe everything.
+## Come si costruisce
 
-## App installabile / Installable app
+```
+npm ci          # una volta sola
+npm run build   # src/ -> index.html
+npm run dev     # server di sviluppo su http://localhost:8080 (moduli non impacchettati)
+npm test        # test automatici
+npm run check   # formato, lint, test, e controllo che index.html sia aggiornato
+```
 
-`manifest.webmanifest`, `sw.js` e `icons/` rendono il gioco installabile e giocabile offline; le icone si rigenerano con `python3 tools/make-icons.py icons`.
+`index.html` nella radice è il gioco completo in un'unica pagina, quella che GitHub Pages serve: `tools/build.mjs` impacchetta `src/main.js` con esbuild e lo incolla dentro `src/shell.html`. Dopo ogni modifica ai sorgenti va rigenerato e messo nel commit.
 
-`manifest.webmanifest`, `sw.js` and `icons/` make the game installable and playable offline; icons are rebuilt with `python3 tools/make-icons.py icons`.
+Non passare `src/shell.html` a prettier: gli spazi tra gli elementi dei pannelli cambiano la pagina (per questo è in `.prettierignore`).
 
-## Licenze / Credits
+### App installabile
+
+`manifest.webmanifest`, `sw.js` e `icons/` rendono il gioco installabile e giocabile offline. Le icone si rigenerano con `python3 tools/make-icons.py icons`. Se cambiano manifest o icone, aumenta il `?v=` del link al manifest in `src/shell.html`, altrimenti i telefoni che hanno già l'app continuano a vedere quelli vecchi.
+
+## Struttura del codice
+
+```
+src/
+  main.js      avvio: collega tutto nell'ordine giusto e fa partire il ciclo dei fotogrammi
+  shell.html   pagina, CSS e pannelli; la build incolla il gioco al posto di /*__GAME__*/
+
+  core/        mattoni senza regole di gioco: storage (localStorage), dom, util, color, events, screen
+  data/        save (monete e acquisti), settings, palettes, hints (elenco della guida)
+  i18n/        strings (tutti i testi IT ed EN), xmas-strings (testi di Natale), index (tr, format)
+
+  game/        la partita: state (tutto lo stato), loop, update, flow, input, layout, damage,
+               difficulty, economy, near-miss (combo da brivido), tutorial, hints,
+               zone-progress, progress-setup
+  world/       zone-map, zones, scenery, weather, daylight
+  entities/    birds, droppings, obstacles, pickups, carwash
+  powerups/    car-powers (scudo, turbo), road-powerups, horn (clacson), coffee-break
+  encounters/  boss, road-events (derby, sciopero, mercato) e il loro disegno
+  passengers/  passeggeri e il loro disegno
+  vehicles/    vehicles (catalogo), cars, bikes (pixel art)
+
+  render/      solo disegno: frame, backdrop, road, landmarks, trees, props, traffic, player,
+               droppings, pickups, powerups, carwash, hud, outline (contorno nero), xmas
+  audio/       synth, sfx, music, ambience, engine, gearbox, engine-setup
+  ui/          screens (home, fine corsa, opzioni), shop, guide-card, horn-button
+  progress/    missioni giornaliere, trofei, medaglie, statistiche
+  workshop/    officina, record, condivisione
+  device/      installazione e vibrazione
+  debug/       menu di debug
+
+tests/         controlli automatici (node --test)
+tools/         build.mjs, dev.mjs, make-icons.py
+third_party/pixelfx/   la libreria degli effetti (MIT), inclusa nel repository
+```
+
+Come è organizzato:
+
+- **Stato.** Tutto ciò che cambia durante una partita sta in `game/state.js`, in oggetti con nome (`run`, `world`, `player`, `shield`, `turbo`, `bossFight`...).
+- **Ciclo.** `game/loop.js` chiama a ogni fotogramma `update(dt)` (`game/update.js`, un elenco di passi con nome) e poi `render/frame.js`. Le regole non disegnano e il disegno non cambia le regole.
+- **Funzioni attorno alla partita.** Missioni, officina, vibrazione e motori seguono la partita tramite pochi agganci e gli eventi `pfr:boss`, `pfr:event`, `pfr:power` (`core/events.js`).
+- **Testi.** Ogni frase esiste in italiano e in inglese (`i18n/strings.js`, `progress/strings.js`); un test controlla che le due lingue abbiano le stesse chiavi. I nomi di strade e luoghi di Roma restano in italiano in tutte e due.
+- **Grafica.** Tutto è disegnato in un fotogramma pixelfx largo 240 pixel; gli effetti (uccelli, esplosioni, coriandoli...) vengono da pixelfx. I personaggi e gli oggetti importanti hanno un contorno nero di un pixel (`render/outline.js`).
+- **Suoni.** Effetti, musica chiptune e motori sono generati con Web Audio, senza file audio.
+
+## Salvataggi
+
+Tutto resta nel `localStorage` del browser. Le chiavi si chiamano ancora `piccioni-*`, dal primo nome del gioco: **non vanno rinominate**, altrimenti chi gioca perde i progressi. L'elenco è in `src/core/storage.js`. I salvataggi delle versioni precedenti vengono completati al caricamento (`normaliseSave`, `normaliseProgress`, `normaliseLooks`), con i test in `tests/saves.test.js`.
+
+## Licenze
 
 Effetti grafici realizzati con [pixelfx](https://github.com/patch-gg/pixelfx) (MIT License, © 2026 Patch, Hugo Duprez). La parte usata è in `third_party/pixelfx/` con licenza e note, e una copia è inclusa in `index.html`.
-
-Pixel effects by [pixelfx](https://github.com/patch-gg/pixelfx) (MIT License, © 2026 Patch, Hugo Duprez). The part used is in `third_party/pixelfx/` with its licence and notice, and a copy is bundled into `index.html`.
