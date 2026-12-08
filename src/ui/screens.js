@@ -15,8 +15,8 @@ import { goToTitle, quitToMenu, startRun } from "../game/flow.js";
 import { setPause } from "../game/loop.js";
 import { progress } from "../game/progress-setup.js";
 import { game, run, tutorial, zone } from "../game/state.js";
-import { hintsOn, replayHints, setHintsOn } from "../game/hints.js";
-import { endTutorial, showTutorialStep, startTutorial } from "../game/tutorial.js";
+import { forgetHints, hintCount, hintsOn, setHintsOn } from "../game/hints.js";
+import { showTutorialStep, startTutorial } from "../game/tutorial.js";
 import { tr } from "../i18n/index.js";
 import { closeShop, openShop, renderShop } from "./shop.js";
 import { rebuildScenery } from "../world/scenery.js";
@@ -29,7 +29,7 @@ export function applyLang() {
   for (const el of document.querySelectorAll("[data-l]")) el.classList.toggle("on", el.dataset.l === settings.lang);
   // (the Tutorial button shares the .mute look but is not an audio button)
   for (const m of document.querySelectorAll(".mute:not(.tutb)")) m.textContent = tr("a" + settings.audioMode);
-  showTutorialStep();
+  showTutorialStep({ quiet: true });
   showHintOptions();
   $("t-best").textContent = game.best ? tr("best") + game.best : "";
   showXmas();
@@ -59,11 +59,11 @@ function toggleXmas() {
   else sfx.click();
   applyLang(); // the pandoro, the snow and the rest have their own wording
 }
-// the options' first-time hints row: on/off, and "show them again" (which says so for a moment once tapped)
-let hintsReplayedAt = -1e9;
+// the options' guide row: start the whole guide again, hints on/off, and how many of its cards have come up so far
 function showHintOptions() {
   $("hintbtn").textContent = tr("hints") + (hintsOn() ? tr("hintsOn") : tr("hintsOff"));
-  $("hintreplay").textContent = tr(performance.now() - hintsReplayedAt < 2500 ? "hintReplayed" : "hintReplay");
+  const [seen, all] = hintCount();
+  $("guidecount").textContent = tr("guideCount") + seen + "/" + all;
 }
 export function showWallet() {
   $("t-wallet").textContent = tr("wallet") + save.coins;
@@ -128,33 +128,27 @@ export function initButtons() {
     quitToMenu();
   });
   $("go").addEventListener("click", startRun);
-  $("tutbtn").addEventListener("click", startTutorial);
+  // the whole guide from the start: every hint forgotten, then the guided first drive (each lesson marks what it
+  // teaches; skipped, the hints explain it all as it comes up)
+  $("guidebtn").addEventListener("click", () => {
+    forgetHints();
+    startTutorial();
+  });
   $("hintbtn").addEventListener("click", () => {
     sfx.click();
     setHintsOn(!hintsOn());
     showHintOptions();
   });
-  $("hintreplay").addEventListener("click", () => {
-    sfx.buy();
-    replayHints();
-    hintsReplayedAt = performance.now();
-    showHintOptions();
-    setTimeout(showHintOptions, 2600);
-  });
   $("zonebtn").addEventListener("click", cycleStartZone);
   $("diffbtn").addEventListener("click", cycleDifficulty);
   $("xmasbtn").addEventListener("click", toggleXmas);
-  $("tut-skip").addEventListener("click", (e) => {
-    e.stopPropagation();
-    endTutorial();
-  });
-  $("tut-skip").addEventListener("pointerdown", (e) => e.stopPropagation());
   $("shopbtn").addEventListener("click", () => openShop("title"));
   // options sheet (sound, vibration, language, tutorial, install) and the way back to the menu from game over
   $("optbtn").addEventListener("click", () => {
     initAudio();
     sfx.click();
     $("title").hidden = true;
+    showHintOptions();
     $("opts").hidden = false;
     $("opt-back").focus({ preventScroll: true });
   });

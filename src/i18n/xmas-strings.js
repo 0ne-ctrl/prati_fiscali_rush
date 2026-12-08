@@ -25,7 +25,10 @@ export const XMAS_STRINGS = {
     h_dirtyB:
       "In moto le cacche finiscono sul <b>casco</b>, e alla terza la corsa finisce. Lo puliscono <b>spugna</b>, <b>autolavaggio</b> e <b>neve</b> fitta.",
     hornShoo: "OH OH OH!",
-    t6: "Al <b>semaforo rosso</b> ti fermi, ma i piccioni no. Con la <b>neve</b> la macchina scivola. Tre cacche sul vetro e hai finito!",
+    l_glass:
+      "Tre cacche sul <b>vetro</b> e la corsa finisce. Tutto il resto (semafori, neve, boss...) te lo spiego strada facendo, <b>la prima volta</b> che lo incontri.",
+    l_glassB:
+      "In moto le cacche finiscono sul <b>casco</b>: alla terza la corsa finisce. Tutto il resto (semafori, neve, boss...) te lo spiego strada facendo, <b>la prima volta</b> che lo incontri.",
   },
   en: {
     c3: "Three splats on the glass and you're done. Grab a <b>sponge</b> to clean one off, a <b>pandoro</b> for +50 and a snack break.",
@@ -49,6 +52,9 @@ export const XMAS_STRINGS = {
     h_dirtyB:
       "On a bike the droppings land on your <b>helmet</b>, and the third one ends the run. A <b>sponge</b>, the <b>car wash</b> and heavy <b>snow</b> clean it.",
     hornShoo: "HO HO HO!",
-    t6: "At a <b>red light</b> you stop, but the pigeons don't. In the <b>snow</b> the car slides. Three splats on the glass and you're done!",
+    l_glass:
+      "Three splats on the <b>glass</b> and the run is over. Everything else (lights, snow, bosses...) I'll explain on the way, <b>the first time</b> you meet it.",
+    l_glassB:
+      "On a bike the droppings land on your <b>helmet</b>: the third one ends the run. Everything else (lights, snow, bosses...) I'll explain on the way, <b>the first time</b> you meet it.",
   },
 };

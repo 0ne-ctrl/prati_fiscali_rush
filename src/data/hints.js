@@ -1,6 +1,6 @@
-// Which first-time hints exist and which ones this player has already been shown. A hint is a short card that
-// explains something the first time it happens in a run (see game/hints.js for when each one comes up). This
-// module has no game rules and no DOM, so the tests can load it.
+// The guide's cards: the lessons of the guided first drive (game/tutorial.js) and the first-time hints
+// (game/hints.js), and which hints this player has already been shown. A hint is a short card that explains
+// something the first time it happens in a run. This module has no game rules and no DOM, so the tests can load it.
 import { KEYS, readJson, writeJson } from "../core/storage.js";
 
 /**
@@ -53,8 +53,25 @@ export const HINT_IDS = [
   "fori",
 ];
 
-/** Already taught by the guided first drive (game/tutorial.js): marked as seen once it has been driven to the end. */
-export const TAUGHT_BY_TUTORIAL = ["coin", "sponge", "hole", "car"];
+/**
+ * The guided first drive, lesson by lesson (game/tutorial.js says what each asks the player to do). Each id has a
+ * title "l_<id>T" and a text "l_<id>" in i18n/strings.js. `teaches`: the hints a lesson makes unnecessary, marked
+ * as seen as soon as the lesson is done (a drive skipped halfway leaves the rest to the hints).
+ */
+export const LESSONS = [
+  { id: "drag", teaches: [] },
+  { id: "lane", teaches: [] },
+  { id: "back", teaches: [] },
+  { id: "birds", teaches: [] },
+  { id: "coins", teaches: ["coin", "sponge"] },
+  { id: "road", teaches: ["hole", "car"] },
+  { id: "glass", teaches: [] },
+];
+/** The card that closes the drive (not a lesson: nothing to do but read it). */
+export const LESSON_END = "done";
+
+/** Everything the guided first drive teaches. */
+export const TAUGHT_BY_TUTORIAL = LESSONS.flatMap((l) => l.teaches);
 
 /**
  * The stored hint state made whole: { seen: [ids], off: bool }. With nothing stored, someone who already played
