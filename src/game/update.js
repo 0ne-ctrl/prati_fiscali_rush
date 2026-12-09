@@ -10,7 +10,7 @@ import { updateDroppings } from "../entities/droppings.js";
 import { closingSpeed, redLight, updateObs } from "../entities/obstacles.js";
 import { spawnRoadPickups, updatePickups } from "../entities/pickups.js";
 import { cruiseSpeed, difficulty } from "./difficulty.js";
-import { cueCountdown, gameOver, payForUmbrella } from "./flow.js";
+import { gameOver, payForUmbrella } from "./flow.js";
 import { progress } from "./progress-setup.js";
 import { game, player, run, sky, turbo, tutorial, world } from "./state.js";
 import { checkHints } from "./hints.js";
@@ -90,9 +90,7 @@ function updateSpeed(dt, playing) {
     if (run.dyingT <= 0) gameOver();
   } else if (game.screen === "count") {
     game.speed = 50;
-    const before = run.countdownT;
     run.countdownT -= dt;
-    cueCountdown(before, run.countdownT);
     if (run.countdownT <= 0) {
       game.screen = "play";
       payForUmbrella();

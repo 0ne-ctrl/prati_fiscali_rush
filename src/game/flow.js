@@ -8,7 +8,7 @@ import { resetHorn } from "../powerups/horn.js";
 import { turboSound } from "../audio/ambience.js";
 import { music } from "../audio/music.js";
 import { sfx } from "../audio/sfx.js";
-import { initAudio } from "../audio/synth.js";
+import { audio, initAudio } from "../audio/synth.js";
 import { $ } from "../core/dom.js";
 import { W, view } from "../core/screen.js";
 import { pick, random, rnd } from "../core/util.js";
@@ -34,6 +34,7 @@ import { rebuildScenery } from "../world/scenery.js";
 import { startZone, zoneIndexAt, zoneStart } from "../world/zones.js";
 
 // when the game-over panel opened: its buttons ignore taps for a moment (a thumb still steering would hit one)
+let countdownNo = 0;
 let overOpenedAt = -1e9;
 export const overJustOpened = () => performance.now() - overOpenedAt < 400;
 
@@ -107,7 +108,12 @@ export function startRun() {
   tutorial.step = -1;
   showTutorialStep();
   initAudio();
-  music.stop(0.05);
+  // The 3-2-1 keeps time with the home loop when it is playing: it starts on the loop's next beat and lasts six
+  // beats, a beep every two, and the run's tune comes in on the downbeat with "GO!" (audio/music.js, countIn).
+  // Without the loop it starts at once, at the same tempo.
+  const lead = music.countIn();
+  if (lead < 0) music.stop(0.05);
+  const wait = Math.max(0, lead);
   resetRun();
   // an umbrella from the shop opens for this run. It is taken from the stock when the countdown ends (payForUmbrella),
   // so leaving during the 3-2-1 does not waste it; the guided first drive (tutorial.js) never opens one.
@@ -120,23 +126,46 @@ export function startRun() {
   $("over").hidden = true;
   $("shop").hidden = true;
   game.screen = "count";
-  run.countdownT = 2.25;
-  addFx(COUNT, { x: W / 2, y: Math.round(view.H * 0.4), palette: PAL.countBlue, word: tr("gogo"), seed: 5 });
-  // the beeps and the horn follow the countdown's own clock (cueCountdown, called from the rules), so a pause stops them
-  sfx.beep(false);
+  run.countdownT = wait + COUNT_BEATS * BEAT;
+  const mine = ++countdownNo,
+    current = () => mine === countdownNo && (game.screen === "count" || game.screen === "play");
+  // (on the audio clock when there is sound, as the music is: the beeps then fall on the music's beats exactly)
+  const clock = () => (audio.ctx ? audio.ctx.currentTime : performance.now() / 1000),
+    t0 = clock() + wait;
+  const onBeat = (beat, fn) => {
+    const at = t0 + beat * BEAT;
+    setTimeout(() => current() && fn(Math.max(0, at - clock())), Math.max(0, (at - clock() - 0.08) * 1000));
+  };
+  onBeat(0, () => countdownFx());
+  // a pause during the 3-2-1 silences its beeps and horn (the countdown itself runs on game time and waits)
+  for (const beat of [0, 2, 4]) onBeat(beat, (when) => !game.paused && sfx.beep(false, when));
+  onBeat(COUNT_BEATS, (when) => {
+    if (!game.paused) sfx.beep(true, when);
+    setTimeout(() => current() && !game.paused && sfx.horn(), when * 1000);
+    if (lead < 0 && (game.screen === "play" || game.screen === "count")) {
+      music.start();
+      // paused during the countdown: the tune starts silent and comes in on Resume
+      if (game.paused) music.setPaused(true);
+    }
+  });
 }
-// seconds left on run.countdownT (2.25 at the start) when the 2nd and 3rd beeps and the "VAI" horn sound
-const BEEP_AT = [1.52, 0.79],
-  GO_AT = 0.05;
-const crossed = (prev, now, at) => prev > at && now <= at;
-/** Called with the countdown's value before and after a step of game time: the cues that fall in between sound. */
-export function cueCountdown(prev, now) {
-  for (const at of BEEP_AT) if (crossed(prev, now, at)) sfx.beep(false);
-  if (crossed(prev, now, GO_AT)) {
-    sfx.beep(true);
-    sfx.horn();
-    music.start();
-  }
+// the countdown's 3-2-1 lasts six beats of the home loop's tempo, the same as the run's starting tempo
+const COUNT_BEATS = 6,
+  BEAT = 60 / 144;
+// pixelfx's countdown shows a number every 0.62 s and GO! after three; it is slowed to land on the beats
+function countdownFx() {
+  const fx = addFx(COUNT, { x: W / 2, y: Math.round(view.H * 0.4), palette: PAL.countBlue, word: tr("gogo"), seed: 5 });
+  const go = 3 * 0.62,
+    speed = go / (COUNT_BEATS * BEAT),
+    update = fx.update.bind(fx);
+  let t = 0;
+  fx.update = (dt) => {
+    // slowed down to GO!, then at its own pace (GO! bursts and clears as before)
+    let step = t < go ? dt * speed : dt;
+    if (t < go && t + step > go) step = go - t + (t + step - go) / speed;
+    t += step;
+    update(step);
+  };
 }
 /** The countdown is over and the run is on: the umbrella opened for it leaves the stock. */
 export function payForUmbrella() {

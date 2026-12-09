@@ -69,7 +69,7 @@ export const sfx = {
     tone(f, f * 1.5, 0.07, "triangle", 0.05);
     if (level >= 3) tone(f * 1.5, f * 2, 0.08, "square", 0.03, 0.06);
   },
-  beep: (hi) => tone(hi ? 880 : 440, hi ? 880 : 440, hi ? 0.3 : 0.12, "square", 0.05),
+  beep: (hi, when = 0) => tone(hi ? 880 : 440, hi ? 880 : 440, hi ? 0.3 : 0.12, "square", 0.05, when),
   crash: () => {
     noise(0.35, 0.45, 320);
     noise(0.12, 0.2, 4000, 0.03, "highpass");

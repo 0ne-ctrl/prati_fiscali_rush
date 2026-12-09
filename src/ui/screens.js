@@ -4,6 +4,7 @@
 import { KEYS, writeText } from "../core/storage.js";
 import { deviceLang } from "../device/device.js";
 import { music } from "../audio/music.js";
+import { syncMenuMusic } from "../audio/menu-music.js";
 import { sfx } from "../audio/sfx.js";
 import { initAudio, musicOn } from "../audio/synth.js";
 import { $ } from "../core/dom.js";
@@ -199,7 +200,10 @@ export function initButtons() {
       writeText(KEYS.audio, settings.audioMode);
       initAudio();
       if (musicOn() && (game.screen === "play" || game.screen === "count")) music.start();
-      else music.stop(0.1);
+      else {
+        music.stop(0.1);
+        syncMenuMusic(); // the home loop or the shop's theme, if music is on and the screen has one
+      }
       sfx.click();
       applyLang();
     });

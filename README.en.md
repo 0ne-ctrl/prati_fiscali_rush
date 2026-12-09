@@ -84,7 +84,7 @@ src/
 
   render/      drawing only: frame, backdrop, road, landmarks, trees, props, traffic, player,
                droppings, pickups, powerups, carwash, hud, outline (black contour), xmas
-  audio/       synth, sfx, music, ambience, engine, gearbox, engine-setup
+  audio/       synth, sfx, music, tunes, menu-music, ambience, engine, gearbox, engine-setup
   ui/          screens (home, game over, options), shop, guide-card, horn-button
   progress/    daily missions, trophies, medals, stats
   workshop/    workshop, records, sharing
