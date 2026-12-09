@@ -39,6 +39,21 @@ Le lezioni e i suggerimenti sono elencati in `src/data/hints.js`, con i testi `l
 
 Lo switch **Natale** nella schermata iniziale accende la versione natalizia (ricordata come le altre impostazioni, chiave `piccioni-xmas`): neve al posto della pioggia, luci tra i lampioni e sulle vetrine, neve sui tetti, alberelli sui marciapiedi, il grande albero di Piazza Venezia, il pandoro al posto del maritozzo, corna da renna sulle macchine, cappello da Babbo Natale sui caschi e Jingle Bells in chiptune con i sonagli. Il disegno è in `src/render/xmas.js`, i testi che cambiano in `src/i18n/xmas-strings.js` (e `TXP_XMAS` in `src/progress/strings.js`).
 
+### Novità della revisione di dicembre
+
+- **Modalità Coatto** (`src/powerups/coatto.js`): a combo da brivido x5 partono 5 secondi di stereo a palla, luci al neon e monete doppie.
+- **Passeggeri con carattere** (`src/passengers/quirks.js`): l'influencer paga i brividi, il politico per Montecitorio paga solo se arrivi in tempo, il pellegrino per San Pietro odia il clacson.
+- **Er Vigile** (`src/encounters/vigile.js`): sotto il cartello "divieto di clacson" a certi semafori; clacson o turbo davanti a lui costano una multa, salvo emergenza con passeggero a bordo.
+- **Er nasone** (`src/world/nasone.js`): passandoci accanto nella corsia vicina lava una cacca dal vetro.
+- **La scommessa col cugino** (`src/progress/bet.js`): prima della corsa punti 10, 20 o 50 monete su un obiettivo; vinci il doppio.
+- **Il gabbiano ladro** (`src/encounters/gull-thief.js`): punta il maritozzo o le monete; clacson o cambio corsia lo scacciano.
+- **Eventi stradali** (`src/encounters/city-events.js`): Lavori Acea (corsia chiusa che cambia lato) e Domenica ecologica (niente auto, più uccelli e runner).
+- **Sfizi** (`src/game/dares.js`): handicap facoltativi prima della corsa (sempre notte, pioggia, clacson rotto, senza tergicristalli, senza ombre) che aumentano le monete.
+- **Figurine di Roma** (`src/progress/stickers.js`, `src/ui/album.js`): 16 figurine da trovare sulla strada; i doppioni diventano monete.
+- **Feste** (`src/world/festivals.js`): Carnevale (frappe), Natale di Roma (21 aprile) e Ferragosto (grattachecca) si accendono da sole in base alla data, con lo switch nella schermata iniziale.
+- **Musica**: loop nella schermata iniziale che si aggancia alla musica della corsa sul 3-2-1, tema leggero per negozio e officina, strati extra durante i boss e le combo (`src/audio/music.js`, `src/audio/tunes.js`).
+- Tasto indietro di Android gestito (`src/device/session.js`), schermo sempre acceso in corsa, opzione "Riduci movimento", pulsante "Installa" nelle Opzioni.
+
 ### Menu di debug
 
 Aggiungi `#debug` all'indirizzo oppure tocca 7 volte il titolo: si apre un menu per saltare a una zona, provocare boss, eventi e power-up, provare i suoni, caricare un salvataggio vecchio, sfogliare o azzerare i suggerimenti, o azzerare tutto.
