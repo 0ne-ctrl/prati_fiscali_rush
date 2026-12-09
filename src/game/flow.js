@@ -275,7 +275,8 @@ export function gameOver({ quiet = false } = {}) {
   settleBet(); // the cousin's bet (progress/bet.js): paid into the wallet before it is shown
   progress.runEnd({ score, earned });
   // the city's ladder (progress/unlocks.js): what this run has opened, on the screen now and at the next start
-  const fresh = refreshUnlocks();
+  // (not on a run left from the pause menu: the ladder climbs at a real game over, where its card can be read)
+  const fresh = quiet ? [] : refreshUnlocks();
   if (fresh.includes("festivals")) refreshFestival();
   showCityNews(fresh);
   $("o-coins").textContent = "+" + earned;

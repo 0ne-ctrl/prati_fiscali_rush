@@ -22,7 +22,7 @@ const fingers = new Map();
 export function initInput() {
   cab.addEventListener("pointerdown", (e) => {
     if (game.screen !== "play" && game.screen !== "count") return;
-    fingers.set(e.pointerId, { lx: e.clientX, sx0: e.clientX, sy0: e.clientY });
+    fingers.set(e.pointerId, { lx: e.clientX, ly: e.clientY, sx0: e.clientX, sy0: e.clientY });
     try {
       cab.setPointerCapture(e.pointerId);
     } catch {}
@@ -35,12 +35,14 @@ export function initInput() {
     if (hint.id || game.paused) {
       player.ftx = null;
       f.lx = f.sx0 = e.clientX;
-      f.sy0 = e.clientY;
+      f.ly = f.sy0 = e.clientY;
       return;
     }
     // the finger moves a target; the car heads for it at keyboard speed (see updateSteering)
     const move = (((e.clientX - f.lx) * W) / cab.clientWidth) * 1.5;
-    redRunDrag(f, move, e.timeStamp); // a firm push forward at a red runs it (encounters/red-run.js)
+    // a firm push forward at a red runs it (encounters/red-run.js); the up and down part tells it from a lane swipe
+    redRunDrag(f, move, (((e.clientY - f.ly) * W) / cab.clientWidth) * 1.5, e.timeStamp);
+    f.ly = e.clientY;
     if (player.ftx === null) player.ftx = player.tx;
     player.ftx = clamp(player.ftx + move, 24, W - 24);
     f.lx = e.clientX;

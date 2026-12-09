@@ -35,9 +35,13 @@ const LF_FROM = 2.4,
   LF_TO = -1;
 // no new crossing car once your green is this close (seconds left of the red, counted while you wait)
 const QUIET_BEFORE_GREEN = 1.3;
-// the swipe: this many frame pixels of push forward while the car is held at the line, within PUSH_MS
-const PUSH_PX = 32,
-  PUSH_MS = 300;
+// the swipe: this much push forward (in steering units, game/input.js: a finger's frame pixels x 1.5) within
+// PUSH_MS while the car is held at the line, and mostly sideways (a vertical part over SIDEWAYS of it spoils it).
+// That is near twice the keyboard's steering speed (STEER_SPEED, 170 a second): steering forward against the line
+// as usual, or a lane swipe that drifts forward, never runs the red by accident (at 32 in 300 ms, both did).
+const PUSH_PX = 64,
+  PUSH_MS = 200,
+  SIDEWAYS = 0.75;
 const DOUBLE_TAP_MS = 350; // the keyboard's two presses of the right arrow
 const NEAR_PX = 12; // a crossing car this close (beside the hit box) is a close call
 const LAUNCH = 1.2; // seconds of hard acceleration after going
@@ -68,19 +72,26 @@ const atLine = (rl) => player.tx >= lineLimit(rl) - 9;
 export const redRunLaunch = () => redRun.launchT > 0;
 
 /**
- * A finger has moved by dx frame pixels (game/input.js). f is that finger's own record: a push forward of PUSH_PX
- * within PUSH_MS while the car is at the line runs the red. Moving back, or a slow push, does not.
+ * A finger has moved by dx sideways and dy up or down, in steering units (game/input.js). f is that finger's own
+ * record: a push forward of PUSH_PX within PUSH_MS while the car is at the line runs the red. Moving back, a slow
+ * push or a swipe that is more up or down than forward does not.
  */
-export function redRunDrag(f, dx, now) {
+export function redRunDrag(f, dx, dy, now) {
   const rl = runnableRed();
-  if (!rl || dx < 0 || !atLine(rl)) {
+  // (a pixel or two back is a finger's wobble, not moving back)
+  if (!rl || dx < -3 || !atLine(rl)) {
     f.rr = null;
     return;
   }
-  if (!dx) return;
-  if (!f.rr || now - f.rr.t > PUSH_MS) f.rr = { t: now, d: 0 };
-  f.rr.d += dx;
-  if (f.rr.d >= PUSH_PX) {
+  if (!dx && !dy) return;
+  // the moves of the last PUSH_MS (a sliding window: a flick that follows a slow drift is not cut in two)
+  const rr = (f.rr = (f.rr || []).filter((s) => now - s.t <= PUSH_MS));
+  rr.push({ t: now, dx, dy: Math.abs(dy) });
+  const d = rr.reduce((a, s) => a + s.dx, 0),
+    v = rr.reduce((a, s) => a + s.dy, 0);
+  if (v > d * SIDEWAYS + 6)
+    f.rr = null; // (a lane swipe, not a push)
+  else if (d >= PUSH_PX) {
     f.rr = null;
     runRed(rl);
   }

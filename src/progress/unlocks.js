@@ -8,7 +8,7 @@
 // player who drives long runs gets there sooner), but the ladder climbs at most one step per run, so even a first
 // run of several kilometres brings one or two new things, not half the city. Runs and metres are the lifetime
 // statistics of progress/ (a run counts once it really got going, never the guided first drive). The ladder is
-// climbed at game over, never in the middle of a run: what a run has is decided before it starts, and what has just
+// climbed at game over (not when a run is left from the pause menu), never in the middle of a run: what a run has is decided before it starts, and what has just
 // opened is told on the game-over screen (game/flow.js) and once more as the next run gets going.
 //
 // Players who already knew the game before the ladder existed get everything at once: the first time this version
