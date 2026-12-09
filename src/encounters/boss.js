@@ -68,8 +68,8 @@ export function startBoss(id) {
     birds: [],
     seen: {},
   };
-  // later in a run the warnings get shorter and the attacks come closer together (down to 60% at about 5.6 km)
-  bossFight.boss.diff = clamp(1 - run.meters / 14000, 0.6, 1);
+  // later in a run the warnings get shorter and the attacks come closer together (down to 50% at 7 km)
+  bossFight.boss.diff = clamp(1 - run.meters / 14000, 0.5, 1);
   if (d.giant) bossFight.boss.fx = bossFx(d.pal, true, 7);
   else
     for (let i = 0; i < d.swarm; i++) {
@@ -94,8 +94,9 @@ export function startBoss(id) {
   emitGameEvent("boss", { id, ph: "start" });
 }
 function bossAttack(k) {
+  // the red warning lasts 0.9 s at most (at 1.05 s bosses were a breather: 0.5-1.2 hits a km against 3-6 on the road)
   const lane = k === "O" ? 1 - bossFight.boss.lastLane : playerLane(),
-    warn = 1.05 * bossFight.boss.diff;
+    warn = 0.9 * bossFight.boss.diff;
   const a = {
     k: k === "C" ? "C" : "L",
     lane,

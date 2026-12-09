@@ -2,7 +2,7 @@
 // pavement, trees), and forgets what has scrolled away. What gets built depends on the zone.
 import { hex } from "../../third_party/pixelfx/src/core/index.js";
 import { W, view } from "../core/screen.js";
-import { pick, random, rnd } from "../core/util.js";
+import { keepIf, pick, random, rnd } from "../core/util.js";
 import {
   AWNING_COLORS,
   BUILDING_COLORS,
@@ -14,6 +14,7 @@ import {
 import { game, run, world, zone } from "../game/state.js";
 import { TREE_PARALLAX } from "../render/trees.js";
 import { ZONE_CYCLE, zoneAt, zoneId } from "./zones.js";
+import { festivalProp } from "./festivals.js";
 
 // world generation: what is built depends on the zone being driven through
 function makeBuilding(x) {
@@ -84,7 +85,7 @@ export function growScenery() {
     world.buildingsEnd +=
       b.w + (z === "monte" && random() < 0.3 ? rnd(6, 18) | 0 : z === "fori" || z === "venezia" ? rnd(4, 20) | 0 : 0);
   }
-  world.buildings = world.buildings.filter((b) => b.x + b.w > bs - 6);
+  keepIf(world.buildings, (b) => b.x + b.w > bs - 6);
   while (world.skylineEnd < fs + W + 40) {
     // the far skyline: hazy blocks and umbrella pines; St Peter's dome behind the river, church domes in the centre
     // St Peter's only once per visit; the centre's church domes now and then, never side by side
@@ -101,7 +102,7 @@ export function growScenery() {
     });
     world.skylineEnd += dome ? 60 : rnd(16, 38);
   }
-  world.skyline = world.skyline.filter((f) => f.x > fs - 70);
+  keepIf(world.skyline, (f) => f.x > fs - 70);
   while (world.propsEnd < game.scroll + W + 40) {
     let k;
     if (z === "tevere") k = pick(["lamp", "lamp", "parked", "parked", "scooter", "bus", "parked"]);
@@ -118,6 +119,7 @@ export function growScenery() {
           ? "lamp"
           : pick(["bin", "scooter", "lamp", "bus", "bush", "scooter", "parked", "parked", "parked"]);
     if (k === "vigile") world.vigileVisit = visitKey();
+    k = festivalProp(k); // centurions everywhere on the Natale di Roma (world/festivals.js)
     world.props.push({
       x: world.propsEnd,
       k,
@@ -130,7 +132,7 @@ export function growScenery() {
     world.propsEnd += rnd(34, 74) + (k === "parked" ? 30 : k === "vigile" ? 40 : 0);
   }
   // street lamps stay a little longer: in the Christmas version the next lamp's string of lights hangs from them
-  world.props = world.props.filter((p) => p.x > game.scroll - (p.k === "lamp" ? LAMP_STRING_MAX + 10 : 60));
+  keepIf(world.props, (p) => p.x > game.scroll - (p.k === "lamp" ? LAMP_STRING_MAX + 10 : 60));
   const ts = game.scroll * TREE_PARALLAX;
   while (world.treesEnd < ts + W + 80) {
     // plane trees all along the Tiber (where the starlings roost), pines on the Fori, a few pines in Piazza Venezia
@@ -147,7 +149,7 @@ export function growScenery() {
     });
     world.treesEnd += (z === "tevere" ? rnd(60, 100) : z === "venezia" ? rnd(180, 300) : rnd(85, 160)) | 0;
   }
-  world.trees = world.trees.filter((t) => t.x > ts - 80);
+  keepIf(world.trees, (t) => t.x > ts - 80);
 }
 // start the world over in the current zone (on the title screen, at the start of a run, from the debug menu)
 export function rebuildScenery() {

@@ -32,9 +32,41 @@ function paxPerson(x, by, type, wave) {
     fill(x - 3, by - 16, 7, 1, hex(T.hair));
     fill(x - 2, by - 11, 3, 2, COL.ink);
     fill(x - 4, by - 12, 2, 5, hex("#4a6aa8"));
-  } else {
+  } else if (type === "tifoso") {
     for (let i = 0; i < 5; i++) fill(x - 2 + i, by - 12, 1, 2, hex(i % 2 ? "#f0b020" : "#8a1a1a"));
     fill(x + 4, by - 13, 1, 3, hex("#f0b020"));
+  } else quirkyPerson(x, by, type, wave);
+}
+// the quirky passengers (quirks.js): the influencer filming on a selfie stick, the politician with a briefcase and
+// a red tie, the pilgrim in a brown habit with a staff and a scallop shell
+const QK = {
+  phone: hex("#2a2a34"),
+  screen: hex("#9ff4ff"),
+  shades: hex("#14141a"),
+  tie: hex("#c8202a"),
+  shirtW: hex("#f4f4f0"),
+  case: hex("#5a3a1e"),
+  staff: hex("#8a6a3a"),
+  shell: hex("#f4ead0"),
+  cord: hex("#e8dcc0"),
+};
+function quirkyPerson(x, by, type, wave) {
+  if (type === "influencer") {
+    fill(x - 1, by - 14, 3, 1, QK.shades);
+    fill(x + 4, by - 22, 1, 8, COL.pole);
+    fill(x + 3, by - 25, 3, 3, QK.phone);
+    if (wave) fill(x + 4, by - 24, 1, 1, QK.screen);
+  } else if (type === "politico") {
+    fill(x - 1, by - 12, 3, 1, QK.shirtW);
+    fill(x, by - 12, 1, 4, QK.tie);
+    fill(x - 6, by - 7, 4, 4, QK.case);
+    fill(x - 5, by - 8, 2, 1, QK.case);
+  } else if (type === "pellegrino") {
+    fill(x - 2, by - 6, 5, 4, hex(PASSENGER_TYPES.pellegrino.shirt));
+    fill(x - 2, by - 9, 5, 1, QK.cord);
+    fill(x - 2, by - 11, 2, 2, QK.shell);
+    fill(x - 4, by - 19, 1, 19, QK.staff);
+    fill(x - 5, by - 19, 3, 1, QK.staff);
   }
 }
 // a passenger's head and shoulders through a car's rear window (or in the back of the convertible)
@@ -55,6 +87,18 @@ function paxHead(x, top, bottom, type) {
     fill(x - 1, top - 1, 4, 1, hex(T.hair));
   }
   fill(x + 2, top + 2, 1, 1, COL.ink);
+  if (type === "influencer") {
+    fill(x, top + 2, 4, 1, QK.shades);
+    fill(x + 4, top - 1, 2, 3, QK.phone);
+  } else if (type === "politico") {
+    fill(x, top + 4, 1, Math.max(1, bottom - top - 4), QK.tie);
+    fill(x - 1, top + 4, 1, 1, QK.shirtW);
+    fill(x + 1, top + 4, 1, 1, QK.shirtW);
+  } else if (type === "pellegrino") {
+    fill(x - 3, top + 4, 7, 1, QK.cord);
+    fill(x - 2, top - 1, 6, 1, hex(T.shirt));
+    fill(x - 3, top, 1, 3, hex(T.shirt));
+  }
 }
 export function drawPaxSeat(p, cx, by) {
   if (taxi.pax.st !== "ride") return;
@@ -157,4 +201,12 @@ export function drawPaxHud(p) {
     fc = taxi.pax.mood >= 0.99 ? COL.gold : taxi.pax.mood > 0.5 ? hex("#ffc070") : hex("#ff7a5a");
   p.circle(x0 + 20, y0 + 13, 2.5, COL.gold);
   p.text("+" + f, x0 + 25, y0 + 11, fc);
+  // the politician's clock (quirks.js): seconds left to reach Montecitorio, blinking red in the last few
+  if (taxi.pax.clock !== undefined) {
+    const s = Math.ceil(taxi.pax.clock),
+      late = s <= 8;
+    p.text(s + "S", x0 + w - 3, y0 + 11, late && Math.floor(game.time * 4) % 2 ? hex("#ff5a4a") : COL.cream, {
+      align: "right",
+    });
+  }
 }

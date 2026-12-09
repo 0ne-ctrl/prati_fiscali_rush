@@ -8,7 +8,7 @@ import { resetHorn } from "../powerups/horn.js";
 import { turboSound } from "../audio/ambience.js";
 import { music } from "../audio/music.js";
 import { sfx } from "../audio/sfx.js";
-import { initAudio } from "../audio/synth.js";
+import { audio, initAudio } from "../audio/synth.js";
 import { $ } from "../core/dom.js";
 import { W, view } from "../core/screen.js";
 import { pick, random, rnd } from "../core/util.js";
@@ -25,14 +25,17 @@ import { dropHint } from "./hints.js";
 import { showTutorialStep, startTutorial } from "./tutorial.js";
 import { tr } from "../i18n/index.js";
 import { resetNearMiss } from "./near-miss.js";
+import { clearExtrasA, resetExtrasA, settleBet } from "./extras-a.js";
+import { clearExtrasB, extrasCoinTermsB, resetExtrasB, showExtrasOverB } from "./extras-b.js";
 import { paxOver, paxReset } from "../passengers/passengers.js";
 import { applyLang, showWallet } from "../ui/screens.js";
 import { playerCar } from "../vehicles/vehicles.js";
 import { rebuildScenery } from "../world/scenery.js";
 import { startZone, zoneIndexAt, zoneStart } from "../world/zones.js";
 
-// each countdown has a number: the beeps of one that was left (Menu during the 3-2-1) stay silent
-let countdownNo = 0;
+// when the game-over panel opened: its buttons ignore taps for a moment (a thumb still steering would hit one)
+let overOpenedAt = -1e9;
+export const overJustOpened = () => performance.now() - overOpenedAt < 400;
 
 // game flow
 export function resetRun() {
@@ -91,6 +94,8 @@ export function resetRun() {
   spawn.turboAt = rnd(550, 850);
   paxReset();
   resetEncounters();
+  resetExtrasA();
+  resetExtrasB();
   umbrella.unpaid = false;
   progress.runStart();
 }
@@ -102,7 +107,12 @@ export function startRun() {
   tutorial.step = -1;
   showTutorialStep();
   initAudio();
-  music.stop(0.05);
+  // The 3-2-1 keeps time with the home loop when it is playing: it starts on the loop's next beat and lasts six
+  // beats, a beep every two, and the run's tune comes in on the downbeat with "GO!" (audio/music.js, countIn).
+  // Without the loop it starts at once, at the same tempo.
+  const lead = music.countIn();
+  if (lead < 0) music.stop(0.05);
+  const wait = Math.max(0, lead);
   resetRun();
   // an umbrella from the shop opens for this run. It is taken from the stock when the countdown ends (payForUmbrella),
   // so leaving during the 3-2-1 does not waste it; the guided first drive (tutorial.js) never opens one.
@@ -115,23 +125,61 @@ export function startRun() {
   $("over").hidden = true;
   $("shop").hidden = true;
   game.screen = "count";
-  run.countdownT = 2.25;
-  addFx(COUNT, { x: W / 2, y: Math.round(view.H * 0.4), palette: PAL.countBlue, word: tr("gogo"), seed: 5 });
-  const mine = ++countdownNo,
-    current = () => mine === countdownNo && (game.screen === "count" || game.screen === "play");
-  sfx.beep(false);
-  setTimeout(() => current() && sfx.beep(false), 730);
-  setTimeout(() => current() && sfx.beep(false), 1460);
-  setTimeout(() => {
-    if (!current()) return;
-    sfx.beep(true);
-    sfx.horn();
-    if (game.screen === "play" || game.screen === "count") {
-      music.start();
-      // paused during the countdown: the tune starts silent and comes in on Resume
-      if (game.paused) music.setPaused(true);
+  run.countdownT = wait + COUNT_BEATS * BEAT;
+  countdown.next = 0;
+  countdown.fx = false;
+  countdown.alone = lead < 0;
+}
+// the countdown's 3-2-1 lasts six beats of the home loop's tempo, the same as the run's starting tempo
+const COUNT_BEATS = 6,
+  BEAT = 60 / 144;
+// The countdown's cues: the numbers from beat 0, a beep on beats 0, 2 and 4, "GO!" (a high beep and the horn) on beat
+// 6, when the run begins. They run on game time, as the countdown does (update.js calls countdownCues every step), so
+// a pause during the 3-2-1 holds them back with it and they come after Resume. The sounds are set off a moment early
+// (LOOK seconds, a slow frame or two) and scheduled on the audio clock: on the count-in's own beats when the music is
+// leading in (music.downbeatAt), otherwise at the moment game time reaches them.
+// next: the next sound (0-3, 4 = all done); fx: the numbers are on; alone: no home loop to keep time with (the run's
+// tune starts on "GO!")
+const countdown = { next: 4, fx: true, alone: false };
+const CUE_BEATS = [0, 2, 4, COUNT_BEATS],
+  LOOK = 0.1;
+/** One step of the 3-2-1 (update.js), with `left` the run.countdownT after the step. */
+export function countdownCues(left) {
+  if (!countdown.fx && left <= COUNT_BEATS * BEAT) {
+    countdown.fx = true;
+    countdownFx();
+  }
+  while (countdown.next < CUE_BEATS.length) {
+    const beat = CUE_BEATS[countdown.next],
+      at = (COUNT_BEATS - beat) * BEAT; // the countdownT at which the cue falls
+    if (left - at >= LOOK) return;
+    countdown.next++;
+    let when = Math.max(0, left - at);
+    const down = music.downbeatAt;
+    if (audio.ctx && down >= 0)
+      when = Math.min(0.35, Math.max(0, down - (COUNT_BEATS - beat) * BEAT - audio.ctx.currentTime));
+    if (beat < COUNT_BEATS) sfx.beep(false, when);
+    else {
+      sfx.beep(true, when);
+      sfx.horn(when);
+      if (countdown.alone) music.start();
     }
-  }, 2200);
+  }
+}
+// pixelfx's countdown shows a number every 0.62 s and GO! after three; it is slowed to land on the beats
+function countdownFx() {
+  const fx = addFx(COUNT, { x: W / 2, y: Math.round(view.H * 0.4), palette: PAL.countBlue, word: tr("gogo"), seed: 5 });
+  const go = 3 * 0.62,
+    speed = go / (COUNT_BEATS * BEAT),
+    update = fx.update.bind(fx);
+  let t = 0;
+  fx.update = (dt) => {
+    // slowed down to GO!, then at its own pace (GO! bursts and clears as before)
+    let step = t < go ? dt * speed : dt;
+    if (t < go && t + step > go) step = go - t + (t + step - go) / speed;
+    t += step;
+    update(step);
+  };
 }
 /** The countdown is over and the run is on: the umbrella opened for it leaves the stock. */
 export function payForUmbrella() {
@@ -152,6 +200,8 @@ export function goToTitle() {
   world.obstacles = [];
   world.popups = [];
   player.splats = [];
+  clearExtrasA();
+  clearExtrasB();
   run.meters = 0;
   turbo.t = 0;
   shield.t = 0;
@@ -179,13 +229,21 @@ export function goToTitle() {
 export function quitToMenu() {
   // (left during the 3-2-1, the run never began: nothing to count, record or pay)
   if (game.screen === "count") music.stop(0.05);
-  else gameOver({ quiet: true });
+  else if (tutorial.step >= 0) {
+    // (the guided first drive is not a run: no coins, no record, no stats)
+    dropHint();
+    music.stop(0.05);
+    turboSound(false);
+    run.coins = 0;
+    run.bonus = 0;
+  } else gameOver({ quiet: true });
   goToTitle();
 }
 export function gameOver({ quiet = false } = {}) {
   dropHint();
+  overOpenedAt = performance.now();
   game.screen = "over";
-  music.stop(0.2);
+  if (!music.busy) music.stop(0.2); // (the knock-out phrase plays to its end)
   shield.t = 0;
   shield.fx = null;
   turbo.t = 0;
@@ -207,11 +265,14 @@ export function gameOver({ quiet = false } = {}) {
     piggyLevel: save.up.piggy,
     vehicleBonus: playerCar().coins,
     difficultyBonus: difficulty().coins,
+    bonuses: extrasCoinTermsB(), // the dares (game/dares.js)
   });
   save.coins += earned;
   storeSave();
+  settleBet(); // the cousin's bet (progress/bet.js): paid into the wallet before it is shown
   progress.runEnd({ score, earned });
   $("o-coins").textContent = "+" + earned;
+  showExtrasOverB();
   $("o-wallet").textContent = save.coins;
   showWallet();
   game.newBest = isBest;
@@ -227,6 +288,7 @@ export function gameOver({ quiet = false } = {}) {
   $("over").hidden = false;
   $("again").focus({ preventScroll: true });
   if (quiet) return;
-  if (isBest) sfx.fanfare();
+  // a new best: the record fanfare, in time after the knock-out phrase (or the old sound effect, music off)
+  if (isBest && !music.stinger("record")) sfx.fanfare();
   if (isBest) addFx(CONFETTI, { x: W / 2, y: Math.round(view.H * 0.62), palette: PAL.roma, seed: (random() * 99) | 0 });
 }

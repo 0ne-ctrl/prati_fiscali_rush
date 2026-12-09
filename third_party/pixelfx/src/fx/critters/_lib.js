@@ -127,11 +127,12 @@ export class Grid {
   poly(pts, c, a = 1) {
     let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
     for (const [x, y] of pts) (x0 = Math.min(x0, x)), (x1 = Math.max(x1, x)), (y0 = Math.min(y0, y)), (y1 = Math.max(y1, y));
-    const n = pts.length;
+    const n = pts.length, P = new Float64Array(n * 2);
+    for (let i = 0; i < n; i++) (P[2 * i] = pts[i][0]), (P[2 * i + 1] = pts[i][1]);
     this.shade(x0, y0, x1, y1, (x, y, o) => {
       let inside = false;
       for (let i = 0, j = n - 1; i < n; j = i++) {
-        const [xi, yi] = pts[i], [xj, yj] = pts[j];
+        const xi = P[2 * i], yi = P[2 * i + 1], xj = P[2 * j], yj = P[2 * j + 1];
         if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
       }
       o.a = a;
@@ -196,7 +197,10 @@ export class Grid {
    * per side: darker under the light, broken where a highlight touches it. Return 0 to leave a gap.
    */
   outline(c, a = 1) {
-    const src = this.c.slice(), w = this.w, h = this.h, fn = typeof c === "function";
+    // a copy of the cells as they were, in a scratch array kept between frames
+    if (!this.src || this.src.length !== this.c.length) this.src = new Uint32Array(this.c.length);
+    const src = this.src, w = this.w, h = this.h, fn = typeof c === "function";
+    src.set(this.c);
     for (let y = 0; y < h; y++)
       for (let x = 0; x < w; x++) {
         const i = y * w + x;

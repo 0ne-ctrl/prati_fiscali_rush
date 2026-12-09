@@ -20,6 +20,8 @@ import { tr } from "../i18n/index.js";
 import { showWallet } from "../ui/screens.js";
 import { CARS } from "../vehicles/vehicles.js";
 import { ZONES } from "../world/zones.js";
+import { FEST_TXP } from "../i18n/fest-strings.js";
+import { album, stickerCount } from "../progress/stickers.js";
 
 // player progress (daily missions, trophies, statistics): see progress.js
 export let progress = null;
@@ -27,6 +29,9 @@ export function initProgress() {
   progress = makeProgress({
     lang: () => settings.lang,
     xmas: () => settings.xmas,
+    // feature group B: a festival's wording, and how many Rome stickers the album holds
+    words: (k) => settings.fest && FEST_TXP[settings.fest][settings.lang][k],
+    album: () => stickerCount(album),
     state: () => ({
       st: game.screen,
       tut: tutorial.step,

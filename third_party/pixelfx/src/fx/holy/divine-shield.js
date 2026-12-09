@@ -65,8 +65,11 @@ function lattice(p, t, o, back) {
 
 function film(p, t, o, back) {
   const C = fit(o.palette, 8), r = o.radius, sw = sheen(t, meta.duration);
+  const out2 = r * r * 1.0001;
   p.each(-r - 1, CY - r - 1, r + 1, CY + r + 1, (x, y, sx, sy) => {
-    const d = Math.hypot(x, y - CY) / r;
+    // outside the bubble (with room to spare for rounding): skip the square root
+    if (x * x + (y - CY) * (y - CY) > out2) return;
+    const d = Math.sqrt(x * x + (y - CY) * (y - CY)) / r;
     if (d >= 1) return;
     const q = (x - (y - CY)) / (r * 1.414), hot = Math.max(0, 1 - Math.abs(q - sw) / 0.22);
     const a = (back ? 0.07 : 0.03) + 0.26 * Math.pow(d, 6) + 0.2 * hot * (back ? 0.3 : 1);

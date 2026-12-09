@@ -13,6 +13,7 @@ import {
   TROPHIES,
   T_REWARD,
   T_SPECIAL,
+  missionReward,
   normaliseProgress,
 } from "./catalogue.js";
 import { medal } from "./medal.js";
@@ -26,8 +27,10 @@ export function makeProgress(A) {
   //    zoneName(i), zoneCount, reached(), allCars(), allUpgrades(), carName(id)
   const P = normaliseProgress(readJson(KEYS.progress));
   const save = () => writeJson(KEYS.progress, P);
+  // what a mission pays today: its base reward, more for a player whose longest run is longer
+  const mPay = (base) => missionReward(base, P.s.bestM);
   const T = (k, v) => {
-    let s = (A.xmas?.() && TXP_XMAS[A.lang()][k]) || (TXP[A.lang()][k] ?? k);
+    let s = (A.xmas?.() && TXP_XMAS[A.lang()][k]) || A.words?.(k) || (TXP[A.lang()][k] ?? k);
     if (v) for (const n in v) s = s.split("{" + n + "}").join(v[n]);
     return s;
   };
@@ -218,7 +221,7 @@ export function makeProgress(A) {
       it.done = true;
       changed = true;
       P.s.missions++;
-      const n = M_REWARD[it.tier];
+      const n = mPay(M_REWARD[it.tier]);
       A.addCoins(n);
       earnedRun.push(T("oM", { s: mText(it), n }));
       notify(T("popM", { n }), "#a8ffb0", false);
@@ -226,14 +229,15 @@ export function makeProgress(A) {
     if (!P.day.all && P.day.list.length && P.day.list.every((it) => it.done)) {
       P.day.all = true;
       changed = true;
-      A.addCoins(M_ALL);
+      const all = mPay(M_ALL);
+      A.addCoins(all);
       // the day before the missions' own day (a run that crosses midnight still completes yesterday's missions)
       const y = dayBefore(P.day.date);
       P.ds.cur = P.ds.last === y ? P.ds.cur + 1 : P.ds.last === P.day.date ? P.ds.cur : 1;
       P.ds.last = P.day.date;
       P.ds.best = Math.max(P.ds.best, P.ds.cur);
-      earnedRun.push(T("oAll", { n: M_ALL }));
-      notify(T("popAll", { n: M_ALL }), "#ffd860", true);
+      earnedRun.push(T("oAll", { n: all }));
+      notify(T("popAll", { n: all }), "#ffd860", true);
     }
     for (const tr of TROPHIES) {
       const have = P.tr[tr.id] || 0;
@@ -337,7 +341,7 @@ export function makeProgress(A) {
         v = mProgress(it),
         card = el("div", "item mis" + (it.done ? " done" : ""));
       const tx = el("div", "tx");
-      tx.append(el("p", "lv", T("tier" + it.tier) + " · +" + M_REWARD[it.tier]), el("b", "", mText(it)));
+      tx.append(el("p", "lv", T("tier" + it.tier) + " · +" + mPay(M_REWARD[it.tier])), el("b", "", mText(it)));
       if (it.done) tx.append(el("p", "ok", "✔ " + T("mDone")));
       else {
         tx.append(bar(v, mTarget(it), m.fmt));
@@ -350,7 +354,7 @@ export function makeProgress(A) {
       card.append(tx);
       list.append(card);
     }
-    list.append(el("p", "phint", P.day.all ? T("mAllDone", { n: M_ALL }) : T("mAll", { n: M_ALL })));
+    list.append(el("p", "phint", P.day.all ? T("mAllDone", { n: mPay(M_ALL) }) : T("mAll", { n: mPay(M_ALL) })));
     if (!P.day.swapped && !P.day.all) list.append(el("p", "phint", T("mRerollHint")));
     if (P.ds.cur > 0) list.append(el("p", "phint", T("dayStreak", { n: P.ds.cur })));
     list.append(el("p", "phint", T("mNew", { t: untilMidnight() })));

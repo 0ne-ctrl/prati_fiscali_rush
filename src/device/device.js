@@ -45,7 +45,7 @@ const PATTERNS = {
   over: [120, 60, 260],
   tap: [15],
   pick: [12],
-  near: [8],
+  near: [22],
   big: [40, 30, 40, 30, 90],
 };
 let lastBuzz = 0;
@@ -59,7 +59,6 @@ export function buzz(kind = "tap") {
     navigator.vibrate(PATTERNS[kind] || kind);
   } catch {}
 }
-export const vibraOn = () => canVibrate && vibOn;
 
 function setVib(v) {
   vibOn = v;
@@ -75,7 +74,7 @@ function setVib(v) {
 // look: these buttons reuse the game's outlined-button style
 const CSS = `
 .pfr-b{font:400 12px Silkscreen,ui-monospace,monospace;min-height:44px;padding:10px 12px;background:transparent;color:var(--ink);border:2px solid #e3a948;cursor:pointer}
-.pfr-b.sm{font-size:11px;min-height:36px;padding:6px 10px}
+.pfr-b.sm{font-size:11px;min-height:44px;padding:6px 10px}
 .pfr-b[hidden]{display:none}
 @media (max-width:400px){.ov .row:has(.pfr-vib){gap:6px}.ov .row:has(.pfr-vib) .mute,.ov .row .pfr-vib{font-size:10px;padding:8px 7px}.ov .row:has(.pfr-vib) .lang span{padding:0 8px}}
 /* the tutorial card used to sit on top of the pause screen and hide its Resume button */
@@ -109,7 +108,9 @@ function paint() {
   }
   if (instBtn) {
     instBtn.textContent = L("inst");
-    instBtn.hidden = standalone() || !topLevel || !(deferredPrompt || isIOS);
+    // only when the game can be installed (Android's prompt, or Safari on an iPhone) and is not already running as an app
+    const show = !standalone() && topLevel && !!(deferredPrompt || isIOS);
+    for (const id of ["o-app-h", "o-app"]) document.getElementById(id).hidden = !show;
   }
   if (iosCard) for (const el of iosCard.querySelectorAll("[data-pt]")) el.innerHTML = L(el.dataset.pt);
 }
@@ -152,30 +153,45 @@ async function install() {
   }
 }
 
-// staying up to date: when the game comes back on screen at the title, look for a newer
-// index.html (ETag / Last-Modified) and reload into it; saves live in localStorage, so nothing is lost
-let stamp = null,
-  lastCheck = 0;
-async function pageStamp() {
+// staying up to date: when the game comes back on screen at the title, look at the newest index.html and reload
+// into it when its build id (the <meta name="pfr-build"> that tools/build.mjs writes) is not the one this page was
+// loaded with. The id is read from the page that is actually running, so a copy served from the cache is noticed
+// as old. Saves live in localStorage, so nothing is lost. (The dev server's id is "dev": it never reloads.)
+const BUILD_RE = /<meta name="pfr-build" content="([^"]*)"/;
+const loadedBuild = () => document.querySelector('meta[name="pfr-build"]')?.content || "dev";
+let lastCheck = 0;
+async function latestBuild() {
   try {
-    const r = await fetch(location.pathname, { method: "HEAD", cache: "no-store" });
-    if (!r.ok) return null;
-    return r.headers.get("etag") || r.headers.get("last-modified");
+    const r = await fetch(location.pathname, { cache: "no-store" });
+    if (!r.ok || !r.body) return null;
+    // the id is in the head: read just the start of the page
+    const rd = r.body.getReader(),
+      dec = new TextDecoder();
+    let head = "";
+    for (;;) {
+      const { done, value } = await rd.read();
+      if (done) break;
+      head += dec.decode(value, { stream: true });
+      const m = head.match(BUILD_RE);
+      if (m) {
+        rd.cancel().catch(() => {});
+        return m[1];
+      }
+      if (head.length > 20000) break;
+    }
+    rd.cancel().catch(() => {});
   } catch {
-    return null;
+    // offline: try again next time
   }
+  return null;
 }
 async function checkUpdate() {
-  if (!navigator.onLine || Date.now() - lastCheck < 60000) return;
+  const mine = loadedBuild();
+  if (mine === "dev" || !navigator.onLine || Date.now() - lastCheck < 60000) return;
   lastCheck = Date.now();
-  const s = await pageStamp();
-  if (!s) return;
-  if (stamp === null) {
-    stamp = s;
-    return;
-  }
+  const s = await latestBuild();
   const title = document.getElementById("title");
-  if (s !== stamp && title && !title.hidden) {
+  if (s && s !== mine && title && !title.hidden) {
     const n = document.createElement("div");
     n.id = "pfr-upd";
     n.textContent = L("upd");
@@ -202,18 +218,11 @@ export function initDevice() {
     }
   }
 
-  // install button on the title screen, in the row with Tutorial
-  const tut = document.getElementById("tutbtn");
-  if (tut && topLevel) {
-    instBtn = document.createElement("button");
-    instBtn.className = "pfr-b sm";
-    instBtn.type = "button";
-    instBtn.hidden = true;
-    instBtn.addEventListener("click", install);
-    tut.parentNode.appendChild(instBtn);
-  }
+  // install button in the options sheet (shell.html, #instbtn), shown only while installing is possible
+  instBtn = document.getElementById("instbtn");
+  if (instBtn) instBtn.addEventListener("click", install);
   addEventListener("beforeinstallprompt", (e) => {
-    e.preventDefault();
+    e.preventDefault(); // Chrome's own mini-bar stays away: the Install button in the options does the same
     deferredPrompt = e;
     paint();
   });
@@ -228,12 +237,16 @@ export function initDevice() {
       navigator.serviceWorker.register("sw.js", { scope: "./", updateViaCache: "none" }).catch(() => {});
       // On the very first visit the menus' font arrives before the service worker is in charge, so it would not be
       // kept for offline play until the second visit: ask for it again once the worker is there, and it keeps it.
+      // (only what is missing from the cache is fetched, so a normal launch costs no font traffic)
       const keepFonts = async () => {
         try {
           for (const link of document.querySelectorAll('link[rel="stylesheet"][href*="fonts.googleapis.com"]')) {
-            const css = await (await fetch(link.href, { mode: "cors" })).text();
+            const saved = await caches.match(link.href);
+            const css = await (
+              saved && saved.type !== "opaque" ? saved : await fetch(link.href, { mode: "cors" })
+            ).text();
             for (const m of css.matchAll(/url\((https:\/\/fonts\.gstatic\.com\/[^)]+)\)/g))
-              fetch(m[1], { mode: "cors" }).catch(() => {});
+              if (!(await caches.match(m[1]))) fetch(m[1], { mode: "cors" }).catch(() => {});
           }
         } catch {
           // offline or blocked: the menus fall back to the phone's own monospace font

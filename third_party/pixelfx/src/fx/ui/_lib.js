@@ -89,9 +89,18 @@ export function drawWord(p, items, st) {
         p.dot(x, y, c, it.a ?? 1);
         continue;
       }
-      // the outline hugs every letter; the shadow drops below and right of it
+      // the outline hugs every letter; the shadow drops below and right of it (the first letter found in this
+      // order, as at() would find it, with its bounds test done per row)
       let n = 0;
-      for (let dy = -ow; dy <= ow && !n; dy++) for (let dx = -ow; dx <= ow && !n; dx++) if (ow < 2 || Math.abs(dx) + Math.abs(dy) < 4) n = at(x + dx, y + dy);
+      for (let dy = -ow; dy <= ow && !n; dy++) {
+        const yy = y + dy;
+        if (yy < y0 || yy >= y1) continue;
+        const row = (yy - y0) * W - x0;
+        for (let dx = -ow; dx <= ow && !n; dx++) {
+          const xx = x + dx;
+          if (xx >= x0 && xx < x1 && (ow < 2 || Math.abs(dx) + Math.abs(dy) < 4)) n = ids[row + xx];
+        }
+      }
       if (n) {
         p.dot(x, y, st.outline, items[n - 1].a ?? 1);
         continue;

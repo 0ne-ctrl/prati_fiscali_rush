@@ -1,0 +1,6 @@
+{
+  "private": true,
+  "type": "module",
+  "description": "Vendored pixelfx. sideEffects: false lets the game's bundler drop the modules it does not use (rig.js, act.js...).",
+  "sideEffects": false
+}

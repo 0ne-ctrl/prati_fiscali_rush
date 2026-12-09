@@ -8,6 +8,7 @@
 import { createFx } from "../../third_party/pixelfx/src/core/index.js";
 import { W } from "../core/screen.js";
 import { KEYS, readText } from "../core/storage.js";
+import { settings } from "../data/settings.js";
 
 /** The session: which screen is showing and the clock everything animates on. */
 export const game = {
@@ -54,8 +55,8 @@ export const run = {
  *  items      { x (world), k (kind), ph, lane, v, dead }                      (entities/pickups.js)
  *  obstacles  { k (kind), lane, lf (lane, fractional while weaving), home, x, hw (half width), hit, ... }
  *                                                                              (entities/obstacles.js)
- *  popups     { x, y, s (text), t (seconds left), c (colour), big }   floating words such as "TURBO!"
- *             (update.js adds banner and hold to the big centred ones, so that one shows at a time)
+ *  popups     { x, y, s (text), t (seconds left), c (colour), big, queue }   floating words such as "TURBO!"
+ *             (update.js adds banner and hold to the big centred ones and to queued lines, so one shows at a time)
  *  effects    { fx, layer: "world" | "top", rx }   running pixelfx effects; rx pins one to a world x
  */
 export const world = {
@@ -212,6 +213,9 @@ export const player = { x: W / 2, tx: W / 2, ftx: null, splats: [], wheel: 0, la
  */
 export function addFx(mod, o, layer = "top", rx = null) {
   const fx = createFx(mod, o);
+  // reduce motion (data/settings.js): no confetti, no lightning flashes
+  const tags = mod.meta?.tags;
+  if (settings.reduceMotion && tags && (tags.includes("celebration") || tags.includes("lightning"))) return fx;
   world.effects.push({ fx, layer, rx });
   return fx;
 }

@@ -17,6 +17,7 @@ import { startShield, startTurbo } from "../powerups/car-powers.js";
 import { eatMaritozzo } from "../powerups/coffee-break.js";
 import { collectSpecial, superMagnetReach } from "../powerups/road-powerups.js";
 import { playerCar } from "../vehicles/vehicles.js";
+import { dareOn } from "../game/dares.js";
 
 function spawnItem() {
   const k = run.lives < run.maxLives && random() < 0.65 ? "sponge" : "cornetto";
@@ -58,7 +59,7 @@ export function spawnRoadPickups(dt, playing) {
       for (let i = 0; i < n; i++) world.items.push({ x: x0 + i * 16, k: "coin", ph: i, lane: ln });
       spawn.coinT = rnd(6, 9);
     }
-    if (WIPE[save.up.wipers] && run.lives < run.maxLives) {
+    if (WIPE[save.up.wipers] && run.lives < run.maxLives && !dareOn("wipers")) {
       run.wiperT -= dt;
       if (run.wiperT <= 0) {
         run.wiperT = WIPE[save.up.wipers];

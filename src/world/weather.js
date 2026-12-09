@@ -11,13 +11,17 @@ import { game, player, run, sky, spawn, world } from "../game/state.js";
 import { tr } from "../i18n/index.js";
 import { updateDaylight } from "./daylight.js";
 import { isXmas } from "../render/xmas.js";
+import { dareOn, dareWeather } from "../game/dares.js";
+import { festivalWeather } from "./festivals.js";
 
 /** How loud the rain loop should be: snow (the Christmas version) is quieter than rain. */
 export const rainLevel = () => (isXmas() ? sky.rain * 0.3 : sky.rain);
 
 export function updateWeather(dt, playing) {
-  // weather and time of day
-  if (playing && run.meters >= spawn.weatherAt) {
+  // weather and time of day; a dare (endless rain) or a festival (no rain on Ferragosto) can decide it instead
+  const forced = dareWeather() ?? festivalWeather();
+  if (forced !== null && game.screen !== "title") sky.raining = forced;
+  else if (playing && run.meters >= spawn.weatherAt) {
     sky.raining = !sky.raining && random() < 0.6;
     spawn.weatherAt = run.meters + (sky.raining ? rnd(350, 600) : rnd(450, 800));
     if (sky.raining) world.popups.push({ x: W / 2, y: 70, s: tr("rain"), t: 1.8, c: hex("#bcd8ff"), big: 1 });
@@ -25,7 +29,7 @@ export function updateWeather(dt, playing) {
   if (game.screen === "title") sky.raining = false;
   sky.rain += ((sky.raining ? 1 : 0) - sky.rain) * Math.min(1, dt * 0.6);
   rainSound(rainLevel());
-  if (playing && sky.rain > 0.7 && run.lives < run.maxLives && player.splats.length) {
+  if (playing && sky.rain > 0.7 && run.lives < run.maxLives && player.splats.length && !dareOn("wipers")) {
     run.rainWashT -= dt;
     if (run.rainWashT <= 0) {
       run.rainWashT = 7;

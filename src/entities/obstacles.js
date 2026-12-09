@@ -4,7 +4,7 @@
 import { hex } from "../../third_party/pixelfx/src/core/index.js";
 import { sfx } from "../audio/sfx.js";
 import { W } from "../core/screen.js";
-import { clamp, pick, random, rnd } from "../core/util.js";
+import { clamp, keepIf, pick, random, rnd } from "../core/util.js";
 import { PARKED_CAR_COLORS, SCOOTER_COLORS } from "../data/palettes.js";
 import { save } from "../data/save.js";
 import { eventTrafficGap, eventTrafficKind } from "../encounters/road-events.js";
@@ -18,6 +18,7 @@ import { tr } from "../i18n/index.js";
 import { paxLane } from "../passengers/passengers.js";
 import { playerCar } from "../vehicles/vehicles.js";
 import { zoneId } from "../world/zones.js";
+import { festivalTrafficGap } from "../world/festivals.js";
 
 // road obstacles: potholes (fixed to the road) and slower cars in traffic
 const TRAFFIC = ["red", "jeep", "micro", "cabrio"];
@@ -114,7 +115,8 @@ export function updateObs(dt, playing) {
       if (k === "moto") sfx.moto();
       if (k === "bus" && random() < 0.6) sfx.busHonk();
       else if (k === "car" && random() < 0.35) sfx.carHonk();
-      spawn.obstacleT = rnd(1.6, 3) * trafficGap(run.meters) * difficulty().obs * eventTrafficGap();
+      spawn.obstacleT =
+        rnd(1.6, 3) * trafficGap(run.meters) * difficulty().obs * eventTrafficGap() * festivalTrafficGap();
     }
   }
   for (const o of world.obstacles) {
@@ -153,7 +155,7 @@ export function updateObs(dt, playing) {
     }
     if (playing && o.near) obstacleWentBy(o);
   }
-  world.obstacles = world.obstacles.filter((o) => o.x > -80);
+  keepIf(world.obstacles, (o) => o.x > -80);
 }
 function updateLight(o, dt) {
   if (o.ph === "green" && o.x < player.x + (turbo.t > 0 ? 320 : 190) && game.screen === "play") {

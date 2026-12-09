@@ -11,6 +11,10 @@ const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((v) => 
 const OUT = { c: 0, a: 1, l: 0, k: 0 };
 const sprites = new WeakMap();
 const call = (v, ...args) => (typeof v === "function" ? v(...args) : v);
+// whether a colour or alpha given to a round shape reads the angle (its second argument): if not, it isn't worked out
+const usesAngle = (v) => typeof v === "function" && v.length !== 1;
+
+let PUT = null;
 
 export class Painter {
   constructor(frame) {
@@ -71,19 +75,23 @@ export class Painter {
     if (!c || a <= 0.004) return;
     const x = sx - this.ox, y = sy - this.oy;
     if (x < 0 || y < 0 || x >= this.w || y >= this.h) return;
-    const i = y * this.w + x, d = this.C[i], da = (d >>> 24) / 255, oa = a + da * (1 - a), k = a / oa;
-    const ch = (s) => ((((c >>> s) & 255) * k + ((d >>> s) & 255) * (1 - k)) & 255);
-    this.C[i] = (((oa * 255) & 255) << 24) | (ch(16) << 16) | (ch(8) << 8) | ch(0);
+    const i = y * this.w + x, d = this.C[i], da = (d >>> 24) / 255, oa = a + da * (1 - a), k = a / oa, j = 1 - k;
+    this.C[i] =
+      (((oa * 255) & 255) << 24) |
+      (((((c >>> 16) & 255) * k + ((d >>> 16) & 255) * j) & 255) << 16) |
+      (((((c >>> 8) & 255) * k + ((d >>> 8) & 255) * j) & 255) << 8) |
+      ((((c & 255) * k + (d & 255) * j) & 255));
   }
   /** Translucent pixel at a local point. */
   blend(x, y, c, a) { this.blendPx(this.cellX(x, y), this.cellY(x, y), c, a); }
   /** A translucent disc: puffs of smoke, vapour, dust. c and a may be functions of (d: 0 center..1 rim, angle). */
   disc(cx, cy, r, c, a) {
     if (r < 0.5) return this.blend(cx, cy, call(c, 0, 0), call(a, 0, 0));
+    const angled = usesAngle(c) || usesAngle(a);
     this.each(cx - r, cy - r, cx + r, cy + r, (x, y, sx, sy) => {
       const dx = x - cx, dy = y - cy, d2 = dx * dx + dy * dy;
       if (d2 > r * r) return;
-      const d = Math.sqrt(d2) / r, ang = Math.atan2(dy, dx);
+      const d = Math.sqrt(d2) / r, ang = angled ? Math.atan2(dy, dx) : 0;
       this.blendPx(sx, sy, call(c, d, ang), call(a, d, ang));
     });
   }
@@ -113,6 +121,15 @@ export class Painter {
     }
     const sx0 = Math.max(Math.floor(ax), this.ox), sx1 = Math.min(Math.ceil(bx), this.ox + this.w - 1);
     const sy0 = Math.max(Math.floor(ay), this.oy), sy1 = Math.min(Math.ceil(by), this.oy + this.h - 1);
+    if (this.sn === 0 && this.cs === 1) {
+      // not rotated (nearly always): the same local coordinates as fromX / fromY, without the method calls
+      const tx = this.tx, ty = this.ty, fx = this.fx;
+      for (let sy = sy0; sy <= sy1; sy++) {
+        const ly = sy + 0.5 - ty;
+        for (let sx = sx0; sx <= sx1; sx++) fn((sx + 0.5 - tx) * fx, ly, sx, sy);
+      }
+      return;
+    }
     for (let sy = sy0; sy <= sy1; sy++)
       for (let sx = sx0; sx <= sx1; sx++) {
         const cx = sx + 0.5, cy = sy + 0.5;
@@ -126,6 +143,30 @@ export class Painter {
    */
   shade(x0, y0, x1, y1, fn) {
     const o = OUT;
+    if (this.sn === 0 && this.cs === 1 && this.ox === 0 && this.oy === 0 && this.put === PUT) {
+      // the same as below for an unrotated painter on a frame at the origin, with each() and put() inlined
+      let ax = Infinity, bx = -Infinity, ay = Infinity, by = -Infinity;
+      for (let k = 0; k < 4; k++) {
+        const x = k & 1 ? x1 : x0, y = k & 2 ? y1 : y0, sx = this.toX(x, y), sy = this.toY(x, y);
+        if (sx < ax) ax = sx; if (sx > bx) bx = sx; if (sy < ay) ay = sy; if (sy > by) by = sy;
+      }
+      const W = this.w, C = this.C, tx = this.tx, ty = this.ty, fx = this.fx, fade = this.fade;
+      const sx0 = Math.max(Math.floor(ax), 0), sx1 = Math.min(Math.ceil(bx), W - 1);
+      const sy0 = Math.max(Math.floor(ay), 0), sy1 = Math.min(Math.ceil(by), this.h - 1);
+      for (let sy = sy0; sy <= sy1; sy++) {
+        const ly = sy + 0.5 - ty, row = sy * W, by4 = (sy & 3) << 2;
+        for (let sx = sx0; sx <= sx1; sx++) {
+          o.c = 0; o.a = 1; o.l = 0; o.k = 0;
+          const c = fn((sx + 0.5 - tx) * fx, ly, o) || o.c;
+          if (c) {
+            const a = o.a * fade;
+            if (!(a < 1 && a <= BAYER[by4 | (sx & 3)])) C[row + sx] = c;
+          }
+          if (o.k > 0) this.add(sx, sy, o.l || c, o.k);
+        }
+      }
+      return;
+    }
     this.each(x0, y0, x1, y1, (lx, ly, sx, sy) => {
       o.c = 0; o.a = 1; o.l = 0; o.k = 0;
       const c = fn(lx, ly, o) || o.c;
@@ -170,10 +211,11 @@ export class Painter {
   /** Filled disc. c and a may be functions of (d: 0 center to 1 rim, angle). */
   circle(cx, cy, r, c, a = 1) {
     if (r < 0.6) return this.dot(cx, cy, call(c, 0, 0), call(a, 0, 0));
+    const angled = usesAngle(c) || usesAngle(a);
     this.shade(cx - r, cy - r, cx + r, cy + r, (x, y, o) => {
       const dx = x - cx, dy = y - cy, d2 = dx * dx + dy * dy;
       if (d2 > r * r) return;
-      const d = Math.sqrt(d2) / r, ang = Math.atan2(dy, dx);
+      const d = Math.sqrt(d2) / r, ang = angled ? Math.atan2(dy, dx) : 0;
       o.c = call(c, d, ang);
       o.a = call(a, d, ang);
     });
@@ -181,21 +223,22 @@ export class Painter {
   /** Ellipse. c and a may be functions of (d: 0 center to 1 rim, angle). */
   ellipse(cx, cy, rx, ry, c, a = 1) {
     if (rx <= 0 || ry <= 0) return;
+    const angled = usesAngle(c) || usesAngle(a);
     this.shade(cx - rx, cy - ry, cx + rx, cy + ry, (x, y, o) => {
       const dx = (x - cx) / rx, dy = (y - cy) / ry, d2 = dx * dx + dy * dy;
       if (d2 > 1) return;
-      const d = Math.sqrt(d2), ang = Math.atan2(dy, dx);
+      const d = Math.sqrt(d2), ang = angled ? Math.atan2(dy, dx) : 0;
       o.c = call(c, d, ang);
       o.a = call(a, d, ang);
     });
   }
   /** Ring from radius r - w to r. c and a may be functions of (v: 0 inner to 1 outer, angle). */
   ring(cx, cy, r, w, c, a = 1) {
-    const r0 = Math.max(0, r - w);
+    const r0 = Math.max(0, r - w), angled = usesAngle(c) || usesAngle(a);
     this.shade(cx - r, cy - r, cx + r, cy + r, (x, y, o) => {
       const dx = x - cx, dy = y - cy, d2 = dx * dx + dy * dy;
       if (d2 > r * r || d2 < r0 * r0) return;
-      const v = w > 0 ? (Math.sqrt(d2) - r0) / (r - r0 || 1) : 1, ang = Math.atan2(dy, dx);
+      const v = w > 0 ? (Math.sqrt(d2) - r0) / (r - r0 || 1) : 1, ang = angled ? Math.atan2(dy, dx) : 0;
       o.c = call(c, v, ang);
       o.a = call(a, v, ang);
     });
@@ -224,6 +267,15 @@ export class Painter {
   rect(x, y, w, h, c, a = 1) {
     if (this.sn === 0) {
       const X0 = Math.round(x), Y0 = Math.round(y), X1 = Math.round(x + w), Y1 = Math.round(y + h);
+      if (this.cs === 1) {
+        // unrotated: cellX / cellY of a whole cell are tx + (xx + 0.5) * fx and ty + yy + 0.5, floored
+        const tx = this.tx, ty = this.ty, fx = this.fx;
+        for (let yy = Y0; yy < Y1; yy++) {
+          const sy = Math.floor(ty + (yy + 0.5));
+          for (let xx = X0; xx < X1; xx++) this.put(Math.floor(tx + (xx + 0.5) * fx), sy, c, a);
+        }
+        return;
+      }
       for (let yy = Y0; yy < Y1; yy++) for (let xx = X0; xx < X1; xx++) this.put(this.cellX(xx, yy), this.cellY(xx, yy), c, a);
       return;
     }
@@ -236,11 +288,12 @@ export class Painter {
   poly(pts, c, a = 1) {
     let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
     for (const [x, y] of pts) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
-    const n = pts.length;
+    const n = pts.length, P = new Float64Array(n * 2);
+    for (let i = 0; i < n; i++) (P[2 * i] = pts[i][0]), (P[2 * i + 1] = pts[i][1]);
     this.shade(x0, y0, x1, y1, (x, y, o) => {
       let inside = false;
       for (let i = 0, j = n - 1; i < n; j = i++) {
-        const [xi, yi] = pts[i], [xj, yj] = pts[j];
+        const xi = P[2 * i], yi = P[2 * i + 1], xj = P[2 * j], yj = P[2 * j + 1];
         if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
       }
       if (!inside) return;
@@ -254,15 +307,29 @@ export class Painter {
   /** Radial glow into the light buffer: k at the center, falling to 0 at radius r. */
   glow(x, y, r, c, k = 0.5) {
     if (r < 1 || k <= 0.004) return;
-    const cx = this.toX(x, y), cy = this.toY(x, y);
-    const x0 = Math.floor(cx - r), x1 = Math.ceil(cx + r), y0 = Math.floor(cy - r), y1 = Math.ceil(cy + r);
+    // what add() does to every pixel, done here once: its strength factor, the frame's bounds, and nothing at all
+    // when even the centre would be too faint (a painter with light 0)
+    const m = this.fade * this.lightK;
+    if (k * m <= 0.004) return;
+    const cx = this.toX(x, y), cy = this.toY(x, y), ox = this.ox, oy = this.oy, W = this.w, L = this.L;
+    // only pixels nearer than R can get any light (the rim fades below add()'s threshold): visit the rows and
+    // spans of that disc, a pixel wider all round, and test each pixel exactly as before
+    const R = r * (1 - Math.sqrt(0.004 / (k * m))) + 1;
+    const y0 = Math.max(Math.floor(cy - R), oy), y1 = Math.min(Math.ceil(cy + R), oy + this.h - 1);
+    const cr = c & 255, cg = (c >>> 8) & 255, cb = (c >>> 16) & 255;
     for (let sy = y0; sy <= y1; sy++) {
-      const dy = (sy + 0.5 - cy) / r;
+      const dy = (sy + 0.5 - cy) / r, row = (sy - oy) * W - ox, ey = sy + 0.5 - cy, hw = Math.sqrt(Math.max(0, R * R - ey * ey)) + 1;
+      const x0 = Math.max(Math.floor(cx - hw), ox), x1 = Math.min(Math.ceil(cx + hw), ox + W - 1);
       for (let sx = x0; sx <= x1; sx++) {
         const dx = (sx + 0.5 - cx) / r, d = dx * dx + dy * dy;
         if (d >= 1) continue;
-        const f = 1 - Math.sqrt(d);
-        this.add(sx, sy, c, f * f * k);
+        const f = 1 - Math.sqrt(d), kk = f * f * k * m;
+        if (kk <= 0.004) continue;
+        const i = row + sx, q = L[i];
+        const R = Math.min(255, (q & 255) + cr * kk) | 0;
+        const G = Math.min(255, ((q >>> 8) & 255) + cg * kk) | 0;
+        const B = Math.min(255, ((q >>> 16) & 255) + cb * kk) | 0;
+        L[i] = (255 << 24) | (B << 16) | (G << 8) | R;
       }
     }
   }
@@ -271,8 +338,9 @@ export class Painter {
     if (r < 1 || k <= 0.004) return;
     const ax = this.toX(x0, y0), ay = this.toY(x0, y0), bx = this.toX(x1, y1), by = this.toY(x1, y1);
     const dx = bx - ax, dy = by - ay, L2 = dx * dx + dy * dy || 1e-9;
-    const X0 = Math.floor(Math.min(ax, bx) - r), X1 = Math.ceil(Math.max(ax, bx) + r);
-    const Y0 = Math.floor(Math.min(ay, by) - r), Y1 = Math.ceil(Math.max(ay, by) + r);
+    if (k * this.fade * this.lightK <= 0.004) return;
+    const X0 = Math.max(Math.floor(Math.min(ax, bx) - r), this.ox), X1 = Math.min(Math.ceil(Math.max(ax, bx) + r), this.ox + this.w - 1);
+    const Y0 = Math.max(Math.floor(Math.min(ay, by) - r), this.oy), Y1 = Math.min(Math.ceil(Math.max(ay, by) + r), this.oy + this.h - 1);
     for (let sy = Y0; sy <= Y1; sy++)
       for (let sx = X0; sx <= X1; sx++) {
         const px = sx + 0.5, py = sy + 0.5, u = clamp(((px - ax) * dx + (py - ay) * dy) / L2);
@@ -285,10 +353,17 @@ export class Painter {
   /** Glow hugging a circle of radius R (a shockwave's light), falling off over width r. */
   glowRing(x, y, R, r, c, k = 0.5) {
     if (r < 1 || k <= 0.004) return;
+    if (k * this.fade * this.lightK <= 0.004) return;
     const cx = this.toX(x, y), cy = this.toY(x, y), E = R + r;
-    for (let sy = Math.floor(cy - E); sy <= Math.ceil(cy + E); sy++)
-      for (let sx = Math.floor(cx - E); sx <= Math.ceil(cx + E); sx++) {
-        const d = Math.abs(Math.hypot(sx + 0.5 - cx, sy + 0.5 - cy) - R) / r;
+    // pixels well inside or outside the band (by a margin far above rounding) are skipped before the exact test
+    const lo = Math.max(0, R - r - 0.01), lo2 = lo * lo, hi2 = (E + 0.01) * (E + 0.01);
+    const sy0 = Math.max(Math.floor(cy - E), this.oy), sy1 = Math.min(Math.ceil(cy + E), this.oy + this.h - 1);
+    const sx0 = Math.max(Math.floor(cx - E), this.ox), sx1 = Math.min(Math.ceil(cx + E), this.ox + this.w - 1);
+    for (let sy = sy0; sy <= sy1; sy++)
+      for (let sx = sx0; sx <= sx1; sx++) {
+        const ex = sx + 0.5 - cx, ey = sy + 0.5 - cy, e2 = ex * ex + ey * ey;
+        if (e2 < lo2 || e2 > hi2) continue;
+        const d = Math.abs(Math.sqrt(e2) - R) / r;
         if (d >= 1) continue;
         const f = 1 - d;
         this.add(sx, sy, c, f * f * k);
@@ -351,3 +426,4 @@ export class Painter {
           this.dot(x + mx, y + my, call(c, mx, my), call(a, mx, my));
   }
 }
+PUT = Painter.prototype.put;

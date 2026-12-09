@@ -2,14 +2,18 @@
 // This is the entry point: it wires the modules together, in an order that matters (see boot), and starts the
 // frame loop. Everything is drawn into a pixelfx frame; pixelfx is MIT licensed (see third_party/pixelfx).
 import { initDevice } from "./device/device.js";
+import { initSession } from "./device/session.js";
 import { initEngine } from "./audio/engine-setup.js";
 import { initAudioUnlock } from "./audio/synth.js";
+import { initMenuMusic } from "./audio/menu-music.js";
 import { resize } from "./core/screen.js";
 import { initDebugMenu, initDebugState } from "./debug/debug-menu.js";
 import { spawnBird } from "./entities/birds.js";
 import { initInput } from "./game/input.js";
 import { frame } from "./game/loop.js";
 import { initFeatureLinks, initProgress } from "./game/progress-setup.js";
+import { initBet } from "./progress/bet.js";
+import { initExtrasB } from "./game/extras-b.js";
 import { zone } from "./game/state.js";
 import { initGuideCard } from "./ui/guide-card.js";
 import { initHornButton } from "./ui/horn-button.js";
@@ -19,6 +23,7 @@ import { startZone, zoneIndexAt, zoneStart } from "./world/zones.js";
 
 function boot() {
   initAudioUnlock();
+  initMenuMusic();
   initEngine();
   initDebugState();
   initDebugMenu();
@@ -27,9 +32,12 @@ function boot() {
   initGuideCard();
   initHornButton();
   initDevice();
+  initSession();
   initProgress();
   initFeatureLinks();
   initWorkshop();
+  initBet();
+  initExtrasB();
   applyLang();
   addEventListener("resize", resize);
   resize();

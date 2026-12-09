@@ -5,8 +5,10 @@ import { clamp } from "../core/util.js";
 import { COL } from "../data/palettes.js";
 import { gravity } from "../entities/droppings.js";
 import { run, world } from "../game/state.js";
+import { dareOn } from "../game/dares.js";
 
 export function drawMarkers() {
+  if (dareOn("shadows")) return; // the "no shadows" dare (game/dares.js)
   const p = painter(),
     g = gravity();
   for (const q of world.droppings) {

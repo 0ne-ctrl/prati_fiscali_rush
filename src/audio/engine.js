@@ -481,7 +481,9 @@ export function makeEngine(api) {
     downT = 0,
     blipT = 0,
     wasTurbo = false,
-    dieT = 0;
+    dieT = 0,
+    // the engine has stalled after a crash: it stays silent until the run is over (no fresh voice while "dying")
+    stalled = false;
   // the in-game level: louder than the garage preview, because in a run it has music, birds and effects around it
   const LEVEL = 0.08;
   const modeLevel = () => (api.music() ? 0.88 : 1);
@@ -496,10 +498,12 @@ export function makeEngine(api) {
         fadeOut(V, s.paused ? 0.12 : 0.35);
         V = null;
       }
+      stalled = false;
       prevSpeed = s.speed;
       prevX = prevLane = null;
       return;
     }
+    if (stalled) return;
     const id = s.car;
     if (V && vid !== id) {
       fadeOut(V, 0.1);
@@ -572,6 +576,7 @@ export function makeEngine(api) {
       if (dieT > 0.9) {
         fadeOut(V, 0.3);
         V = null;
+        stalled = true;
         return;
       }
     }

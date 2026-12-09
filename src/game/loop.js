@@ -3,6 +3,7 @@ import { rainSound } from "../audio/ambience.js";
 import { engine } from "../audio/engine-setup.js";
 import { music } from "../audio/music.js";
 import { $ } from "../core/dom.js";
+import { view } from "../core/screen.js";
 import { clamp } from "../core/util.js";
 import { save } from "../data/save.js";
 import { debug, trackFps } from "../debug/debug-menu.js";
@@ -36,7 +37,7 @@ export function frame(now) {
       steerMax: STEER_SPEED * playerCar().steer,
     });
     step(dt);
-    draw();
+    drawUnlessStill();
   } catch (err) {
     reportFault(err);
   }
@@ -56,6 +57,22 @@ function step(dt) {
     left -= s;
   }
 }
+// While the game stands still (paused, or a guide card open) the picture does not change: it is drawn again only
+// when it might have, after a resize, while the guide's arrow bobs, and a couple of times a second for anything else
+// (a setting changed from the pause screen), instead of 60 times a second. That saves the battery.
+let stillDrawn = null;
+function drawUnlessStill() {
+  if (!game.paused && !hint.id) {
+    stillDrawn = null;
+    draw();
+    return;
+  }
+  const now = performance.now(),
+    key = view.sizeNo + "|" + hint.id + "|" + Math.floor(now / (hint.id && hint.x !== null ? 140 : 500));
+  if (key === stillDrawn) return;
+  stillDrawn = key;
+  draw();
+}
 // a fault is written to the console, the first few times only so a repeating one cannot flood it
 let faults = 0;
 function reportFault(err) {
@@ -72,6 +89,8 @@ export function setPause(v) {
   music.setPaused(v);
   game.paused = v;
   $("pause").hidden = !v;
+  // a guide card open when the game pauses (the app sent to the background) waits under the pause screen, unseen
+  $("hint").style.visibility = v ? "hidden" : "";
   if (v) $("resume").focus({ preventScroll: true });
   else game.lastFrameAt = performance.now();
 }

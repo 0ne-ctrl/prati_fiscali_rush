@@ -28,8 +28,9 @@ export function initInput() {
   cab.addEventListener("pointermove", (e) => {
     const f = fingers.get(e.pointerId);
     if (!f) return;
-    // while a hint card is up the car stays where it is, whatever the fingers still on the screen do
-    if (hint.id) {
+    // while a hint card is up or the game is paused the car stays where it is, whatever the fingers still on the
+    // screen do (they are re-anchored, so a drag during the pause does not jump the car on Resume)
+    if (hint.id || game.paused) {
       player.ftx = null;
       f.lx = f.sx0 = e.clientX;
       f.sy0 = e.clientY;

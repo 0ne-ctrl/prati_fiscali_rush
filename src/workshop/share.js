@@ -49,7 +49,7 @@ function drawCard(r) {
     align: "center",
     shadow: hex("#8a2c14"),
   });
-  p.text("JONIO - ROMA", CARD_W / 2, 28, hex("#ffe6b0"), { align: "center" });
+  p.text(tr("cu_cardRoute"), CARD_W / 2, 28, hex("#ffe6b0"), { align: "center" });
   // the last frame of the run, without the score bar
   const sh = 196,
     sy = 37,
@@ -88,7 +88,13 @@ function drawCard(r) {
     { align: "center" },
   );
   p.text(tr("cu_cardBeat"), CARD_W / 2, 308, gold, { font: "big", align: "center", shadow: hex("#8a2c14") });
-  p.text("0NE-CTRL.GITHUB.IO/PRATI_FISCALI_RUSH", CARD_W / 2, 328, hex("#ffe6b0"), { align: "center" });
+  // the URL starts with a zero, which the small font draws almost like an O: that one character is the big font's
+  // slashed zero, so nobody reads "ONE-CTRL"
+  const rest = "NE-CTRL.GITHUB.IO/PRATI_FISCALI_RUSH",
+    linkX = Math.round(CARD_W / 2 - (6 + p.measure(rest)[0]) / 2),
+    linkCol = hex("#ffe6b0");
+  p.text("0", linkX, 326, linkCol, { font: "big" });
+  p.text(rest, linkX + 6, 328, linkCol);
   const img = new ImageData(CARD_W, CARD_H);
   composite(f, img.data, null);
   view.frame = keep;

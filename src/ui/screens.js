@@ -4,14 +4,15 @@
 import { KEYS, writeText } from "../core/storage.js";
 import { deviceLang } from "../device/device.js";
 import { music } from "../audio/music.js";
+import { syncMenuMusic } from "../audio/menu-music.js";
 import { sfx } from "../audio/sfx.js";
 import { initAudio, musicOn } from "../audio/synth.js";
 import { $ } from "../core/dom.js";
 import { save, storeSave } from "../data/save.js";
-import { settings } from "../data/settings.js";
+import { settings, setReduceMotion } from "../data/settings.js";
 import { renderDebugMenu } from "../debug/debug-menu.js";
 import { DIFFICULTY_IDS, setDifficulty } from "../game/difficulty.js";
-import { goToTitle, quitToMenu, startRun } from "../game/flow.js";
+import { goToTitle, overJustOpened, quitToMenu, startRun } from "../game/flow.js";
 import { setPause } from "../game/loop.js";
 import { progress } from "../game/progress-setup.js";
 import { game, run, tutorial, zone } from "../game/state.js";
@@ -19,6 +20,9 @@ import { forgetHints, hintCount, hintsOn, setHintsOn } from "../game/hints.js";
 import { showTutorialStep, startTutorial } from "../game/tutorial.js";
 import { tr } from "../i18n/index.js";
 import { closeShop, openShop, renderShop } from "./shop.js";
+import { showBet } from "../progress/bet.js";
+import { extrasLangB } from "../game/extras-b.js";
+import { showFestivalSwitch, toggleFestivalSwitch } from "./festival-switch.js";
 import { rebuildScenery } from "../world/scenery.js";
 import { startZone, zoneIndexAt, zoneStart } from "../world/zones.js";
 
@@ -31,12 +35,15 @@ export function applyLang() {
   for (const m of document.querySelectorAll(".mute:not(.tutb)")) m.textContent = tr("a" + settings.audioMode);
   showTutorialStep({ quiet: true });
   showHintOptions();
+  showMotion();
   $("t-best").textContent = game.best ? tr("best") + game.best : "";
   showXmas();
   $("t-card").hidden = tutorial.seen; // the rules card only until the first tutorial; afterwards the home screen stays compact
   if (game.screen === "over") $("o-best").textContent = game.newBest ? tr("newBest") : tr("best") + game.best;
   showWallet();
   showStartZone();
+  showBet();
+  extrasLangB();
   deviceLang(settings.lang);
   showDifficulty();
   if (!$("shop").hidden) renderShop();
@@ -46,12 +53,14 @@ export function applyLang() {
 // the Christmas switch on the home screen, and what it changes around the canvas (the title's colours, the
 // line under it); everything in the picture reads settings.xmas as it draws (render/xmas.js)
 function showXmas() {
+  if (showFestivalSwitch()) return; // in a festival's season the switch is that festival's (ui/festival-switch.js)
   const b = $("xmasbtn");
   b.setAttribute("aria-checked", String(settings.xmas));
   $("cab").classList.toggle("xmas", settings.xmas);
   $("t-where").innerHTML = tr(settings.xmas ? "xWhere" : "where");
 }
 function toggleXmas() {
+  if (toggleFestivalSwitch()) return applyLang();
   settings.xmas = !settings.xmas;
   writeText(KEYS.xmas, settings.xmas ? "1" : "0");
   initAudio();
@@ -64,6 +73,12 @@ function showHintOptions() {
   $("hintbtn").textContent = tr("hints") + (hintsOn() ? tr("hintsOn") : tr("hintsOff"));
   const [seen, all] = hintCount();
   $("guidecount").textContent = tr("guideCount") + seen + "/" + all;
+}
+// the options' reduce-motion switch (data/settings.js keeps the setting; the game reads settings.reduceMotion)
+function showMotion() {
+  const b = $("motionbtn");
+  b.textContent = tr(settings.reduceMotion ? "mo1" : "mo0");
+  b.setAttribute("aria-checked", String(settings.reduceMotion));
 }
 export function showWallet() {
   $("t-wallet").textContent = tr("wallet") + save.coins;
@@ -139,6 +154,11 @@ export function initButtons() {
     setHintsOn(!hintsOn());
     showHintOptions();
   });
+  $("motionbtn").addEventListener("click", () => {
+    setReduceMotion(!settings.reduceMotion);
+    sfx.click();
+    showMotion();
+  });
   $("zonebtn").addEventListener("click", cycleStartZone);
   $("diffbtn").addEventListener("click", cycleDifficulty);
   $("xmasbtn").addEventListener("click", toggleXmas);
@@ -158,6 +178,15 @@ export function initButtons() {
     $("title").hidden = false;
   });
   $("opts").addEventListener("pointerdown", (e) => e.stopPropagation());
+  // (capture phase: runs before the buttons' own handlers, and a stray tap in the first moments does nothing. Only
+  // real taps: the Android back button's click on "Menu", device/session.js, goes through)
+  $("over").addEventListener(
+    "click",
+    (e) => {
+      if (e.isTrusted && overJustOpened()) e.stopPropagation();
+    },
+    true,
+  );
   $("menubtn").addEventListener("click", () => {
     sfx.click();
     goToTitle();
@@ -172,7 +201,10 @@ export function initButtons() {
       writeText(KEYS.audio, settings.audioMode);
       initAudio();
       if (musicOn() && (game.screen === "play" || game.screen === "count")) music.start();
-      else music.stop(0.1);
+      else {
+        music.stop(0.1);
+        syncMenuMusic(); // the home loop or the shop's theme, if music is on and the screen has one
+      }
       sfx.click();
       applyLang();
     });

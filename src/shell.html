@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#2b1410">
+<meta name="pfr-build" content="dev">
 <link rel="manifest" href="manifest.webmanifest?v=2">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -52,6 +53,7 @@ h1{font-weight:700;font-size:clamp(34px,11vw,46px);line-height:1.05;margin:0;col
 .where{margin:0;font-size:13px;color:#ffe6b0}
 h1.long{font-size:clamp(24px,8.4vw,40px)}
 .row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.row[hidden]{display:none}
 .lang{display:flex;padding:0;min-height:44px;border:2px solid #e3a948;background:transparent;cursor:pointer;font:700 12px Silkscreen,ui-monospace,monospace}
 .lang span{display:grid;place-items:center;padding:0 12px;color:var(--ink)}
 .lang span.on{background:#e3a948;color:#3a1408}
@@ -82,13 +84,13 @@ h1.name{font-size:clamp(24px,7.2vw,40px);text-align:center}
 .big{font:700 18px Silkscreen,ui-monospace,monospace;padding:14px 26px;min-height:54px;min-width:180px;background:var(--gold);color:#3a1408;border:0;border-radius:2px;box-shadow:0 5px 0 #a8551e,inset 0 -3px 0 #e8b84e;cursor:pointer}
 .big:active{transform:translateY(3px);box-shadow:0 2px 0 #a8551e,inset 0 -3px 0 #e8b84e}
 .mute{font:400 12px Silkscreen,ui-monospace,monospace;min-height:44px;padding:10px 16px;background:transparent;color:var(--ink);border:2px solid #e3a948;cursor:pointer}
-.zbtn{font:400 11px Silkscreen,ui-monospace,monospace;min-height:36px;padding:6px 8px;background:rgba(227,169,72,.18);color:var(--gold);border:2px solid #e3a948;cursor:pointer}
+.zbtn{font:400 11px Silkscreen,ui-monospace,monospace;min-height:44px;padding:6px 8px;background:rgba(227,169,72,.18);color:var(--gold);border:2px solid #e3a948;cursor:pointer}
 .zbtn[hidden]{display:none}
 .zbtn.hard{background:rgba(200,32,42,.35);border-color:#ff8a6a;color:#ffe6b0}
 button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .score{font-size:clamp(40px,13vw,56px);line-height:1;color:var(--gold);font-weight:700;margin:0;text-shadow:3px 3px 0 #8a2c14}
 .small{font-size:11px;color:#ffe6b0;margin:0;opacity:.85}
-.tutb{min-height:36px;padding:6px 14px}
+.tutb{min-height:44px;padding:8px 14px}
 /* the guide card (ui/guide-card.js): the lessons of the first drive and the first-time hints. A hint stands the run
    still and a tap anywhere closes it; a lesson (.live) lets every touch through but its button. An arrow on the
    thing it explains is drawn in the frame. Above the run and its HUD, under the pause and debug panels. */
@@ -104,7 +106,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .hcard p{margin:0}.hcard p b{color:var(--gold)}
 .hfoot{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:4px}
 .hfoot span{font-size:10px;color:#ffe6b0;opacity:.85}.hfoot span b{color:var(--gold)}.hfoot span[hidden]{display:none}
-#h-off{margin-left:auto;font:400 10px Silkscreen,ui-monospace,monospace;min-height:34px;padding:4px 8px;background:transparent;color:var(--ink);border:2px solid #8a5a2a;cursor:pointer;flex:none}
+#h-off{margin-left:auto;font:400 10px Silkscreen,ui-monospace,monospace;min-height:44px;min-width:44px;padding:4px 10px;background:transparent;color:var(--ink);border:2px solid #8a5a2a;cursor:pointer;flex:none}
 #pause{z-index:3}
 .credit{position:absolute;bottom:8px;left:0;right:0;font-size:10px;color:#ffe6b0;opacity:.75;margin:0}
 .credit a{color:inherit}
@@ -131,18 +133,20 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 #dbg-btn[hidden]{display:none}
 #dbg{z-index:4}
 .dgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
-.dbtn{font:400 11px/1.25 Silkscreen,ui-monospace,monospace;min-height:42px;padding:4px;background:rgba(255,244,220,.07);color:var(--ink);border:2px solid #8a5a2a;cursor:pointer}
+.dbtn{font:400 11px/1.25 Silkscreen,ui-monospace,monospace;min-height:44px;padding:4px;background:rgba(255,244,220,.07);color:var(--ink);border:2px solid #8a5a2a;cursor:pointer}
 .dbtn.on{background:#e3a948;color:#3a1408;border-color:#e3a948}
 .dbtn:active{background:#e3a948;color:#3a1408}
 .dsect{margin:14px 0 0;padding:4px 6px;font-size:13px;color:#3a1408;background:#e3a948;text-align:left}
 .dsect:first-child{margin-top:0}
 .dhint{margin:0;font-size:10px;color:#ffe6b0;opacity:.8;text-align:left}
 @media (prefers-reduced-motion:reduce){.big:active{transform:none}}
+.calm .big:active,.calm .tile:active{transform:none}
+.calm #hornbtn.rdy,.calm #hornbtn.honk,.calm .hcard.ok{animation:none}
 /* progress: daily missions, trophies, stats (progress.js) */
 .progbtn{position:relative}
 .pdot{position:absolute;top:-7px;right:-7px;width:16px;height:16px;border-radius:50%;background:#e8483c;color:#fff;font:700 10px/16px Silkscreen,ui-monospace,monospace;text-align:center}
 .ptabs{display:flex;gap:6px;width:100%;max-width:340px}
-.ptab{flex:1;font:700 11px Silkscreen,ui-monospace,monospace;min-height:40px;padding:4px;background:transparent;color:var(--ink);border:2px solid #e3a948;cursor:pointer}
+.ptab{flex:1;font:700 11px Silkscreen,ui-monospace,monospace;min-height:44px;padding:4px;background:transparent;color:var(--ink);border:2px solid #e3a948;cursor:pointer}
 .ptab.on{background:#e3a948;color:#3a1408}
 .phint{margin:0;font-size:11px;color:#ffe6b0;text-align:left;line-height:1.5}
 .item.mis.done{border-color:#4ab870;background:rgba(74,184,112,.12)}
@@ -150,7 +154,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .pbar{position:relative;height:18px;background:rgba(0,0,0,.35);border:2px solid #8a5a2a;margin:6px 0 4px}
 .pbar i{position:absolute;left:0;top:0;bottom:0;background:#e3a948}
 .pbar span{position:relative;display:block;font-size:10px;line-height:14px;text-align:center;color:#fff4dc;text-shadow:1px 1px 0 #2b1410}
-.pswap{font:400 11px Silkscreen,ui-monospace,monospace;min-height:36px;padding:4px 10px;margin-top:4px;background:transparent;color:var(--ink);border:2px solid #8a5a2a;cursor:pointer}
+.pswap{font:400 11px Silkscreen,ui-monospace,monospace;min-height:44px;min-width:44px;padding:4px 12px;margin-top:4px;background:transparent;color:var(--ink);border:2px solid #8a5a2a;cursor:pointer}
 .item.tro{grid-template-columns:44px minmax(0,1fr)}
 .item canvas.medal{width:39px;height:54px;align-self:start}
 .item.tro.off b{color:#d8c0a0}
@@ -169,8 +173,9 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 #title .card[hidden]{display:none}
 .tbest{margin-left:10px;color:#ffe6b0}
 .tbest:empty{display:none}
-.runopts{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;max-width:320px}
-.runopts .zbtn{min-height:40px;padding:6px 10px}
+.runopts{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;width:100%;max-width:300px}
+.runopts .zbtn{flex:1 1 auto;min-height:44px;padding:6px 10px;background:rgba(43,20,16,.88);color:var(--ink);box-shadow:0 3px 0 #8a4418}
+.runopts .zbtn.hard{background:rgba(140,20,28,.92);color:#ffe6b0}
 .tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%;max-width:300px}
 .tile{position:relative;font:700 12px Silkscreen,ui-monospace,monospace;min-height:48px;padding:6px 8px;background:rgba(43,20,16,.7);color:var(--ink);border:2px solid #e3a948;box-shadow:0 3px 0 #8a4418;cursor:pointer}
 .tile:active{transform:translateY(2px);box-shadow:0 1px 0 #8a4418}
@@ -181,9 +186,58 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .ostats{grid-template-columns:auto auto auto auto;gap:2px 10px;font-size:12px}
 .optlist .orow{justify-content:flex-start}
 .optlist a{color:inherit}
+/* feature group A: the cousin's bet (progress/bet.js): its home button, its sheet and the line on the game-over screen */
+.zbtn.on,.zbtn.sel{background:#e3a948;color:#3a1408}
+.zbtn:disabled{opacity:.4;cursor:default}
+.betgoals{display:grid;gap:6px}
+.betgoals .zbtn{text-align:left}
+.betstakes{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.betcz{margin:0;font-size:12px;line-height:1.45;color:var(--ink);text-align:left;background:rgba(43,20,16,.7);border:2px solid #e3a948;padding:8px 10px}
+#bet .big:disabled{opacity:.5}
+#bet .shop-h h2{font-size:clamp(14px,4.4vw,18px);white-space:nowrap}
+/* a gold shadow at the list's foot while there is more below (the cover scrolls with the text and hides it at the end) */
+#bet .list{background:linear-gradient(rgba(36,16,12,0),#24100c 60%) center bottom/100% 22px no-repeat local,radial-gradient(farthest-side at 50% 100%,rgba(227,169,72,.55),rgba(227,169,72,0)) center bottom/100% 10px no-repeat scroll}
+.obet{max-width:300px;font-size:11px;line-height:1.45;margin:0}
+.obet.won{color:#ffd860}
+.obet.lost{color:#ff8a6a}
+.obet[hidden]{display:none}
+/* end of feature group A */
+/* feature group B: the dares (sfizi) sheet, the Rome stickers album, the festival switch, the broken horn */
+.item.dare{grid-template-columns:minmax(0,1fr) auto}
+.item.dare.on{border-color:#ff8aa0;background:rgba(255,138,160,.12)}
+.item.dare .buy{min-width:64px}
+.item.dare:not(.on) .buy{background:transparent;color:var(--ink);border:2px solid #8a5a2a;box-shadow:none}
+.dr-total{color:var(--gold)}
+.stk-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.stk{display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 2px;background:rgba(255,244,220,.07);border:2px solid #8a5a2a;text-align:center;min-width:0}
+.stk canvas{width:100%;max-width:72px;aspect-ratio:1;image-rendering:pixelated}
+.stk b{font-size:9px;line-height:1.2;color:var(--ink);overflow-wrap:normal;word-break:normal;max-width:100%}
+@media (max-width:440px){.stk b{font-size:8px}}
+@media (max-width:340px){.stk-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+#album .shop-h{gap:8px}
+#album .shop-h h2{font-size:clamp(16px,5.6vw,22px);white-space:nowrap;min-width:0}
+.stk span{font-size:8px;color:#ffe6b0;opacity:.85}
+.stk.r1{border-color:#4ab870}.stk.r2{border-color:#a85ad8}.stk.r3{border-color:#ffc626;background:rgba(255,198,38,.14)}
+.stk.off{border-color:#5a4030;background:transparent}.stk.off b{color:#8a6a4a}
+.stk.new{box-shadow:0 0 0 2px #fff}
+#albumbtn{position:relative;flex:none;min-height:40px;padding:6px 10px}
+#al-count{flex:none;font-size:14px;color:var(--gold);margin:0}
+.oextra{max-width:300px;font-size:11px;line-height:1.45;margin:0;color:#ffb0c0}
+.oextra[hidden]{display:none}
+.xsw.f-carnevale .xtree{width:14px;height:14px;background:conic-gradient(#e8302a 0 25%,#f0d040 0 50%,#3a9a4a 0 75%,#4aa8ff 0);clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
+.xsw.f-ferragosto .xtree{width:16px;height:16px;background:radial-gradient(circle,#fff2a0 0 28%,#ffb020 29% 40%,transparent 41%),repeating-conic-gradient(#ffd040 0 12deg,transparent 12deg 30deg);clip-path:circle(50%)}
+.xsw.f-nataleRoma .xtree{width:14px;height:14px;background:none;border:3px solid #5aa04a;border-bottom-color:#c8202a;border-radius:50%;clip-path:none;box-sizing:border-box}
+#cab.fest-carnevale h1.name{color:#fff8f0;text-shadow:2px 2px 0 #e8302a,4px 4px 0 #3a9a4a,6px 6px 0 rgba(0,0,0,.25)}
+#cab.fest-ferragosto h1.name{color:#fff2a0;text-shadow:3px 3px 0 #e86a1a,6px 6px 0 rgba(0,0,0,.25)}
+#cab.fest-nataleRoma h1.name{color:#ffc626;text-shadow:3px 3px 0 #8a1a2a,6px 6px 0 rgba(0,0,0,.25)}
+#cab[class*=fest-] .where{color:#fff}
+#hornbtn.broke{border-color:#5a4030;box-shadow:0 3px 0 #2a1608;animation:none}
+#hornbtn.broke svg{fill:#6a5038}
+#hornbtn.broke b{display:block;height:100%;background:repeating-linear-gradient(45deg,transparent 0 6px,rgba(216,192,160,.55) 6px 9px);border:0}
+/* end of feature group B */
 @media (max-height:600px){#title .card{display:none}#title h1{font-size:28px}}
 /* short windows (a laptop, a small phone): the first visit's rules card is set tighter so the whole home screen fits */
-@media (min-height:601px) and (max-height:780px){#title{gap:7px;padding:12px 16px 30px}#title h1{font-size:26px}#title .card{font-size:10.5px;line-height:1.35;padding:7px 10px}#title .card p{margin:0 0 4px}#title .big{min-height:46px;padding:10px 26px}#title .tile{min-height:42px}#title .runopts .zbtn{min-height:36px}}
+@media (min-height:601px) and (max-height:780px){#title{gap:7px;padding:12px 16px 30px}#title h1{font-size:26px}#title .card{font-size:10.5px;line-height:1.35;padding:7px 10px}#title .card p{margin:0 0 4px}#title .big{min-height:46px;padding:10px 26px}#title .tile{min-height:44px}}
 /* a phone held sideways in the browser: the game is upright only, so say so instead of showing a cut-off menu */
 #rot{display:none;position:fixed;inset:0;z-index:20;background:#2b1410;color:var(--gold);align-items:center;justify-content:center;text-align:center;padding:20px;font:700 16px/1.5 Silkscreen,ui-monospace,monospace}
 @media (orientation:landscape) and (max-height:480px) and (pointer:coarse){#rot{display:flex}}
@@ -202,7 +256,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 /* workshop, records and share sheet (src/workshop/) */
 .cu-btn{font:400 12px Silkscreen,ui-monospace,monospace;min-height:44px;padding:10px 14px;background:transparent;color:var(--ink);border:2px solid #e3a948;cursor:pointer}
 .cu-btn.gold{background:rgba(227,169,72,.18);color:var(--gold)}
-.tutb.cu-btn{min-height:36px;padding:6px 12px}
+.tutb.cu-btn{min-height:44px;padding:8px 12px}
 .cu-prev{display:flex;align-items:center;justify-content:space-between;gap:6px;width:100%;position:sticky;top:0;z-index:1;background:rgb(36,16,12);padding-bottom:2px}
 .cu-prev canvas{width:210px;height:138px;image-rendering:pixelated;flex:none}
 .cu-arrow{font:700 18px Silkscreen,ui-monospace,monospace;min-width:44px;min-height:44px;background:transparent;color:var(--gold);border:2px solid #8a5a2a;cursor:pointer}
@@ -246,7 +300,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
       </div>
       <p class="wallet"><span class="coin"></span><span id="t-wallet"></span><span class="tbest" id="t-best"></span></p>
       <button class="big" id="go" data-t="go"></button>
-      <div class="runopts"><button class="zbtn" id="zonebtn" hidden></button><button class="zbtn" id="diffbtn"></button></div>
+      <div class="runopts"><button class="zbtn" id="zonebtn" hidden></button><button class="zbtn" id="diffbtn"></button><button class="zbtn" id="betbtn" hidden></button><button class="zbtn" id="daresbtn"></button></div>
       <div class="tiles">
         <button class="tile" id="shopbtn"><span data-t="shop"></span></button>
         <button class="tile" id="wsbtn"><span data-t="cu_ws"></span></button>
@@ -263,12 +317,30 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
         <div class="row orow"><button class="mute"></button></div>
         <h3 data-t="o_lang"></h3>
         <div class="row orow"><button class="lang" aria-label="Lingua / Language"><span data-l="it">IT</span><span data-l="en">EN</span></button></div>
+        <h3 data-t="o_access"></h3>
+        <div class="row orow"><button class="mute tutb" id="motionbtn" role="switch"></button></div>
+        <p class="dhint" data-t="moHint"></p>
+        <h3 data-t="o_app" id="o-app-h" hidden></h3>
+        <div class="row orow" id="o-app" hidden><button class="mute tutb" id="instbtn" type="button"></button></div>
         <h3 data-t="o_help"></h3>
         <div class="row orow"><button class="mute tutb" id="guidebtn" data-t="guideAgain"></button><button class="mute tutb" id="hintbtn"></button></div>
         <p class="dhint"><span data-t="o_helpHint"></span> <span id="guidecount"></span></p>
         <p class="dhint"><span data-t="fx"></span> <a href="https://github.com/patch-gg/pixelfx">pixelfx</a> (MIT License, &copy; 2026 Patch)</p>
       </div>
       <button class="big" id="opt-back" data-t="back"></button>
+    </div>
+    <div class="ov shop" id="bet" hidden>
+      <div class="shop-h"><h2 data-t="bt_title"></h2></div>
+      <div class="list optlist">
+        <p class="betcz" id="bet-cz"></p>
+        <h3 data-t="bt_goal"></h3>
+        <div class="betgoals" id="bet-goals"></div>
+        <h3 data-t="bt_stake"></h3>
+        <div class="betstakes" id="bet-stakes"></div>
+        <p class="dhint" id="bet-hint"></p>
+      </div>
+      <button class="big" id="bet-ok"></button>
+      <button class="mute tutb" id="bet-no" data-t="bt_none"></button>
     </div>
     <div class="ov" id="over" hidden>
       <h1 class="long" data-t="over"></h1>
@@ -283,6 +355,8 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
         <dt data-t="coinsRow"></dt><dd id="o-coins">0</dd>
         <dt data-t="total"></dt><dd id="o-wallet">0</dd>
       </dl>
+      <p class="obet" id="o-bet" hidden></p>
+      <p class="oextra" id="o-extra" hidden></p>
       <div class="oprog" id="o-prog" hidden></div>
       <button class="big" id="again" data-t="again"></button>
       <div class="tiles">
@@ -299,10 +373,21 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
       <button class="big" id="s-back" data-t="back"></button>
     </div>
     <div class="ov shop" id="prog" hidden>
-      <div class="shop-h"><h2 data-tp="prog"></h2></div>
+      <div class="shop-h"><h2 data-tp="prog"></h2><button class="cu-btn gold" id="albumbtn"></button></div>
       <div class="ptabs"><button class="ptab" data-tab="m" data-tp="tabM"></button><button class="ptab" data-tab="t" data-tp="tabT"></button><button class="ptab" data-tab="s" data-tp="tabS"></button></div>
       <div class="list" id="p-list"></div>
       <button class="big" id="p-back" data-tp="back"></button>
+    </div>
+    <!-- feature group B: the dares sheet (ui/dares-sheet.js) and the Rome stickers album (ui/album.js) -->
+    <div class="ov shop" id="dares" hidden>
+      <div class="shop-h"><h2 data-t="dr_title"></h2></div>
+      <div class="list" id="dr-list"></div>
+      <button class="big" id="dr-back" data-t="back"></button>
+    </div>
+    <div class="ov shop" id="album" hidden>
+      <div class="shop-h"><h2 data-t="fg_title"></h2><p id="al-count"></p></div>
+      <div class="list" id="al-list"></div>
+      <button class="big" id="al-back" data-t="back"></button>
     </div>
     <!-- the workshop, the records and the share sheet (src/workshop/). Their children are written without
          spaces between the tags on purpose: the screens are compared byte for byte in the regression runs. -->

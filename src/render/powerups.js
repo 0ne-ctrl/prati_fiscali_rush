@@ -10,6 +10,8 @@ import { COFFEE_TIME } from "../powerups/coffee-break.js";
 import { POWER_UPS, isPowerUp, powerUpT, superMagnetReach } from "../powerups/road-powerups.js";
 import { playerCar } from "../vehicles/vehicles.js";
 import { drawPandoro, isXmas } from "./xmas.js";
+import { drawFestivalTreat } from "./festivals.js";
+import { drawStickerPacket } from "../progress/sticker-art.js";
 
 const HORN_C = { b: "#2a1414", r: "#6a2a20", y: "#f0b830", d: "#a8701c", w: "#fff0b0" };
 const MAGS = ["..rrrr..", ".rrrrrr.", "rrr..rrr", "rr....rr", "rr....rr", "rr....rr", "ww....ww", "ww....ww"];
@@ -39,7 +41,11 @@ function drawRoofIcon(x, y, r) {
 export function drawSpecialItem(p, it, x, y) {
   if (it.k === "cornetto") {
     if (isXmas()) drawPandoro(p, x, y);
-    else drawMaritozzo(p, x, y);
+    else if (!drawFestivalTreat(p, x, y)) drawMaritozzo(p, x, y);
+    return true;
+  }
+  if (it.k === "sticker") {
+    drawStickerPacket(p, x, y);
     return true;
   }
   if (it.k === "fruit") {

@@ -4,6 +4,7 @@
 // The bundle (game + the pixelfx files it imports) is inlined into src/shell.html where it says /*__GAME__*/,
 // so GitHub Pages serves a single file and nothing else has to load before the game starts.
 import { build } from "esbuild";
+import { createHash } from "node:crypto";
 import { readFile, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 
@@ -21,7 +22,13 @@ const bundle = await build({
 const shell = await readFile(root + "src/shell.html", "utf8");
 if (!shell.includes(MARKER)) throw new Error("src/shell.html has no " + MARKER + " marker");
 // (a function as the replacement, so "$" sequences in the bundle are not read as replacement patterns)
-const page = shell.replace(MARKER, () => bundle.outputFiles[0].text);
+const BUILD_TAG = '<meta name="pfr-build" content="dev">';
+if (!shell.includes(BUILD_TAG)) throw new Error("src/shell.html has no " + BUILD_TAG);
+const unstamped = shell.replace(MARKER, () => bundle.outputFiles[0].text);
+// the build id (device/device.js compares it with the newest page to notice an update): a hash of the page itself,
+// so the same sources always build to the same page and `--check` stays stable
+const buildId = createHash("sha1").update(unstamped).digest("hex").slice(0, 10);
+const page = unstamped.replace(BUILD_TAG, () => BUILD_TAG.replace("dev", buildId));
 
 if (process.argv.includes("--check")) {
   const current = await readFile(root + "index.html", "utf8").catch(() => "");

@@ -39,6 +39,21 @@ Lessons and hints are listed in `src/data/hints.js`, with the `l_*` and `h_*` te
 
 The **Xmas** switch on the home screen turns on the Christmas version (remembered like the other settings, key `piccioni-xmas`): snow instead of rain, lights between the street lamps and along the shops, snow on the roofs, little firs on the pavements, the big tree in Piazza Venezia, pandoro instead of maritozzo, reindeer antlers on the cars, a Santa hat on helmets, and Jingle Bells in chiptune with sleigh bells. Drawing is in `src/render/xmas.js`, the re-worded strings in `src/i18n/xmas-strings.js` (and `TXP_XMAS` in `src/progress/strings.js`).
 
+### December review additions
+
+- **Coatto mode** (`src/powerups/coatto.js`): a x5 close-call combo starts 5 seconds of booming stereo, neon lights and double coins.
+- **Passengers with character** (`src/passengers/quirks.js`): the influencer pays for close calls, the politician heading to Montecitorio pays only if you're on time, the pilgrim heading to San Pietro hates the horn.
+- **Traffic warden** (`src/encounters/vigile.js`): stands under a "no horn" sign at some traffic lights; honking or using turbo in front of him costs a fine, unless a passenger on board makes it an emergency.
+- **Nasone** (`src/world/nasone.js`): driving past the Roman fountain in the near lane rinses one dropping off the glass.
+- **Cousin's bet** (`src/progress/bet.js`): before a run, stake 10, 20 or 50 coins on a goal; win double.
+- **Thieving gull** (`src/encounters/gull-thief.js`): goes for the maritozzo or the coins; honk or change lane to scare it off.
+- **Road events** (`src/encounters/city-events.js`): Lavori Acea roadworks (a closed lane that switches sides) and Domenica ecologica car-free Sunday (no cars, more birds and joggers).
+- **Dares** (`src/game/dares.js`): optional pre-run handicaps (always night, rain, broken horn, no wipers, no shadows) that raise the coins.
+- **Rome stickers** (`src/progress/stickers.js`, `src/ui/album.js`): 16 stickers to find on the road; duplicates turn into coins.
+- **Festivals** (`src/world/festivals.js`): Carnevale (frappe), Natale di Roma (21 April) and Ferragosto (grattachecca) switch on by date, with a switch on the home screen.
+- **Music**: a home-screen loop that hands over to the run's tune on the 3-2-1, a light theme for the shop and workshop, extra layers during bosses and combos (`src/audio/music.js`, `src/audio/tunes.js`).
+- Android back button handled (`src/device/session.js`), screen kept on during runs, "Reduce motion" option, "Install" button in Options.
+
 ### Debug menu
 
 Add `#debug` to the address or tap the title 7 times: a menu opens to jump to a zone, trigger bosses, events and power-ups, try the sounds, load an old save, flip through or reset the hints, or wipe everything.
@@ -84,11 +99,11 @@ src/
 
   render/      drawing only: frame, backdrop, road, landmarks, trees, props, traffic, player,
                droppings, pickups, powerups, carwash, hud, outline (black contour), xmas
-  audio/       synth, sfx, music, ambience, engine, gearbox, engine-setup
+  audio/       synth, sfx, music, tunes, menu-music, ambience, engine, gearbox, engine-setup
   ui/          screens (home, game over, options), shop, guide-card, horn-button
   progress/    daily missions, trophies, medals, stats
   workshop/    workshop, records, sharing
-  device/      install and vibration
+  device/      install, vibration, back button and screen wake lock (session.js)
   debug/       debug menu
 
 tests/         automated checks (node --test)

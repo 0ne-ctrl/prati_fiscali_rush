@@ -4,6 +4,7 @@ import { clearFrame, createFrame, hex } from "../../third_party/pixelfx/src/core
 import { W, fill, painter, view } from "../core/screen.js";
 import { outlined } from "../render/outline.js";
 import { COL } from "../data/palettes.js";
+import { settings } from "../data/settings.js";
 import { Y, laneBase, playerLane } from "../game/layout.js";
 import { bossFight, game, player } from "../game/state.js";
 import { playerCar } from "../vehicles/vehicles.js";
@@ -71,7 +72,7 @@ export function drawBossWarn() {
   const a = bossFight.boss && bossFight.boss.atk;
   if (!a || a.ph !== "warn") return;
   const p = painter(),
-    blink = Math.floor(game.time * 8) % 2,
+    blink = settings.reduceMotion ? 1 : Math.floor(game.time * 8) % 2, // steady, not flashing, with reduce motion
     k = 1 - a.t / a.warn;
   if (a.k === "L") {
     const y0 = laneBase(a.lane) - 17,

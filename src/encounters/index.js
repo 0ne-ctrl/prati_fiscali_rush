@@ -4,11 +4,12 @@
 import { hex } from "../../third_party/pixelfx/src/core/index.js";
 import { initAudio } from "../audio/synth.js";
 import { W, fill, painter } from "../core/screen.js";
-import { pick, rnd } from "../core/util.js";
+import { rnd } from "../core/util.js";
 import { COL } from "../data/palettes.js";
 import { closeDebugMenu, debug, debugEnsureRun } from "../debug/debug-menu.js";
 import { drawBoss, drawBossWarn } from "./boss-draw.js";
 import { BOSS_LEAD_IN, bossComesInZone, startBoss, updateBoss } from "./boss.js";
+import { pickEventKind } from "./city-events.js";
 import { drawPickets } from "./road-events-draw.js";
 import { EVENT_LENGTH, endEvent, startEvent, updateEvent } from "./road-events.js";
 import { setPause } from "../game/loop.js";
@@ -72,7 +73,7 @@ function scheduleEncounters() {
     else if ((toBoss <= 0 && key !== bossFight.visit) || world.obstacles.some((o) => o.k === "light" || o.k === "wash"))
       spawn.eventAt = run.meters + 40;
     else {
-      startEvent(pick(["derby", "strike", "market"]));
+      startEvent(pickEventKind());
       spawn.eventAt = run.meters + EVENT_LENGTH + rnd(800, 1300);
     }
   }
@@ -83,23 +84,26 @@ export function drawEncounterHud() {
     const n = bossFight.boss.plan.length,
       w = 112,
       x0 = W / 2 - w / 2;
-    p.text(tr("b_" + bossFight.boss.id), W / 2, 48, COL.gold, { align: "center", outline: COL.ink });
-    fill(x0 - 1, 55, w + 2, 6, COL.ink);
+    // (just under the street plaque; the streak and the combo go under it, render/hud.js)
+    p.text(tr("b_" + bossFight.boss.id), W / 2, 40, COL.gold, { align: "center", outline: COL.ink });
+    fill(x0 - 1, 47, w + 2, 6, COL.ink);
     for (let i = 0; i < n; i++) {
       const sw = Math.floor(w / n);
-      fill(x0 + i * sw + 1, 56, sw - 2, 4, i < bossFight.boss.left ? hex("#e8302a") : hex("#4a2a2a"));
+      fill(x0 + i * sw + 1, 48, sw - 2, 4, i < bossFight.boss.left ? hex("#e8302a") : hex("#4a2a2a"));
     }
   } else if (roadEvent.current) {
     const s = tr("et_" + roadEvent.current.k) + " " + Math.max(0, Math.ceil(roadEvent.current.end - run.meters)) + " M";
     p.text(
       s,
       W / 2,
-      48,
+      40,
       roadEvent.current.k === "derby"
         ? hex("#ffb020")
         : roadEvent.current.k === "strike"
           ? hex("#ff8a7a")
-          : hex("#a8ffb0"),
+          : roadEvent.current.k === "works"
+            ? hex("#ffc048")
+            : hex("#a8ffb0"),
       { align: "center", outline: COL.ink },
     );
   }

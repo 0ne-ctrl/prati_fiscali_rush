@@ -90,6 +90,8 @@ function renderWorkshop() {
     sfx.click();
     renderWorkshop();
   };
+  prev.setAttribute("aria-label", tr("cu_prevAria"));
+  next.setAttribute("aria-label", tr("cu_nextAria"));
   prev.addEventListener("click", () => step(-1));
   next.addEventListener("click", () => step(1));
   prev.disabled = next.disabled = owned.length < 2;

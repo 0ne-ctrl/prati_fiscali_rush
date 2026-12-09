@@ -1,13 +1,16 @@
 // Draws one frame, back to front: sky, skyline, buildings, road, trees, pavement, traffic and the
 // player's car lane by lane, birds, droppings, then the day/night tint, effects and the HUD on top.
 import { clearFrame, composite } from "../../third_party/pixelfx/src/core/index.js";
-import { W, ctx, cv, octx, off, painter, view } from "../core/screen.js";
+import { ctx, cv, octx, off, painter, view } from "../core/screen.js";
 import { rnd } from "../core/util.js";
 import { COL } from "../data/palettes.js";
+import { settings } from "../data/settings.js";
 import { drawEncounterHud, drawEncounterRoad, drawEncounterSky } from "../encounters/index.js";
 import { drawEventLane } from "../encounters/road-events-draw.js";
+import { drawExtrasBack, drawExtrasFront, drawExtrasHud, drawUnderglow } from "../game/extras-a.js";
+import { drawAirB, drawFlyingB, drawSkyB, drawStreetB } from "../game/extras-b.js";
 import { Y, playerLane } from "../game/layout.js";
-import { game, player, sky, world } from "../game/state.js";
+import { game, hint, player, sky, world } from "../game/state.js";
 import { drawPaxStop } from "../passengers/draw.js";
 import { drawBuilding, drawFar, drawNight, drawSky } from "./backdrop.js";
 import { drawWashFront } from "./carwash.js";
@@ -31,6 +34,7 @@ export function draw() {
   else view.emissive.fill(0);
   updateDaylight();
   drawSky();
+  drawSkyB(); // a festival's sky (game/extras-b.js)
   if (zoneId() === "tevere" && sky.night < 0.7) drawMurmur();
   drawFar();
   const bs = game.scroll * 0.55;
@@ -38,6 +42,8 @@ export function draw() {
   drawRoad();
   drawTrees();
   drawProps();
+  drawStreetB();
+  drawExtrasBack();
   drawDecals();
   drawPaxStop();
   for (const f of world.effects) if (f.layer === "world") f.fx.draw(view.frame);
@@ -50,6 +56,7 @@ export function draw() {
     drawObs(l);
     drawEventLane(l);
     if (playerLane() === l) {
+      drawUnderglow();
       drawCar();
       drawPowerUpsOnCar();
     }
@@ -57,8 +64,10 @@ export function draw() {
   }
   for (const b of world.birds) outlined(() => b.fx.draw(view.frame));
   drawEncounterSky();
+  drawFlyingB();
   drawPoops();
   drawFront();
+  drawExtrasFront();
   if (sky.night > 0.15) {
     const p = painter(),
       cc = playerCar();
@@ -76,12 +85,14 @@ export function draw() {
       p.glow(hx + 28, Y.car - 2, 20, COL.head, 0.25 * sky.night);
     }
   }
+  drawAirB();
   tintFrame();
   drawNight();
   for (const f of world.effects) if (f.layer === "top") f.fx.draw(view.frame);
   drawSplatFx();
   drawEncounterHud();
   drawHud();
+  drawExtrasHud();
   drawHintArrow();
   composite(view.frame, view.image.data, null);
   octx.putImageData(view.image, 0, 0);
@@ -89,7 +100,11 @@ export function draw() {
   ctx.imageSmoothingEnabled = false;
   ctx.fillStyle = "#2b1410";
   ctx.fillRect(0, 0, cv.width, cv.height);
-  const sx = game.shake ? Math.round(rnd(-game.shake, game.shake)) * view.scale : 0,
-    sy = game.shake ? Math.round(rnd(-game.shake, game.shake)) * view.scale : 0;
-  ctx.drawImage(off, sx, sy, W * view.scale, view.H * view.scale);
+  ctx.drawImage(off, shakeOffset(), shakeOffset());
+}
+// screen shake: the whole picture jumps by whole frame pixels (never while the game stands still, nor with
+// reduced motion on)
+function shakeOffset() {
+  const shake = settings.reduceMotion || game.paused || hint.id ? 0 : game.shake;
+  return shake ? Math.round(rnd(-shake, shake)) : 0;
 }

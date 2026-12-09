@@ -12,6 +12,8 @@ import { clamp } from "../core/util.js";
 import { COL } from "../data/palettes.js";
 import { save } from "../data/save.js";
 import { difficulty } from "../game/difficulty.js";
+import { extrasHonk } from "../game/extras-a.js";
+import { brokenHorn, dareOn } from "../game/dares.js";
 import { Y } from "../game/layout.js";
 import { game, hint, horn, player, powerUps, run, spawn, tutorial, world } from "../game/state.js";
 import { tr } from "../i18n/index.js";
@@ -32,6 +34,10 @@ export function scareBird(b) {
 /** The button or the H key. Returns true if it honked. */
 export function honkHorn() {
   if (!hornUsable()) return false;
+  if (dareOn("horn")) {
+    brokenHorn(); // the "broken horn" dare (game/dares.js)
+    return false;
+  }
   if (horn.cd > 0) {
     sfx.hornEmpty();
     return false;
@@ -42,6 +48,7 @@ export function honkHorn() {
   sfx.playerHorn(save.car);
   buzz("tap");
   for (const b of world.birds) scareBird(b);
+  extrasHonk(); // Er Vigile and the pilgrim hear it (game/extras-a.js)
   // a little higher than the close-call "+points" (game/near-miss.js), so the two never sit on top of each other
   world.popups.push({ x: clamp(player.x, 36, W - 36), y: Y.carTop - 44, s: tr("hornShoo"), t: 1, c: COL.cream });
   return true;

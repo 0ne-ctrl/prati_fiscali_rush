@@ -1,0 +1,55 @@
+// Which music goes with the screens outside a run: the home loop on the home screen and on the game-over screen
+// (after a short silence and once the knock-out and record stingers have played out), the light theme in the shop and the
+// workshop. It follows the panels being shown and hidden, so the screens need not know about it. The runs start
+// their own music (game/flow.js, game/tutorial.js).
+import { audio, musicOn } from "./synth.js";
+import { music } from "./music.js";
+import { $ } from "../core/dom.js";
+import { game } from "../game/state.js";
+
+const GAME_OVER_SILENCE = 1800; // ms of quiet on the game-over screen before the home loop comes back
+const SHOP_PANELS = ["shop", "cust"];
+let lastScreen = "",
+  overTimer = 0;
+
+const wanted = () => (SHOP_PANELS.some((id) => !$(id).hidden) ? "shop" : "menu");
+
+// the quiet after a game over ends, once the stingers (knock-out, new record) have played out
+function endSilence() {
+  overTimer = music.busy ? setTimeout(endSilence, 400) : 0;
+  if (!overTimer) syncMenuMusic();
+}
+
+/** Brings the music in line with the screen showing (call it whenever that may have changed). */
+export function syncMenuMusic() {
+  const screen = game.screen;
+  if (screen !== "title" && screen !== "over") {
+    lastScreen = screen;
+    clearTimeout(overTimer);
+    overTimer = 0;
+    return;
+  }
+  if (!audio.ctx || !musicOn()) {
+    if (music.playing) music.stop(0.15);
+    lastScreen = screen;
+    return;
+  }
+  if (screen === "over" && lastScreen !== "over") {
+    lastScreen = screen;
+    clearTimeout(overTimer);
+    overTimer = setTimeout(endSilence, GAME_OVER_SILENCE);
+    return;
+  }
+  lastScreen = screen;
+  if (overTimer) return; // still in the silence after a game over
+  music.play(wanted());
+}
+
+export function initMenuMusic() {
+  // the home loop needs the sound unlocked by a first touch: the same touch starts it
+  for (const ev of ["pointerdown", "keydown"])
+    addEventListener(ev, () => setTimeout(syncMenuMusic, 0), { passive: true });
+  const watch = new MutationObserver(syncMenuMusic);
+  for (const id of ["title", "over", ...SHOP_PANELS])
+    watch.observe($(id), { attributes: true, attributeFilter: ["hidden"] });
+}

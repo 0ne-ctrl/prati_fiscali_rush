@@ -8,6 +8,7 @@ import { game, roadEvent, world } from "../game/state.js";
 import { tr } from "../i18n/index.js";
 import { SHIRT, SKIN, person } from "../render/props.js";
 import { CARS } from "../vehicles/vehicles.js";
+import { drawCityEventLane, drawCityEventPavement } from "./city-events.js";
 
 // a market stall seen side-on: striped awning on two poles, a table of fruit and veg, the stallholder behind it
 function drawStall(p, o, x, gy) {
@@ -56,6 +57,7 @@ function drawStall(p, o, x, gy) {
 // derby flags on the traffic (giallorossi and biancocelesti), stalls and pickets
 export function drawEventLane(lane) {
   const p = painter();
+  drawCityEventLane(lane); // roadworks and the car-free Sunday's joggers (city-events.js)
   for (const o of world.obstacles) {
     if (Math.round(o.lf ?? o.lane) !== lane) continue;
     const x = Math.round(o.x),
@@ -75,6 +77,7 @@ export function drawEventLane(lane) {
   }
 }
 export function drawPickets() {
+  drawCityEventPavement();
   if (!roadEvent.current || roadEvent.current.k !== "strike") return;
   const by = Y.road;
   for (const d of roadEvent.current.deco) {

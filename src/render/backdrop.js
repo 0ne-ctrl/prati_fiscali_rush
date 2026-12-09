@@ -12,6 +12,12 @@ import { drawSnow, isXmas, lightString, snowCap } from "./xmas.js";
 
 const STARS = Array.from({ length: 46 }, (_, i) => [(i * 97 + 13) % 240, ((i * 53 + 7) % 150) + 8, i % 5 === 0]);
 // after the tint: stars and the moon only where the sky still shows, lit windows, rain
+const STAR_C = hex("#f4f4ff"),
+  MOON_DARK = hex("#28304a"),
+  MOON_LIT = hex("#f4eed0"),
+  MOON_GLOW = hex("#c8d0ff"),
+  RAIN_C = hex("#b8c8dc"),
+  PUDDLE_C = hex("#9aa6b4");
 export function drawNight() {
   const p = painter(),
     Cc = view.frame.color,
@@ -22,25 +28,25 @@ export function drawNight() {
       const y = sy + 26,
         i = y * FW + sx;
       if (Cc[i] === tintPx(sky.rows[y] || 0) && (Math.sin(game.time * 2 + sx) > -0.6 || big)) {
-        Cc[i] = mixColor(Cc[i], hex("#f4f4ff"), a * (big ? 1 : 0.7)) | 0;
+        Cc[i] = mixColor(Cc[i], STAR_C, a * (big ? 1 : 0.7)) | 0;
       }
     }
     const mx = 44,
       my = 64,
-      mc = mixColor(hex("#28304a"), hex("#f4eed0"), a);
+      mc = mixColor(MOON_DARK, MOON_LIT, a);
     for (let y = -7; y <= 7; y++)
       for (let x = -7; x <= 7; x++) {
         if (x * x + y * y > 49 || (x - 3) * (x - 3) + (y + 1) * (y + 1) < 30) continue;
         const i = (my + y) * FW + mx + x;
         if (Cc[i] === tintPx(sky.rows[my + y] || 0)) Cc[i] = mc;
       }
-    p.glow(mx, my, 24, hex("#c8d0ff"), 0.25 * a);
+    p.glow(mx, my, 24, MOON_GLOW, 0.25 * a);
   }
   if (isXmas())
     drawSnow(); // at Christmas the rain falls as snow
   else if (sky.rain > 0.02) {
     const n = Math.round(90 * sky.rain),
-      rc = hex("#b8c8dc");
+      rc = RAIN_C;
     for (let i = 0; i < n; i++) {
       const sx = ((i * 7919) % 997) / 997,
         sy = ((i * 6271) % 991) / 991;
@@ -52,7 +58,7 @@ export function drawNight() {
       const k = Math.floor(game.time * 6) + i * 31,
         rx = (k * 73) % W,
         ry = Y.road + 6 + ((k * 37) % (Y.front - Y.road - 10));
-      fill(rx, ry, 3, 1, hex("#9aa6b4"));
+      fill(rx, ry, 3, 1, PUDDLE_C);
     }
   }
 }

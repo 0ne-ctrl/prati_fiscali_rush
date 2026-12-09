@@ -37,9 +37,9 @@ export const sfx = {
   },
   // a splat being washed off the windscreen by the rain
   plop: () => noise(0.1, 0.1, 1400),
-  horn: () => {
-    honk(392, 0.14, 0.05);
-    honk(392, 0.22, 0.05, 0.18);
+  horn: (when = 0) => {
+    honk(392, 0.14, 0.05, when);
+    honk(392, 0.22, 0.05, 0.18 + when);
   },
   coin: () => {
     tone(988, 988, 0.06, "square", 0.035);
@@ -69,7 +69,7 @@ export const sfx = {
     tone(f, f * 1.5, 0.07, "triangle", 0.05);
     if (level >= 3) tone(f * 1.5, f * 2, 0.08, "square", 0.03, 0.06);
   },
-  beep: (hi) => tone(hi ? 880 : 440, hi ? 880 : 440, hi ? 0.3 : 0.12, "square", 0.05),
+  beep: (hi, when = 0) => tone(hi ? 880 : 440, hi ? 880 : 440, hi ? 0.3 : 0.12, "square", 0.05, when),
   crash: () => {
     noise(0.35, 0.45, 320);
     noise(0.12, 0.2, 4000, 0.03, "highpass");

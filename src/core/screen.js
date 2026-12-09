@@ -1,5 +1,5 @@
 // The screen: the canvas the player sees, the low-resolution pixelfx frame everything is drawn into
-// (W x view.H pixels, scaled up by a whole number), and the two ways of drawing into it: fill() for opaque
+// (W x view.H pixels, the canvas's own size, stretched to the screen by CSS), and the two ways of drawing into it: fill() for opaque
 // rectangles, which is what nearly all the pixel art is made of, and painter() for pixelfx's shapes and text.
 import { createFrame, painterFor } from "../../third_party/pixelfx/src/core/index.js";
 import { $ } from "./dom.js";
@@ -7,7 +7,8 @@ import { clamp } from "./util.js";
 
 export const view = {
   H: 420,
-  scale: 2,
+  // counts the resizes: a resize clears the canvas, so the loop draws again even while the picture stands still
+  sizeNo: 0,
   frame: null,
   image: null,
   paintMap: null,
@@ -47,9 +48,11 @@ export function resize() {
   cab.classList.toggle("boxed", boxed);
   // one frame column in CSS pixels, for HTML controls that sit on the game picture (the pause button)
   cab.style.setProperty("--u", cw / W + "px");
-  view.scale = Math.max(1, Math.round((cw * (devicePixelRatio || 1)) / W));
-  cv.width = W * view.scale;
-  cv.height = view.H * view.scale;
+  // the canvas is the frame itself, W x view.H; CSS stretches it to the cabinet with image-rendering: pixelated
+  // (it used to be the full device resolution, ~1200 x 2100 on a phone, filled and scaled up every frame)
+  cv.width = W;
+  cv.height = view.H;
+  view.sizeNo++;
   off.width = W;
   off.height = view.H;
   view.frame = createFrame(W, view.H);

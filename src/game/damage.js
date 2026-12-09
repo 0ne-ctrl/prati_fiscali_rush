@@ -98,8 +98,11 @@ function dieIfOutOfLives() {
   if (run.lives <= 0) {
     game.screen = "dying";
     run.dyingT = 1.3;
-    music.stop(0.3);
-    setTimeout(sfx.over, 250);
+    // the knock-out phrase comes in on the music's next beat; with the music off, the old sound effect
+    if (!music.stinger("over")) {
+      music.stop(0.3);
+      setTimeout(sfx.over, 250);
+    }
   }
 }
 function makeScreenSplat() {
