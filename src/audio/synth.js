@@ -11,6 +11,7 @@ export const audio = {
   master: null,
   sfxBus: null,
   musicBus: null,
+  musicTone: null,
   noise: null,
   keepAwake: false, // music is playing outside a run (audio/menu-music.js): wake the sound up again on return
 };
@@ -32,7 +33,11 @@ export function initAudio() {
       audio.sfxBus.connect(audio.master);
       audio.musicBus = audio.ctx.createGain();
       audio.musicBus.gain.value = 0.5;
-      audio.musicBus.connect(audio.master);
+      // the music goes through a low-pass that is wide open, except while paused (muffled, as from another room)
+      audio.musicTone = audio.ctx.createBiquadFilter();
+      audio.musicTone.type = "lowpass";
+      audio.musicTone.frequency.value = 20000;
+      audio.musicBus.connect(audio.musicTone).connect(audio.master);
       const n = audio.ctx.sampleRate;
       audio.noise = audio.ctx.createBuffer(1, n, n);
       const d = audio.noise.getChannelData(0);

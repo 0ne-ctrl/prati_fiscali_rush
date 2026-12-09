@@ -227,7 +227,7 @@ export function gameOver({ quiet = false } = {}) {
   dropHint();
   overOpenedAt = performance.now();
   game.screen = "over";
-  music.stop(0.2);
+  if (!music.busy) music.stop(0.2); // (the knock-out phrase plays to its end)
   shield.t = 0;
   shield.fx = null;
   turbo.t = 0;
@@ -272,6 +272,7 @@ export function gameOver({ quiet = false } = {}) {
   $("over").hidden = false;
   $("again").focus({ preventScroll: true });
   if (quiet) return;
-  if (isBest) sfx.fanfare();
+  // a new best: the record fanfare, in time after the knock-out phrase (or the old sound effect, music off)
+  if (isBest && !music.stinger("record")) sfx.fanfare();
   if (isBest) addFx(CONFETTI, { x: W / 2, y: Math.round(view.H * 0.62), palette: PAL.roma, seed: (random() * 99) | 0 });
 }

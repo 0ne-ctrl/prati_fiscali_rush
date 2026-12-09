@@ -6,12 +6,15 @@
 //   "count"  the 3-2-1: six beats that carry the home loop into the run's tune (see countIn and game/flow.js)
 //   "run"    the run's tune, a little faster the further you drive and during a turbo. In the Christmas version
 //            it is Jingle Bells (James Lord Pierpont, 1857, public domain), with sleigh bells in place of the hi-hat.
+//            Layers come and go on it: a heavier beat during a boss, more instruments as a close-call combo builds.
+//   "over", "record"  stingers: the knock-out phrase and the new-record fanfare (played once, see stinger())
 // Changing from one part to another waits for the next beat; the count-in goes into the run on the downbeat.
+// While the game is paused the music carries on, muffled (setPaused).
 import { audio, musicOn } from "./synth.js";
 import { random } from "../core/util.js";
 import { settings } from "../data/settings.js";
-import { game, run, turbo } from "../game/state.js";
-import { ARP_PATTERN, CHORD_ROOT, CHORDS, COUNT_IN, MENU, SHOP, TUNES } from "./tunes.js";
+import { bossFight, game, nearMiss, run, turbo } from "../game/state.js";
+import { ARP_PATTERN, CHORD_ROOT, CHORDS, COUNT_IN, LAYERS, MENU, SHOP, STINGERS, TUNES } from "./tunes.js";
 
 const NOTE = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
 const noteMidi = (n) => 12 * (+n[n.length - 1] + 1) + NOTE[n[0]] + (n[1] === "#" ? 1 : 0);
@@ -172,10 +175,81 @@ function arp(chord, i, t, eighth, vol) {
 }
 const xmas = () => settings.xmas;
 
+// The run's extra layers, latched on the beat by the player (layers.boss, layers.combo).
+function runLayers(layers, { j, bar, beat, root, t, eighth, tune }) {
+  if (layers.boss) {
+    // the boss: kick on every eighth of the second half of each bar, a low growling square under the bass,
+    // and a tom fill at the end of every second bar
+    if (beat >= 4) playDrum("kick", t, 0.7);
+    if (beat % 2 === 0) playVoice(noteHz(root - 12), t, eighth * 1.8, "square", 0.045);
+    if (bar % 2 === 1 && beat >= 6)
+      for (let k = 0; k < 2; k++) playTom(t + (k * eighth) / 2, 180 - (beat - 6) * 40 - k * 20);
+  }
+  const combo = layers.combo;
+  if (combo < LAYERS.arpFrom) return;
+  const BASS = tune.bass,
+    roots = BASS[bar].split(" "),
+    letter = roots[beat < 4 ? 0 : roots.length - 1][0],
+    chord = CHORDS[tune === TUNES.natale && letter === "D" ? "Dmaj" : letter];
+  if (beat === 0 && j % 8 === 0) {
+    arpFilter().frequency.cancelScheduledValues(t);
+    arpFilter().frequency.setValueAtTime(3200, t);
+  }
+  arp(chord, beat, t, eighth, 0.09);
+  // the counter-melody: the chord's top notes, an octave up, a half bar each
+  if (combo >= LAYERS.counterFrom && beat % 4 === 0)
+    playVoice(hzOf(chord[beat ? 2 : 3]) * 2, t, eighth * 3.8, "triangle", 0.07);
+  if (combo >= LAYERS.fullFrom) {
+    playDrum("hat", t + eighth / 2, 0.7);
+    if (beat === 0) playDrum("crash", t, 0.6);
+  }
+}
+function playTom(t, f) {
+  const o = audio.ctx.createOscillator(),
+    g = audio.ctx.createGain();
+  o.frequency.setValueAtTime(f, t);
+  o.frequency.exponentialRampToValueAtTime(f * 0.5, t + 0.12);
+  g.gain.setValueAtTime(0.3, t);
+  g.gain.exponentialRampToValueAtTime(0.001, t + 0.14);
+  o.connect(g).connect(audio.musicBus);
+  o.start(t);
+  o.stop(t + 0.16);
+}
+// A stinger as a part: a lead (and maybe a harmony) over a bass line, kicks, snare rolls and crashes on the
+// eighths listed, played once.
+function stingerPart(def) {
+  return {
+    eighth: () => 60 / def.bpm / 2,
+    length: def.lead.length,
+    once: true,
+    play(i, t, eighth) {
+      const held = (line) => {
+        let n = 1;
+        while (line[i + n] === "-") n++;
+        return n;
+      };
+      for (const [line, vol, type] of [
+        [def.lead, 0.07, "square"],
+        [def.harm, 0.035, 0.25],
+      ])
+        if (line && line[i] !== "." && line[i] !== "-")
+          playVoice(hzOf(line[i]), t, eighth * held(line) * 0.95, type, vol);
+      if (def.bass[i] !== "." && def.bass[i] !== "-")
+        playVoice(hzOf(def.bass[i]), t, eighth * held(def.bass) * 0.9, "triangle", 0.17);
+      if (def.kicks?.includes(i)) playDrum("kick", t);
+      if (def.rolls?.includes(i)) for (let k = 0; k < 2; k++) playDrum("snare", t + (k * eighth) / 2, 0.5 + i * 0.06);
+      if (def.crash?.includes(i)) playDrum("crash", t);
+      if (xmas() && i % 2 === 1) playDrum("bells", t, 0.6);
+    },
+  };
+}
+
 // ------------------------------------------------------------------ the parts
 // Each part plays its i-th eighth note at audio time t; `eighth` is the length of an eighth in seconds. A part
 // with a length loops round it, or goes on to `next` once it has played it.
 const PARTS = {
+  over: stingerPart(STINGERS.over),
+  record: stingerPart(STINGERS.record),
   menu: {
     eighth: () => 60 / MENU.bpm / 2,
     length: MENU.chords.length * 8,
@@ -224,7 +298,7 @@ const PARTS = {
   run: {
     // a little faster the further you drive, and during a turbo
     eighth: () => 60 / (144 + Math.min(36, run.meters / 120)) / 2 / (turbo.t > 0 ? 1.2 : 1),
-    play(i, t, eighth, tune) {
+    play(i, t, eighth, tune, layers) {
       const { lead: LEAD, bass: BASS } = tune,
         bells = tune === TUNES.natale,
         j = i % LEAD.length,
@@ -251,6 +325,7 @@ const PARTS = {
       if (bells) {
         if (beat % 2 === 1 || bar % 4 === 3) playDrum("bells", t);
       } else if (beat % 2 === 1 || (bar % 4 === 3 && beat >= 6)) playDrum("hat", t);
+      runLayers(layers, { j, bar, beat, root, t, eighth, tune });
     },
   },
   shop: {
@@ -300,6 +375,8 @@ class MusicPlayer {
   #nextAt = 0; // audio time of the next eighth note
   #timer = 0;
   #tune = TUNES.roma;
+  #then = null; // the stinger to play when the one playing ends
+  #layers = { boss: false, combo: 0 }; // the run's extra layers, updated on each beat
 
   /** Plays a part ("menu" or "shop"): straight away if nothing is playing, otherwise from the next beat. */
   play(name) {
@@ -330,10 +407,28 @@ class MusicPlayer {
     return Math.max(0, at - audio.ctx.currentTime);
   }
 
+  /**
+   * Plays a stinger ("over", "record") in time: on the run's next beat if the run's tune is playing, after the
+   * stinger playing if there is one, otherwise at once. Returns false when music is off (the caller then uses
+   * a sound effect instead).
+   */
+  stinger(name) {
+    if (!audio.ctx || !musicOn()) return false;
+    if (!this.playing) this.#begin(name);
+    else if (PARTS[this.part].once) this.#then = name;
+    else this.#queued = name;
+    return true;
+  }
+
+  /** True while a stinger is playing (or about to): the home loop waits for it. */
+  get busy() {
+    return this.playing && (!!PARTS[this.part]?.once || (!!this.#queued && !!PARTS[this.#queued]?.once));
+  }
+
   /** Stops the music, fading out over `fade` seconds. */
   stop(fade = 0.4) {
     this.playing = false;
-    this.part = this.#queued = null;
+    this.part = this.#queued = this.#then = null;
     audio.keepAwake = false;
     clearInterval(this.#timer);
     this.#timer = 0;
@@ -346,14 +441,18 @@ class MusicPlayer {
     }
   }
 
-  /** Silences the music while the game is paused; it picks up where it left off. */
+  /** Muffles the music while the game is paused (low-pass and quieter), and opens it up again on resume. */
   setPaused(paused) {
-    if (audio.ctx && this.playing)
-      audio.musicBus.gain.setTargetAtTime(paused ? 0 : MUSIC_VOLUME, audio.ctx.currentTime, 0.05);
+    if (!audio.ctx) return;
+    const n = audio.ctx.currentTime;
+    audio.musicTone.frequency.cancelScheduledValues(n);
+    audio.musicTone.frequency.setTargetAtTime(paused ? 550 : 20000, n, paused ? 0.06 : 0.12);
+    if (this.playing) audio.musicBus.gain.setTargetAtTime(paused ? MUSIC_VOLUME * 0.55 : MUSIC_VOLUME, n, 0.08);
   }
 
   #begin(name) {
     this.playing = true;
+    this.#then = null;
     audio.keepAwake = true;
     this.#switchTo(name);
     this.#nextAt = audio.ctx.currentTime + 0.05;
@@ -371,7 +470,19 @@ class MusicPlayer {
     const g = audio.musicBus.gain,
       n = audio.ctx.currentTime;
     g.cancelScheduledValues(n);
-    g.setValueAtTime(MUSIC_VOLUME, n);
+    g.setValueAtTime(game.paused ? MUSIC_VOLUME * 0.55 : MUSIC_VOLUME, n);
+    audio.musicTone.frequency.cancelScheduledValues(n);
+    audio.musicTone.frequency.setValueAtTime(game.paused ? 550 : 20000, n);
+  }
+  // a stinger has played to its end: the next one, or silence (its last notes ring on)
+  #finish() {
+    if (this.#then) return (this.#switchTo(this.#then), (this.#then = null), true);
+    this.playing = false;
+    this.part = this.#queued = null;
+    audio.keepAwake = false;
+    clearInterval(this.#timer);
+    this.#timer = 0;
+    return false;
   }
 
   #schedule() {
@@ -381,14 +492,18 @@ class MusicPlayer {
       if (this.#queued && this.#step % 2 === 0) this.#switchTo(this.#queued);
       let part = PARTS[this.part];
       if (part.length && this.#step >= part.length) {
-        if (part.next) this.#switchTo(part.next);
-        else this.#step = 0;
+        if (part.once && !this.#finish()) return;
+        else if (part.next) this.#switchTo(part.next);
+        else if (!part.once) this.#step = 0;
         part = PARTS[this.part];
       }
       const eighth = part.eighth();
-      // a paused run stands still: its eighths go by in silence, without moving on in the tune
-      if (!game.paused) {
-        part.play(this.#step, this.#nextAt, eighth, this.#tune);
+      // the run's layers change on the beat
+      if (this.part === "run" && this.#step % 2 === 0)
+        this.#layers = { boss: !!bossFight.boss, combo: game.paused ? 0 : nearMiss.combo };
+      // a paused count-in stands still (the 3-2-1 on screen waits too); everything else plays on, muffled
+      if (!(game.paused && this.part === "count")) {
+        part.play(this.#step, this.#nextAt, eighth, this.#tune, this.#layers);
         this.#step++;
       }
       this.#nextAt += eighth;

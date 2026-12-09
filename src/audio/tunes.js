@@ -43,6 +43,7 @@ export const CHORDS = {
   D: ["D5", "F5", "A5", "D6"],
   C: ["C5", "E5", "G5", "C6"],
   G: ["G4", "B4", "D5", "G5"],
+  Dmaj: ["D5", "F#5", "A5", "D6"], // Jingle Bells is in G: its D is major
 };
 export const ARP_PATTERN = [0, 1, 2, 3, 2, 1, 2, 3];
 
@@ -70,3 +71,29 @@ export const SHOP = {
   chords: ["A", "D", "E", "E", "A", "C", "D E", "A", "C", "F", "G", "C", "A", "D", "E", "A"],
 };
 export const CHORD_ROOT = { A: "A2", D: "D3", E: "E2", F: "F2", C: "C3", G: "G2" };
+
+// Stingers: short phrases played in time, in place of the old sound effects. "over" when the car is knocked out
+// (it comes in on the run's next beat, falling from E to A, the tune's own key); "record" on the game-over screen
+// for a new best score (two bars rising in A major, with a roll and a crash).
+export const STINGERS = {
+  over: {
+    bpm: 144,
+    lead: notes("E5 D5 C5 B4 A4 - - ."),
+    bass: notes("E2 - - - A2 - - -"),
+    kicks: [0, 4],
+    crash: [4],
+  },
+  record: {
+    bpm: 144,
+    lead: notes("A4 C#5 E5 A5 C#6 - A5 C#6 | E6 - - - - - - ."),
+    harm: notes("E4 A4 C#5 E5 A5 - E5 A5 | C#6 - - - - - - ."),
+    bass: notes("A2 . A3 . A2 . E2 . | A2 - - - - - - -"),
+    kicks: [0, 2, 4, 6, 8],
+    rolls: [4, 5, 6, 7],
+    crash: [8],
+  },
+};
+
+// Layers added to the run's tune: during a boss (a heavier beat and a growling bass), and as a close-call combo
+// builds (an arpeggio from x2, a high counter-melody from x3, and from x5 sixteenth hi-hats and a crash each bar).
+export const LAYERS = { arpFrom: 2, counterFrom: 3, fullFrom: 5 };
