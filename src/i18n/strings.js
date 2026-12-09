@@ -512,7 +512,7 @@ export const STRINGS = {
     px_like: "CHE VIDEO!",
     h_vigileT: "Er Vigile",
     h_vigile:
-      "Qui c'è il vigile, sotto il cartello <b>niente clacson</b>. Finché ti vede, se suoni o gli passi davanti col <b>turbo</b> è <b>multa</b>: perdi monete. Con un passeggero a bordo te la cavi: è un'emergenza!",
+      "Qui c'è il vigile, sotto il cartello <b>niente clacson</b>. Se gli <b>bruci il rosso</b> è una <b>multa salata</b>; se suoni o gli passi davanti col <b>turbo</b>, una più piccola. Con un passeggero a bordo te la cavi: è un'emergenza!",
     h_nasoneT: "Er nasone",
     h_nasone:
       "La fontanella romana sul marciapiede vicino. Passaci accanto nella <b>corsia vicina</b>: l'acqua ti sciacqua via <b>una cacca</b> dal vetro.",
@@ -725,6 +725,13 @@ export const STRINGS = {
     dbu_reset: "Da capo",
     dbu_step: "+1 gradino",
     /* end of progression */
+    /* red-light running (encounters/red-run.js, Er Vigile's red fine) */
+    h_redRunT: "Bruciare il rosso",
+    h_redRun:
+      "Fretta, o piovono cacche? Uno <b>swipe deciso in avanti</b> e passi col rosso (da tastiera: <b>→ due volte</b>). Occhio a chi <b>incrocia</b>: parti appena è passata una macchina. E se c'è il vigile, è multa.",
+    rr_go: "ROSSO BRUCIATO!",
+    vg_whyRed: "PASSATO COL ROSSO!",
+    /* end of red-light running */
   },
   en: {
     aria: "Game screen: a red car on a Roman street, pigeons overhead",
@@ -1235,7 +1242,7 @@ export const STRINGS = {
     px_like: "CONTENT!",
     h_vigileT: "Er Vigile",
     h_vigile:
-      "A traffic warden, under the <b>no horn</b> sign. While he can see you, honking or driving past him in <b>turbo</b> gets you a <b>fine</b>: you lose coins. With a passenger on board you get away with it: it's an emergency!",
+      "A traffic warden, under the <b>no horn</b> sign. <b>Run his red</b> and it's a <b>hefty fine</b>; honk or drive past him in <b>turbo</b> and it's a smaller one. With a passenger on board you get away with it: it's an emergency!",
     h_nasoneT: "Er nasone",
     h_nasone:
       "Rome's little drinking fountain, on the near pavement. Drive past it in the <b>near lane</b>: its water rinses <b>one dropping</b> off your windscreen.",
@@ -1448,5 +1455,12 @@ export const STRINGS = {
     dbu_reset: "Restart",
     dbu_step: "+1 step",
     /* end of progression */
+    /* red-light running (encounters/red-run.js, Er Vigile's red fine) */
+    h_redRunT: "Running the red",
+    h_redRun:
+      "In a hurry, or raining droppings? A <b>firm swipe forward</b> takes you through on red (keyboard: <b>→ twice</b>). Mind the <b>cross traffic</b>: go just after a car has passed. And if the warden is there, it's a fine.",
+    rr_go: "RAN THE RED!",
+    vg_whyRed: "RAN A RED LIGHT!",
+    /* end of red-light running */
   },
 };

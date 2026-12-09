@@ -52,7 +52,9 @@ export const makeTrafficLight = () => ({
   pt: 0,
   hold: 2.6,
 });
-export const redLight = () => world.obstacles.find((o) => o.k === "light" && (o.ph === "yellow" || o.ph === "red"));
+// (a red run on purpose, o.ran, no longer holds the car: encounters/red-run.js)
+export const redLight = () =>
+  world.obstacles.find((o) => o.k === "light" && !o.ran && (o.ph === "yellow" || o.ph === "red"));
 export function updateObs(dt, playing) {
   if (playing && run.meters > 120) {
     // obstacles come per distance driven, not per second: slowing down (or waiting at a light) doesn't bunch them up

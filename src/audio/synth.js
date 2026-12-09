@@ -1,7 +1,7 @@
 // Sound, made with the Web Audio API alone (there are no audio files). This module owns the audio
 // context and its two buses (effects and music), and the three building blocks every effect is made from: a
-// sliding tone, a burst of filtered noise and a car horn. Phones only allow sound after a touch, so the context is
-// created on the first tap anywhere.
+// sliding tone, a burst of filtered noise and a car horn. Browsers only allow sound after a touch, so the context is
+// created (or woken) by the first touch anywhere, of any kind, or straight away at load where the browser allows it.
 import { random } from "../core/util.js";
 import { settings } from "../data/settings.js";
 import { game } from "../game/state.js";
@@ -18,13 +18,26 @@ export const audio = {
 
 export const sfxOn = () => settings.audioMode < 2,
   musicOn = () => settings.audioMode === 0;
+
+// what to do each time the sound starts running: after the first touch, at load if allowed, back from the background
+const whenRunning = [];
+/** Calls fn every time the audio context starts running (audio/menu-music.js starts the home loop then). */
+export const onAudioRunning = (fn) => whenRunning.push(fn);
+const ranHooks = () => {
+  for (const fn of whenRunning) fn();
+};
+// resume() can refuse (no touch yet, or the page in the background): that is not an error, a later touch will do
+const resume = () => audio.ctx?.resume?.()?.catch?.(() => {});
+
 export function initAudio() {
   try {
     if (!audio.ctx) {
       try {
         if (navigator.audioSession) navigator.audioSession.type = "playback";
       } catch {}
-      audio.ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const ctx = (audio.ctx = new (window.AudioContext || window.webkitAudioContext)());
+      ctx.onstatechange = () => ctx.state === "running" && ranHooks();
+      if (ctx.state === "running") setTimeout(ranHooks, 0); // (allowed at once: some browsers send no state change)
       const comp = audio.ctx.createDynamicsCompressor();
       audio.master = audio.ctx.createGain();
       audio.master.gain.value = 0.9;
@@ -43,8 +56,9 @@ export function initAudio() {
       const d = audio.noise.getChannelData(0);
       for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
     }
-    if (audio.ctx.state !== "running") {
-      audio.ctx.resume?.();
+    // (only during a touch: outside one the browser would refuse, and say so in the console)
+    if (audio.ctx.state !== "running" && (!navigator.userActivation || navigator.userActivation.isActive)) {
+      resume();
       const s = audio.ctx.createBufferSource();
       s.buffer = audio.ctx.createBuffer(1, 1, 22050);
       s.connect(audio.ctx.destination);
@@ -134,12 +148,24 @@ export function honk(f, dur, vol = 0.05, when = 0, ratio = 1.26, bright = 4) {
     o.stop(t0 + dur + 0.02);
   }
 }
+// every kind of touch, click or key that may count as the user's go-ahead for sound (which one counts depends on the
+// browser and on the kind of pointer: on a phone a touch is allowed on its way up, not down)
+const UNLOCK_EVENTS = ["pointerdown", "pointerup", "touchstart", "touchend", "mousedown", "click", "keydown"];
 export function initAudioUnlock() {
-  for (const ev of ["pointerdown", "touchend", "keydown"]) addEventListener(ev, initAudio, { passive: true });
+  // caught on the way down (capture), on the window, before any panel that stops the touch from going further
+  for (const ev of UNLOCK_EVENTS) addEventListener(ev, initAudio, { capture: true, passive: true });
+  // straight away, where the browser allows sound without a touch (an installed app, a site often played...).
+  // Where it does not, the context waits, suspended, for the first touch (Chrome notes that in the console).
+  if (!navigator.getAutoplayPolicy || navigator.getAutoplayPolicy("audiocontext") === "allowed") initAudio();
   document.addEventListener("visibilitychange", () => {
-    if (audio.ctx) {
-      if (document.hidden) audio.ctx.suspend?.();
-      else if (game.screen === "play" || game.screen === "count" || audio.keepAwake) audio.ctx.resume?.();
-    }
+    if (audio.ctx && document.hidden) audio.ctx.suspend?.()?.catch?.(() => {});
+    else wake();
   });
+  addEventListener("pageshow", wake); // (back from the browser's page cache)
+}
+// back on screen: the sound comes back during a run, with music playing, or on the screens with the home loop
+function wake() {
+  if (!audio.ctx || document.hidden) return;
+  const menu = (game.screen === "title" || game.screen === "over") && musicOn();
+  if (game.screen === "play" || game.screen === "count" || audio.keepAwake || menu) resume();
 }

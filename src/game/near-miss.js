@@ -82,6 +82,11 @@ export function obstacleWentBy(o) {
   if (counts()) closeCall(player.x - playerCar().hw, Y.car - 10);
 }
 
+/** A crossing car at a red light run on purpose has gone by within a hair (encounters/red-run.js). */
+export function crossCloseCall(x, y) {
+  if (counts()) closeCall(x, y);
+}
+
 /** A hit (or a new run) breaks the combo. */
 export function breakNearCombo() {
   nearMiss.combo = 0;

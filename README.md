@@ -26,6 +26,10 @@ Passare vicinissimo ai guai senza farsi male dà punti extra: una cacca che cade
 
 Durante la corsa il tasto a destra, sopra il marciapiede (o **H** da tastiera), suona il clacson del proprio veicolo: gli uccelli sullo schermo scappano e per 2 secondi non ne arrivano altri e nessuno sgancia (le cacche già in aria cadono lo stesso). Poi si ricarica: 14 s in modalità Rilassata, 18 s in Normale, 24 s in Romano vero. Non dà punti. La Supertromba sulla strada lo ricarica subito. Regole in `src/powerups/horn.js`, tasto in `src/ui/horn-button.js`, voci dei clacson in `src/audio/sfx.js`.
 
+### Bruciare il rosso
+
+Al semaforo rosso la macchina frena da sola alla linea e aspetta il verde. Ferma alla linea (due frecce gialle davanti al muso), uno **swipe deciso in avanti** (da tastiera **→ due volte**, svelto) la fa passare col rosso: utile per uscire da sotto gli uccelli. Intanto dalla traversa oltre il semaforo escono le macchine che hanno il verde e tagliano le due corsie verso di te (prima la lontana, poi la vicina): prenderne una è un incidente, sfiorarla è un brivido. Non ne escono di nuove dopo che sei partito, né negli ultimi istanti prima del tuo verde, quindi basta partire appena una ti passa davanti. Se a quel semaforo c'è **Er Vigile** è la sua multa più salata (30 monete; il clacson costa 10, il turbo 20), salvo emergenza con passeggero a bordo. C'è dalla prima corsa (arriva con i semafori); la prima volta lo spiega una scheda della guida, a un semaforo diverso da quello del suggerimento sul rosso. Codice in `src/encounters/red-run.js`.
+
 ### Guida
 
 Il gioco si spiega da solo con un'unica **guida**, fatta di schede tutte uguali (titolo, testo breve, freccia dorata sulla cosa di cui si parla): `src/ui/guide-card.js`.
@@ -68,7 +72,7 @@ Lo switch **Natale** nella schermata iniziale accende la versione natalizia (ric
 
 - **Modalità Coatto** (`src/powerups/coatto.js`): a combo da brivido x5 partono 5 secondi di stereo a palla, luci al neon e monete doppie.
 - **Passeggeri con carattere** (`src/passengers/quirks.js`): l'influencer paga i brividi, il politico per Montecitorio paga solo se arrivi in tempo, il pellegrino per San Pietro odia il clacson.
-- **Er Vigile** (`src/encounters/vigile.js`): sotto il cartello "divieto di clacson" a certi semafori; clacson o turbo davanti a lui costano una multa, salvo emergenza con passeggero a bordo.
+- **Er Vigile** (`src/encounters/vigile.js`): sotto il cartello "divieto di clacson" a certi semafori; bruciargli il rosso costa la multa più salata, clacson o turbo davanti a lui una più leggera, salvo emergenza con passeggero a bordo.
 - **Er nasone** (`src/world/nasone.js`): passandoci accanto nella corsia vicina lava una cacca dal vetro.
 - **La scommessa col cugino** (`src/progress/bet.js`): prima della corsa (pannello "Prima di partire") punti 10, 20 o 50 monete su un obiettivo; vinci il doppio.
 - **Il gabbiano ladro** (`src/encounters/gull-thief.js`): punta il maritozzo o le monete; clacson o cambio corsia lo scacciano.
@@ -76,7 +80,7 @@ Lo switch **Natale** nella schermata iniziale accende la versione natalizia (ric
 - **Sfizi** (`src/game/dares.js`): handicap facoltativi prima della corsa (sempre notte, pioggia, clacson rotto, senza tergicristalli, senza ombre) che aumentano le monete.
 - **Figurine di Roma** (`src/progress/stickers.js`, `src/ui/album.js`): 16 figurine da trovare sulla strada; i doppioni diventano monete.
 - **Feste** (`src/world/festivals.js`): Carnevale (frappe), Natale di Roma (21 aprile) e Ferragosto (grattachecca) si accendono da sole in base alla data, con lo switch nella schermata iniziale.
-- **Musica**: loop nella schermata iniziale che si aggancia alla musica della corsa sul 3-2-1, tema leggero per negozio e officina, strati extra durante i boss e le combo (`src/audio/music.js`, `src/audio/tunes.js`).
+- **Musica**: loop nella schermata iniziale che si aggancia alla musica della corsa sul 3-2-1, tema leggero per negozio e officina, strati extra durante i boss e le combo (`src/audio/music.js`, `src/audio/tunes.js`). Il loop parte al primo tocco ovunque, anche sullo sfondo vuoto, o subito all'apertura se il browser lo permette, e riparte quando torni nell'app (`src/audio/synth.js`, `src/audio/menu-music.js`).
 - Tasto indietro di Android gestito (`src/device/session.js`), schermo sempre acceso in corsa, opzione "Riduci movimento", pulsante "Installa" nelle Opzioni.
 
 ### Menu di debug
@@ -118,7 +122,7 @@ src/
   world/       zone-map, zones, scenery, weather, daylight
   entities/    birds, droppings, obstacles, pickups, carwash
   powerups/    car-powers (scudo, turbo), road-powerups, horn (clacson), coffee-break
-  encounters/  boss, road-events (derby, sciopero, mercato) e il loro disegno
+  encounters/  boss, road-events (derby, sciopero, mercato) e il loro disegno, red-run (bruciare il rosso)
   passengers/  passeggeri e il loro disegno
   vehicles/    vehicles (catalogo), cars, bikes (pixel art)
 

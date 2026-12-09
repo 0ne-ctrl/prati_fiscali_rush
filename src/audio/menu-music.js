@@ -2,7 +2,7 @@
 // (after a short silence and once the knock-out and record stingers have played out), the light theme in the shop and the
 // workshop. It follows the panels being shown and hidden, so the screens need not know about it. The runs start
 // their own music (game/flow.js, game/tutorial.js).
-import { audio, musicOn } from "./synth.js";
+import { audio, musicOn, onAudioRunning } from "./synth.js";
 import { music } from "./music.js";
 import { $ } from "../core/dom.js";
 import { game } from "../game/state.js";
@@ -34,6 +34,8 @@ export function syncMenuMusic() {
     lastScreen = screen;
     return;
   }
+  // the sound is not allowed yet (no touch so far): the loop starts when it is (onAudioRunning, below)
+  if (audio.ctx.state !== "running" && !music.playing) return;
   if (screen === "over" && lastScreen !== "over") {
     lastScreen = screen;
     clearTimeout(overTimer);
@@ -46,9 +48,13 @@ export function syncMenuMusic() {
 }
 
 export function initMenuMusic() {
-  // the home loop needs the sound unlocked by a first touch: the same touch starts it
-  for (const ev of ["pointerdown", "keydown"])
-    addEventListener(ev, () => setTimeout(syncMenuMusic, 0), { passive: true });
+  // the home loop needs the sound unlocked by a first touch (audio/synth.js): it starts as soon as the sound runs,
+  // whatever touch it was (a button, the empty background, a panel that keeps its touches to itself), at load if the
+  // browser allows sound then, and when the page comes back from the background
+  onAudioRunning(syncMenuMusic);
+  for (const ev of ["pointerdown", "pointerup", "touchend", "click", "keydown"])
+    addEventListener(ev, () => setTimeout(syncMenuMusic, 0), { capture: true, passive: true });
+  syncMenuMusic();
   const watch = new MutationObserver(syncMenuMusic);
   for (const id of ["title", "over", ...SHOP_PANELS])
     watch.observe($(id), { attributes: true, attributeFilter: ["hidden"] });

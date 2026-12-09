@@ -1,6 +1,6 @@
 // Encounters: the zone bosses and the special road events (derby, strike, market). This module
 // decides when one starts and runs whichever is on; boss.js and road-events.js hold their rules, the *-draw.js
-// files their pictures.
+// files their pictures. It also runs the side street's traffic at red lights (red-run.js).
 import { hex } from "../../third_party/pixelfx/src/core/index.js";
 import { initAudio } from "../audio/synth.js";
 import { W, fill, painter } from "../core/screen.js";
@@ -11,6 +11,7 @@ import { drawBoss, drawBossWarn } from "./boss-draw.js";
 import { BOSS_LEAD_IN, bossComesInZone, startBoss, updateBoss } from "./boss.js";
 import { pickEventKind } from "./city-events.js";
 import { drawPickets } from "./road-events-draw.js";
+import { resetRedRun, updateRedRun } from "./red-run.js";
 import { EVENT_LENGTH, endEvent, startEvent, updateEvent } from "./road-events.js";
 import { setPause } from "../game/loop.js";
 import { bossFight, game, player, powerUps, roadEvent, run, spawn, tutorial, world, zone } from "../game/state.js";
@@ -30,6 +31,7 @@ export function resetEncounters() {
   for (const k in powerUpT) powerUpT[k] = 0;
   powerUps.hornRing = 0;
   powerUps.coffeeT = 0;
+  resetRedRun();
 }
 export function updateEncounters(dt) {
   const playing = game.screen === "play";
@@ -40,8 +42,10 @@ export function updateEncounters(dt) {
     }
     for (const k in powerUpT) powerUpT[k] = 0;
     powerUps.coffeeT = 0;
+    resetRedRun();
     return;
   }
+  updateRedRun(dt, playing); // the side street's traffic at a red light, and running the red (red-run.js)
   if (playing && tutorial.step < 0) {
     scheduleEncounters();
     spawnRoadPowerUp();

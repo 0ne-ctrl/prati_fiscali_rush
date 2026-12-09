@@ -17,9 +17,10 @@ import { hideGuideCard, liveFoot, showGuideCard, stopFoot } from "../ui/guide-ca
 import { hornButtonAt } from "../ui/horn-button.js";
 import { playerCar } from "../vehicles/vehicles.js";
 import { zoneId } from "../world/zones.js";
-import { Y, landY, laneBase } from "./layout.js";
+import { Y, landY, laneBase, playerLane } from "./layout.js";
 import { COMBO_WINDOW } from "./near-miss.js";
 import { vigileOnScreen } from "../encounters/vigile.js";
+import { runnableRed } from "../encounters/red-run.js";
 import { COATTO_TIME, coatto } from "../powerups/coatto.js";
 import { bet } from "../progress/bet.js";
 import { nasoneX } from "../world/nasone.js";
@@ -98,7 +99,15 @@ const WHERE = {
   },
   light: () => {
     const o = world.obstacles.find((q) => q.k === "light" && q.ph === "red");
+    if (o) o.told = 1; // (the red-run card waits for another light: one card per light)
     return o ? { x: o.x - 3, y: Y.road - 88 } : null;
+  },
+  // standing at a red: the arrows in front of the car. The red lasts a moment more, to try it after the card.
+  redRun: () => {
+    const o = runnableRed();
+    if (!o || o.told) return null;
+    o.hold = Math.max(o.hold, 2.4);
+    return { x: player.x + playerCar().hw + 8, y: laneBase(playerLane()) - 14 };
   },
   derby: () => eventOn("derby"),
   strike: () => eventOn("strike"),

@@ -26,6 +26,10 @@ Brushing past trouble without getting hurt pays bonus points: a dropping landing
 
 During a run the button on the right, above the pavement (or **H** on a keyboard), sounds your vehicle's horn: the birds on screen flee, and for 2 seconds none come and none drop (droppings already falling still land). Then it recharges: 14 s on Relaxed, 18 s on Normal, 24 s on Real Roman. It gives no points. The Air horn pickup on the road recharges it at once. Rules in `src/powerups/horn.js`, button in `src/ui/horn-button.js`, horn voices in `src/audio/sfx.js`.
 
+### Running a red light
+
+At a red light the car brakes to the stop line by itself and waits for the green. Standing at the line (two yellow arrows in front of it), a **firm swipe forward** (on a keyboard, **→ twice**, quickly) takes it through on red: a way out from under the birds. Meanwhile the cars that have the green come out of the side street just past the light and cut across both lanes towards you (the far one first, then the near one): hitting one is a crash, brushing past is a close call. No new one comes out once you have gone, nor in the last moments before your green, so going right after one passes in front of you is the trick. If **Er Vigile** stands at that light it is his biggest fine (30 coins; the horn costs 10, turbo 20), unless a passenger on board makes it an emergency. It is there from the first run (it comes with the traffic lights); the first time a guide card explains it, at a different light from the red-light hint. Code in `src/encounters/red-run.js`.
+
 ### Guide
 
 The game explains itself through one **guide**, made of identical cards (title, short text, gold arrow pointing at the thing): `src/ui/guide-card.js`.
@@ -68,7 +72,7 @@ The **Xmas** switch on the home screen turns on the Christmas version (remembere
 
 - **Coatto mode** (`src/powerups/coatto.js`): a x5 close-call combo starts 5 seconds of booming stereo, neon lights and double coins.
 - **Passengers with character** (`src/passengers/quirks.js`): the influencer pays for close calls, the politician heading to Montecitorio pays only if you're on time, the pilgrim heading to San Pietro hates the horn.
-- **Traffic warden** (`src/encounters/vigile.js`): stands under a "no horn" sign at some traffic lights; honking or using turbo in front of him costs a fine, unless a passenger on board makes it an emergency.
+- **Traffic warden** (`src/encounters/vigile.js`): stands under a "no horn" sign at some traffic lights; running his red costs the biggest fine, honking or using turbo in front of him a lighter one, unless a passenger on board makes it an emergency.
 - **Nasone** (`src/world/nasone.js`): driving past the Roman fountain in the near lane rinses one dropping off the glass.
 - **Cousin's bet** (`src/progress/bet.js`): before a run (the "Before you start" sheet), stake 10, 20 or 50 coins on a goal; win double.
 - **Thieving gull** (`src/encounters/gull-thief.js`): goes for the maritozzo or the coins; honk or change lane to scare it off.
@@ -76,7 +80,7 @@ The **Xmas** switch on the home screen turns on the Christmas version (remembere
 - **Dares** (`src/game/dares.js`): optional pre-run handicaps (always night, rain, broken horn, no wipers, no shadows) that raise the coins.
 - **Rome stickers** (`src/progress/stickers.js`, `src/ui/album.js`): 16 stickers to find on the road; duplicates turn into coins.
 - **Festivals** (`src/world/festivals.js`): Carnevale (frappe), Natale di Roma (21 April) and Ferragosto (grattachecca) switch on by date, with a switch on the home screen.
-- **Music**: a home-screen loop that hands over to the run's tune on the 3-2-1, a light theme for the shop and workshop, extra layers during bosses and combos (`src/audio/music.js`, `src/audio/tunes.js`).
+- **Music**: a home-screen loop that hands over to the run's tune on the 3-2-1, a light theme for the shop and workshop, extra layers during bosses and combos (`src/audio/music.js`, `src/audio/tunes.js`). The loop starts with the first touch anywhere, the empty background included, or straight away at load where the browser allows it, and comes back when you return to the app (`src/audio/synth.js`, `src/audio/menu-music.js`).
 - Android back button handled (`src/device/session.js`), screen kept on during runs, "Reduce motion" option, "Install" button in Options.
 
 ### Debug menu
@@ -118,7 +122,7 @@ src/
   world/       zone-map, zones, scenery, weather, daylight
   entities/    birds, droppings, obstacles, pickups, carwash
   powerups/    car-powers (shield, turbo), road-powerups, horn, coffee-break
-  encounters/  boss, road-events (derby, strike, market) and their drawing
+  encounters/  boss, road-events (derby, strike, market) and their drawing, red-run (running a red light)
   passengers/  passengers and their drawing
   vehicles/    vehicles (catalogue), cars, bikes (pixel art)
 
