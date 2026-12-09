@@ -25,6 +25,8 @@ import { dropHint } from "./hints.js";
 import { showTutorialStep, startTutorial } from "./tutorial.js";
 import { tr } from "../i18n/index.js";
 import { resetNearMiss } from "./near-miss.js";
+import { resetExtrasA, settleBet } from "./extras-a.js";
+import { extrasCoinTermsB, resetExtrasB, showExtrasOverB } from "./extras-b.js";
 import { paxOver, paxReset } from "../passengers/passengers.js";
 import { applyLang, showWallet } from "../ui/screens.js";
 import { playerCar } from "../vehicles/vehicles.js";
@@ -92,6 +94,8 @@ export function resetRun() {
   spawn.turboAt = rnd(550, 850);
   paxReset();
   resetEncounters();
+  resetExtrasA();
+  resetExtrasB();
   umbrella.unpaid = false;
   progress.runStart();
 }
@@ -216,11 +220,14 @@ export function gameOver({ quiet = false } = {}) {
     piggyLevel: save.up.piggy,
     vehicleBonus: playerCar().coins,
     difficultyBonus: difficulty().coins,
+    bonuses: extrasCoinTermsB(), // the dares (game/dares.js)
   });
   save.coins += earned;
   storeSave();
+  settleBet(); // the cousin's bet (progress/bet.js): paid into the wallet before it is shown
   progress.runEnd({ score, earned });
   $("o-coins").textContent = "+" + earned;
+  showExtrasOverB();
   $("o-wallet").textContent = save.coins;
   showWallet();
   game.newBest = isBest;

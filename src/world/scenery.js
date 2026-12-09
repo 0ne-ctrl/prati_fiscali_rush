@@ -14,6 +14,7 @@ import {
 import { game, run, world, zone } from "../game/state.js";
 import { TREE_PARALLAX } from "../render/trees.js";
 import { ZONE_CYCLE, zoneAt, zoneId } from "./zones.js";
+import { festivalProp } from "./festivals.js";
 
 // world generation: what is built depends on the zone being driven through
 function makeBuilding(x) {
@@ -118,6 +119,7 @@ export function growScenery() {
           ? "lamp"
           : pick(["bin", "scooter", "lamp", "bus", "bush", "scooter", "parked", "parked", "parked"]);
     if (k === "vigile") world.vigileVisit = visitKey();
+    k = festivalProp(k); // centurions everywhere on the Natale di Roma (world/festivals.js)
     world.props.push({
       x: world.propsEnd,
       k,

@@ -19,6 +19,13 @@ import { playerCar } from "../vehicles/vehicles.js";
 import { zoneId } from "../world/zones.js";
 import { Y, landY, laneBase } from "./layout.js";
 import { COMBO_WINDOW } from "./near-miss.js";
+import { vigileOnScreen } from "../encounters/vigile.js";
+import { COATTO_TIME, coatto } from "../powerups/coatto.js";
+import { bet } from "../progress/bet.js";
+import { nasoneX } from "../world/nasone.js";
+import { gullThiefAt } from "../encounters/gull-thief.js";
+import { daresArmed } from "./dares.js";
+import { activeFestival } from "../world/festivals.js";
 import {
   bossFight,
   game,
@@ -104,6 +111,29 @@ const WHERE = {
     return x !== null && ahead(x, 20) ? { x, y: landY(1) - 10 } : null;
   },
   paxRide: () => (taxi.pax.st === "ride" ? onCar() : null),
+  /* feature group A */
+  vigile: () => vigileOnScreen(),
+  nasone: () => {
+    const x = nasoneX();
+    return x !== null && ahead(x, 16) ? { x, y: Y.front - 2 } : null;
+  },
+  coatto: () => (coatto.t > COATTO_TIME - 0.8 ? onCar() : null),
+  paxInfl: () => (taxi.pax.st === "ride" && taxi.pax.type === "influencer" ? onCar() : null),
+  // the politician's clock, in the fare panel at the top right (passengers/draw.js)
+  paxPol: () => (taxi.pax.st === "ride" && taxi.pax.type === "politico" ? { x: W - 14, y: 32 } : null),
+  paxPil: () => (taxi.pax.st === "ride" && taxi.pax.type === "pellegrino" ? onCar() : null),
+  bet: () => (bet.live && run.meters > 40 ? nowhere() : null),
+  /* end of feature group A */
+  /* feature group B */
+  gullThief: () => gullThiefAt(),
+  works: () => eventOn("works"),
+  carfree: () => eventOn("carfree"),
+  sticker: () => itemOnScreen((k) => k === "sticker"),
+  dares: () => (daresArmed().length && run.meters > 30 ? nowhere() : null),
+  carnevale: () => festivalHint("carnevale"),
+  ferragosto: () => festivalHint("ferragosto"),
+  nataleRoma: () => festivalHint("nataleRoma"),
+  /* end of feature group B */
   wash: () => {
     const o = world.obstacles.find((q) => q.k === "wash" && !q.hit);
     return o && o.x < W - 10 && o.x > player.x + 30 ? { x: o.x, y: laneBase(o.lane) - 58 } : null;
@@ -145,6 +175,8 @@ const WHERE = {
   venezia: () => (zoneId() === "venezia" ? nowhere() : null),
   fori: () => (zoneId() === "fori" ? nowhere() : null),
 };
+// a festival's card, once the run has got going (feature group B)
+const festivalHint = (id) => (activeFestival() === id && run.meters > 60 ? nowhere() : null);
 // a zone's hint already says what its birds do: once it has been shown, theirs is not needed
 const ALSO_COVERS = { tevere: ["star"], fori: ["gull"] };
 

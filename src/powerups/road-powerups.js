@@ -14,6 +14,7 @@ import { Y, landY, playerLane } from "../game/layout.js";
 import { addFx, bossFight, game, player, powerUps, run, spawn, world } from "../game/state.js";
 import { tr } from "../i18n/index.js";
 import { refillHorn, scareBird } from "./horn.js";
+import { collectSticker } from "../progress/sticker-run.js";
 
 // road power-ups
 export const POWER_UPS = {
@@ -89,6 +90,10 @@ export function collectSpecial(it) {
   }
   if (isPowerUp(it.k)) {
     startPowerUp(it.k);
+    return true;
+  }
+  if (it.k === "sticker") {
+    collectSticker(it); // a Rome sticker for the album (progress/sticker-run.js)
     return true;
   }
   return false;

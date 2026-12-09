@@ -5,6 +5,7 @@ import { cB, cG, cR, pack } from "../core/color.js";
 import { view } from "../core/screen.js";
 import { lerp } from "../core/util.js";
 import { game, run, sky } from "../game/state.js";
+import { darePhase } from "../game/dares.js";
 
 // time of day runs with the distance: day, sunset, night, dawn. [position, night, sunset]
 export const DAY_LENGTH = 2600,
@@ -31,7 +32,8 @@ const TINT_SET = [1.04, 0.84, 0.74],
   TINT_NIGHT = [0.34, 0.4, 0.66],
   TINT_RAIN = [0.8, 0.82, 0.88];
 export function updateDaylight() {
-  const ph = game.screen === "title" ? 0.1 : (sky.dayStart + run.meters / DAY_LENGTH) % 1;
+  // (the "always night" dare, game/dares.js, keeps it at deep night)
+  const ph = game.screen === "title" ? 0.1 : darePhase((sky.dayStart + run.meters / DAY_LENGTH) % 1);
   let i = 0;
   while (DAY_KEYS[i + 1][0] < ph) i++;
   const a = DAY_KEYS[i],

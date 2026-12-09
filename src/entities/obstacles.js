@@ -18,6 +18,7 @@ import { tr } from "../i18n/index.js";
 import { paxLane } from "../passengers/passengers.js";
 import { playerCar } from "../vehicles/vehicles.js";
 import { zoneId } from "../world/zones.js";
+import { festivalTrafficGap } from "../world/festivals.js";
 
 // road obstacles: potholes (fixed to the road) and slower cars in traffic
 const TRAFFIC = ["red", "jeep", "micro", "cabrio"];
@@ -114,7 +115,8 @@ export function updateObs(dt, playing) {
       if (k === "moto") sfx.moto();
       if (k === "bus" && random() < 0.6) sfx.busHonk();
       else if (k === "car" && random() < 0.35) sfx.carHonk();
-      spawn.obstacleT = rnd(1.6, 3) * trafficGap(run.meters) * difficulty().obs * eventTrafficGap();
+      spawn.obstacleT =
+        rnd(1.6, 3) * trafficGap(run.meters) * difficulty().obs * eventTrafficGap() * festivalTrafficGap();
     }
   }
   for (const o of world.obstacles) {

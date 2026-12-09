@@ -18,6 +18,7 @@ import { PAL } from "../data/palettes.js";
 import { buzz } from "../device/device.js";
 import { tr } from "../i18n/index.js";
 import { playerCar } from "../vehicles/vehicles.js";
+import { extrasCloseCall } from "./extras-a.js";
 import { Y, playerLane } from "./layout.js";
 import { progress } from "./progress-setup.js";
 import { addFx, game, nearMiss, player, run, shield, tutorial, world } from "./state.js";
@@ -124,4 +125,5 @@ function closeCall(x, y) {
     });
   }
   progress.ev("near");
+  extrasCloseCall(); // Coatto mode, the influencer's likes (game/extras-a.js)
 }

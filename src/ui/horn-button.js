@@ -9,6 +9,7 @@ import { W, cab } from "../core/screen.js";
 import { dropHint, hintClosable } from "../game/hints.js";
 import { game, hint, tutorial } from "../game/state.js";
 import { hornCharge, honkHorn } from "../powerups/horn.js";
+import { dareOn } from "../game/dares.js";
 
 const btn = $("hornbtn");
 let shownCharge = -1;
@@ -41,6 +42,9 @@ export function showHornButton() {
   const hide = !onRoad || (!!hint.id && hint.id !== "hornBtn");
   if (btn.hidden !== hide) btn.hidden = hide;
   if (hide) return;
+  // the "broken horn" dare (game/dares.js): the button is there, taped up, and only wheezes
+  const broke = dareOn("horn");
+  if (btn.classList.contains("broke") !== broke) btn.classList.toggle("broke", broke);
   const c = Math.round(hornCharge() * 100) / 100;
   if (c !== shownCharge) {
     btn.style.setProperty("--cd", String(c));

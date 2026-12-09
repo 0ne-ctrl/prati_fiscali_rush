@@ -12,6 +12,15 @@ import { Y } from "../game/layout.js";
 import { game, player, roadEvent, run, spawn, world } from "../game/state.js";
 import { tr } from "../i18n/index.js";
 import { playerCar } from "../vehicles/vehicles.js";
+import {
+  cityBirdGap,
+  cityTrafficGap,
+  cityTrafficKind,
+  endCityEvent,
+  isCityEvent,
+  startCityEvent,
+  updateCityEvent,
+} from "./city-events.js";
 
 // special events
 export const EVENT_LENGTH = 400;
@@ -40,7 +49,7 @@ export function startEvent(k) {
   );
   if (k === "derby") sfx.derby();
   else if (k === "strike") sfx.strike();
-  else {
+  else if (!startCityEvent(roadEvent.current)) {
     sfx.ding();
     sfx.coo();
   }
@@ -62,11 +71,13 @@ export function endEvent(quiet) {
     if (!e.hurt) sfx.combo();
   }
   if (e.k === "market") world.popups.push({ x: W / 2, y: 80, s: tr("marketEnd"), t: 1.6, c: COL.cream });
+  if (isCityEvent(e.k)) endCityEvent(e); // roadworks and the car-free Sunday (city-events.js)
   emitGameEvent("event", { k: e.k, ph: "end", clean: !e.hurt });
 }
 // what kind of traffic comes: in the derby more scooters weaving and fewer holes, in the strike no buses
 export function eventTrafficKind(k) {
   if (!roadEvent.current) return k;
+  if (isCityEvent(roadEvent.current.k)) return cityTrafficKind(k);
   if (roadEvent.current.k === "derby")
     return k === "hole" && random() < 0.6 ? "car" : k === "dp" || k === "kick" ? "moto" : k;
   if (roadEvent.current.k === "strike") return k === "bus" ? (random() < 0.5 ? "dp" : "car") : k === "kick" ? "car" : k;
@@ -77,14 +88,14 @@ export const eventTrafficGap = () =>
     ? 0.62
     : roadEvent.current && roadEvent.current.k === "strike"
       ? 0.72
-      : 1;
+      : cityTrafficGap();
 export const eventSpeedFactor = () =>
   roadEvent.current && roadEvent.current.k === "market"
     ? 0.78
     : roadEvent.current && roadEvent.current.k === "strike"
       ? 0.88
       : 1;
-export const eventBirdGap = () => (roadEvent.current && roadEvent.current.k === "market" ? 0.72 : 1);
+export const eventBirdGap = () => (roadEvent.current && roadEvent.current.k === "market" ? 0.72 : cityBirdGap());
 export function updateEvent(dt, playing) {
   const e = roadEvent.current;
   if (playing && run.lives < e.lives) e.hurt = true;
@@ -117,6 +128,7 @@ export function updateEvent(dt, playing) {
     }
   }
   if (e.k === "strike" || e.k === "market") spawn.lightAt = Math.max(spawn.lightAt, run.meters + 100);
+  if (isCityEvent(e.k)) updateCityEvent(e, dt);
   if (e.k === "market") {
     // no ordinary traffic: stalls in the road, alternating lanes more often than not, with fruit beside them
     spawn.obstacleT = Math.max(spawn.obstacleT, 1);

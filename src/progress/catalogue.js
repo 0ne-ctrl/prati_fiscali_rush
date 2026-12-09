@@ -28,6 +28,12 @@ export const MISSIONS = [
   { id: "event", scope: "day", key: "events", n: [1, 2, 3] },
   { id: "near", scope: "day", key: "near", n: [10, 25, 50] },
   { id: "nearC", scope: "run", key: "nearMax", n: [3, 4, 6] },
+  /* feature group A */
+  { id: "coatto", scope: "day", key: "coatto", n: [1, 2, 4] },
+  /* feature group B: thieving gulls scared off, stickers found, distance driven with dares */
+  { id: "gull", scope: "day", key: "gullScare", n: [1, 2, 4] },
+  { id: "sticker", scope: "day", key: "sticker", n: [1, 2, 3] },
+  { id: "dare", scope: "day", key: "dareM", n: [500, 1500, 3000], fmt: "m" },
 ];
 // rewards: rebalanced with the rest of the economy (a normal 1 km run earns about 60-80 coins). These are the base
 // amounts: they grow with the longest run so far, up to three times at 8 km (200 a day up to 600), so the missions
@@ -68,6 +74,23 @@ export const TROPHIES = [
   { id: "bossP", n: [1], val: (P) => P.s.bossP, special: 1 },
   { id: "emperor", n: [4], val: (P) => Object.keys(P.s.bossIds || {}).length, special: 1 },
   { id: "roman", n: [1500], fmt: "m", val: (P) => P.s.bestRoman, special: 1 },
+  /* feature group A */
+  { id: "coatto", n: [1, 10, 50], val: (P) => P.s.coatto },
+  { id: "nasone", n: [1, 10, 40], val: (P) => P.s.nasone },
+  { id: "cugino", n: [1, 5, 20], val: (P) => P.s.betWin },
+  { id: "emerg", n: [1], val: (P) => P.s.emerg, special: 1 },
+  { id: "polOk", n: [1], val: (P) => P.s.polOk, special: 1 },
+  /* feature group B */
+  { id: "gull", n: [5, 25, 100], val: (P) => P.s.gullScare },
+  { id: "album", n: [4, 10, 16], val: (P, A) => (A.album ? A.album() : 0) },
+  { id: "dare", n: [2000, 10000, 40000], fmt: "m", val: (P) => P.s.dareM },
+  // drive at least 500 m during each of the three festivals
+  {
+    id: "feste",
+    n: [3],
+    val: (P) => ["carnevale", "nataleRoma", "ferragosto"].filter((id) => (P.s["fm_" + id] || 0) >= 500).length,
+    special: 1,
+  },
 ];
 export const T_REWARD = [15, 40, 100],
   T_SPECIAL = 75;
@@ -117,6 +140,17 @@ export const STAT0 = () => ({
   caffe: 0,
   near: 0,
   nearC: 0,
+  // feature group A: Coatto modes, nasone rinses, fines, emergencies, bets won, politicians on time
+  coatto: 0,
+  nasone: 0,
+  fine: 0,
+  emerg: 0,
+  betWin: 0,
+  polOk: 0,
+  // feature group B: gulls scared off, stickers found, metres with dares on (and "fm_<festival>": metres in each)
+  gullScare: 0,
+  sticker: 0,
+  dareM: 0,
 });
 export const DAY0 = (date) => ({ date, list: [], c: {}, best: {}, swapped: false, all: false });
 

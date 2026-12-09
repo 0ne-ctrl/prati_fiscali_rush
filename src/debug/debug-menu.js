@@ -17,6 +17,8 @@ import { COL, PAL } from "../data/palettes.js";
 import { freshSave, save, storeSave } from "../data/save.js";
 import { settings } from "../data/settings.js";
 import { debugEncounterGrid } from "../encounters/index.js";
+import { extrasDebugGrid } from "../game/extras-a.js";
+import { extrasDebugGridB } from "../game/extras-b.js";
 import { spawnBird } from "../entities/birds.js";
 import { WASH_HALF_LENGTH } from "../entities/carwash.js";
 import { makeObstacle, makeTrafficLight } from "../entities/obstacles.js";
@@ -473,6 +475,8 @@ export function renderDebugMenu() {
     tr("dgEvHint"),
   );
   debugEncounterGrid(grid);
+  extrasDebugGrid(grid);
+  extrasDebugGridB(grid);
   const [hintsSeen, hintsAll] = hintCount();
   grid(
     tr("dgHints") + " · " + hintsSeen + "/" + hintsAll,
@@ -503,6 +507,9 @@ export function renderDebugMenu() {
       ["nonna", "pxn_nonna"],
       ["turista", "pxn_turista"],
       ["tifoso", "pxn_tifoso"],
+      ["influencer", "pxn_influencer"],
+      ["politico", "pxn_politico"],
+      ["pellegrino", "pxn_pellegrino"],
       ["dest", "ev_paxDest"],
     ].map(([k, l]) => [tr(l), () => debugPassenger(k)]),
     tr("dgPaxHint"),

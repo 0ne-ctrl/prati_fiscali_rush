@@ -10,6 +10,7 @@ export const settings = {
   difficulty: "normal", // a key of DIFFICULTIES (game/difficulty.js)
   xmas: false, // the Christmas version: snow, lights, the tree in Piazza Venezia, pandoro, carols (xmas/)
   reduceMotion: false, // no screen shake, no strong flashes, no confetti: the phone's setting until the player picks
+  fest: null, // the festival on now ("carnevale", "nataleRoma", "ferragosto") or null: set by world/festivals.js
 };
 
 // language: the one chosen last time, otherwise the phone's (Italian for Italian phones, English for the rest)

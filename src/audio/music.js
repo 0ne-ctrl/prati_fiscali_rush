@@ -100,9 +100,35 @@ function playDrum(k, t) {
   s.start(t, random() * 0.5);
   s.stop(t + d + 0.02);
 }
+// Coatto mode (powerups/coatto.js): a booming sub-bass and a kick on every beat on top of the tune, the sub
+// swinging from one speaker to the other like a car stereo with the windows down
+function playBoom(f, t, dur, pan) {
+  const ac = audio.ctx,
+    o = ac.createOscillator(),
+    lp = ac.createBiquadFilter(),
+    g = ac.createGain();
+  o.type = "sawtooth";
+  o.frequency.setValueAtTime(f, t);
+  lp.type = "lowpass";
+  lp.frequency.setValueAtTime(420, t);
+  lp.frequency.exponentialRampToValueAtTime(120, t + dur);
+  g.gain.setValueAtTime(0.22, t);
+  g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  let out = o.connect(lp).connect(g);
+  if (ac.createStereoPanner) {
+    const p = ac.createStereoPanner();
+    p.pan.setValueAtTime(pan, t);
+    out = out.connect(p);
+  }
+  out.connect(audio.musicBus);
+  o.start(t);
+  o.stop(t + dur + 0.02);
+}
+
 /** The sequencer: schedules the tune a fraction of a second ahead of the audio clock, one eighth note at a time. */
 class MusicPlayer {
   playing = false;
+  boom = false; // Coatto mode's bass layer (powerups/coatto.js)
   #step = 0; // position in the tune, in eighth notes
   #nextAt = 0; // audio time of the next eighth note
   #timer = 0;
@@ -165,6 +191,10 @@ class MusicPlayer {
           root = noteMidi(roots[beat < 4 ? 0 : roots.length - 1]);
         const bassNote = [root, null, root + 12, null, root, null, root + 12, root + 7][beat];
         if (bassNote !== null) playVoice(noteHz(bassNote), t, eighth * 0.9, "triangle", 0.16);
+        if (this.boom && beat % 2 === 0) {
+          playBoom(noteHz(root - 12), t, eighth * 1.8, beat % 4 ? 0.6 : -0.6);
+          if (beat % 4) playDrum("kick", t);
+        }
         if (beat % 4 === 0) playDrum("kick", t);
         if (beat % 4 === 2) playDrum("snare", t);
         if (bells) {

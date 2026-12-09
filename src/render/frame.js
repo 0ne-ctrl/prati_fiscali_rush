@@ -7,6 +7,8 @@ import { COL } from "../data/palettes.js";
 import { settings } from "../data/settings.js";
 import { drawEncounterHud, drawEncounterRoad, drawEncounterSky } from "../encounters/index.js";
 import { drawEventLane } from "../encounters/road-events-draw.js";
+import { drawExtrasBack, drawExtrasFront, drawExtrasHud, drawUnderglow } from "../game/extras-a.js";
+import { drawAirB, drawFlyingB, drawSkyB, drawStreetB } from "../game/extras-b.js";
 import { Y, playerLane } from "../game/layout.js";
 import { game, hint, player, sky, world } from "../game/state.js";
 import { drawPaxStop } from "../passengers/draw.js";
@@ -32,6 +34,7 @@ export function draw() {
   else view.emissive.fill(0);
   updateDaylight();
   drawSky();
+  drawSkyB(); // a festival's sky (game/extras-b.js)
   if (zoneId() === "tevere" && sky.night < 0.7) drawMurmur();
   drawFar();
   const bs = game.scroll * 0.55;
@@ -39,6 +42,8 @@ export function draw() {
   drawRoad();
   drawTrees();
   drawProps();
+  drawStreetB();
+  drawExtrasBack();
   drawDecals();
   drawPaxStop();
   for (const f of world.effects) if (f.layer === "world") f.fx.draw(view.frame);
@@ -51,6 +56,7 @@ export function draw() {
     drawObs(l);
     drawEventLane(l);
     if (playerLane() === l) {
+      drawUnderglow();
       drawCar();
       drawPowerUpsOnCar();
     }
@@ -58,8 +64,10 @@ export function draw() {
   }
   for (const b of world.birds) outlined(() => b.fx.draw(view.frame));
   drawEncounterSky();
+  drawFlyingB();
   drawPoops();
   drawFront();
+  drawExtrasFront();
   if (sky.night > 0.15) {
     const p = painter(),
       cc = playerCar();
@@ -77,12 +85,14 @@ export function draw() {
       p.glow(hx + 28, Y.car - 2, 20, COL.head, 0.25 * sky.night);
     }
   }
+  drawAirB();
   tintFrame();
   drawNight();
   for (const f of world.effects) if (f.layer === "top") f.fx.draw(view.frame);
   drawSplatFx();
   drawEncounterHud();
   drawHud();
+  drawExtrasHud();
   drawHintArrow();
   composite(view.frame, view.image.data, null);
   octx.putImageData(view.image, 0, 0);

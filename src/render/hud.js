@@ -11,6 +11,7 @@ import { tr } from "../i18n/index.js";
 import { drawPaxHud } from "../passengers/draw.js";
 import { playerCar } from "../vehicles/vehicles.js";
 import { streetOf } from "../world/zones.js";
+import { drawDareIcons } from "../game/dares.js";
 
 // a life on two wheels: a clean helmet, or one with a dropping on it
 function hudHelmet(p, x, ok) {
@@ -38,8 +39,12 @@ function drawTopBar(p) {
   fill(0, 20, W, 1, hex("#5a2a1a"));
   const score = Math.floor(run.meters) + run.bonus;
   p.text(String(score), 6, 4, COL.gold, { font: "big", scale: 1 });
-  p.text(Math.floor(run.meters) + " M", 6 + p.measure(String(score), { font: "big" })[0] + 6, 7, COL.cream);
+  const mx = 6 + p.measure(String(score), { font: "big" })[0] + 6,
+    ms = Math.floor(run.meters) + " M";
+  p.text(ms, mx, 7, COL.cream);
   p.text(String(run.coins), W - 20 - run.maxLives * 14, 7, COL.gold, { align: "right" });
+  // the dares the run is played with, in the room between the distance and the coins (game/dares.js)
+  drawDareIcons(p, mx + p.measure(ms)[0] + 5, W - 26 - run.maxLives * 14 - p.measure(String(run.coins))[0]);
   p.circle(W - 15 - run.maxLives * 14, 9, 3, COL.gold);
   fill(W - 16 - run.maxLives * 14, 8, 1, 1, hex("#fff6c4"));
   for (let i = 0; i < run.maxLives; i++) {

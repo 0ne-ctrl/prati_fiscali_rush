@@ -23,6 +23,7 @@ import { tr } from "../i18n/index.js";
 import { showDifficulty } from "../ui/screens.js";
 import { playerCar } from "../vehicles/vehicles.js";
 import { ZONES, zoneAt } from "../world/zones.js";
+import { QUIRKY_PASSENGERS, quirkBoard, quirkExtra, quirkTick } from "./quirks.js";
 
 // passengers: someone waits on the far pavement by a yellow box painted in the far lane. Drive through
 // the box to pick them up, then carry them to their destination (a green box with a sign, also in the far lane).
@@ -74,8 +75,17 @@ export const PASSENGER_TYPES = {
     scarf: 1,
     dest: ["STADIO OLIMPICO", "PONTE MILVIO", "CURVA SUD", "TESTACCIO"],
   },
+  // the influencer, the politician and the pilgrim, each with a habit of their own (quirks.js)
+  ...QUIRKY_PASSENGERS,
 };
 const PASSENGER_IDS = Object.keys(PASSENGER_TYPES);
+// a random passenger, the quirky ones (w: 1) half as often as the usual ones
+function pickPassenger() {
+  const weight = (id) => PASSENGER_TYPES[id].w ?? 2;
+  let r = random() * PASSENGER_IDS.reduce((a, id) => a + weight(id), 0);
+  for (const id of PASSENGER_IDS) if ((r -= weight(id)) < 0) return id;
+  return PASSENGER_IDS[0];
+}
 export const STOP_HALF_LENGTH = 24;
 // half the length of a stop's box, in pixels
 // where the passenger sits in each car: [x offset of the head, top of the head, bottom of the window] from the car's base
@@ -86,7 +96,10 @@ export const PASSENGER_SEAT = {
   cabrio: [-14, -25, -15],
 };
 const paxInOpenAir = () => !!playerCar().bike || save.car === "cabrio";
-export const paxFare = () => Math.max(0, Math.round(PASSENGER_TYPES[taxi.pax.type].fare * taxi.pax.mood));
+export const paxFare = () => {
+  const T = PASSENGER_TYPES[taxi.pax.type];
+  return Math.max(0, Math.round(T.fare * taxi.pax.mood)) + quirkExtra(taxi.pax, T);
+};
 export function paxReset() {
   taxi.pax = { st: "none" };
   spawn.passengerAt = rnd(260, 450);
@@ -97,7 +110,7 @@ export const paxBox = () => (taxi.pax.box ? taxi.pax.box.wx - game.scroll : null
 export function paxSpawnStop(type) {
   taxi.pax = {
     st: "wait",
-    type: type || pick(PASSENGER_IDS),
+    type: type || pickPassenger(),
     box: { wx: game.scroll + newStopX(), k: "pick" },
   };
   world.popups.push({ x: W / 2, y: 80, s: tr("px_wait"), t: 1.6, c: hex("#ffe066"), big: 1 });
@@ -116,6 +129,7 @@ function paxBoard() {
     box: null,
     m0: run.meters,
   };
+  quirkBoard(taxi.pax, T);
   addFx(POOF, { x: Math.round(player.x - 6), y: Y.carTop + 4, palette: PAL.splash, seed: (random() * 99) | 0 });
   world.popups.push(
     { x: W / 2, y: 76, s: tr("px_on_" + taxi.pax.type), t: 2, c: hex("#ffe066"), big: 1 },
@@ -124,12 +138,12 @@ function paxBoard() {
   sfx.paxOn();
 }
 function paxLeave(reason) {
-  // reason: "angry" (the fare reached nothing) or "missed" (missed the destination twice)
+  // reason: "angry" (the fare reached nothing), "missed" (missed the destination twice) or "late" (the politician)
   addFx(POOF, { x: Math.round(player.x - 6), y: Y.carTop + 2, palette: PAL.splash, seed: (random() * 99) | 0 });
   world.popups.push({
     x: clamp(player.x, 60, W - 60),
     y: Y.carTop - 44,
-    s: tr(reason === "angry" ? "px_angry" : "px_gone"),
+    s: tr(reason === "angry" ? "px_angry" : reason === "late" ? "px_late" : "px_gone"),
     t: 1.8,
     c: hex("#ff8a6a"),
   });
@@ -149,6 +163,7 @@ function paxDeliver() {
     { x: player.x, y: Y.carTop - 30, s: "+" + fare + (clean ? " " + tr("px_tip") : ""), t: 1.8, c: COL.gold },
   );
   progress.ev("pax", 1, { fare });
+  if (taxi.pax.clock !== undefined) progress.ev("polOk"); // the politician, on time
   buzz("pick");
   taxi.pax = { st: "none" };
   spawn.passengerAt = run.meters + rnd(300, 550);
@@ -246,6 +261,10 @@ export function paxUpdate(dt, playing) {
     taxi.pax.left -= run.meters - taxi.pax.m0;
     taxi.pax.m0 = run.meters;
     if (bossFight.boss && !taxi.pax.box) taxi.pax.left = Math.max(taxi.pax.left, 40); // the destination waits until the boss has gone
+    if (quirkTick(taxi.pax, dt, !!bossFight.boss)) {
+      paxLeave("late");
+      return;
+    }
     if (!taxi.pax.box && taxi.pax.left <= 26) {
       if (world.obstacles.some((o) => (o.k === "light" || o.k === "wash") && o.x > W - 40) || stopWouldBeOccupied())
         taxi.pax.left = 26; // the destination comes a little further on, where the lane is free

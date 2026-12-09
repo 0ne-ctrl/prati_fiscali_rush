@@ -30,7 +30,7 @@ export function makeProgress(A) {
   // what a mission pays today: its base reward, more for a player whose longest run is longer
   const mPay = (base) => missionReward(base, P.s.bestM);
   const T = (k, v) => {
-    let s = (A.xmas?.() && TXP_XMAS[A.lang()][k]) || (TXP[A.lang()][k] ?? k);
+    let s = (A.xmas?.() && TXP_XMAS[A.lang()][k]) || A.words?.(k) || (TXP[A.lang()][k] ?? k);
     if (v) for (const n in v) s = s.split("{" + n + "}").join(v[n]);
     return s;
   };

@@ -19,6 +19,9 @@ import { forgetHints, hintCount, hintsOn, setHintsOn } from "../game/hints.js";
 import { showTutorialStep, startTutorial } from "../game/tutorial.js";
 import { tr } from "../i18n/index.js";
 import { closeShop, openShop, renderShop } from "./shop.js";
+import { showBet } from "../progress/bet.js";
+import { extrasLangB } from "../game/extras-b.js";
+import { showFestivalSwitch, toggleFestivalSwitch } from "./festival-switch.js";
 import { rebuildScenery } from "../world/scenery.js";
 import { startZone, zoneIndexAt, zoneStart } from "../world/zones.js";
 
@@ -38,6 +41,8 @@ export function applyLang() {
   if (game.screen === "over") $("o-best").textContent = game.newBest ? tr("newBest") : tr("best") + game.best;
   showWallet();
   showStartZone();
+  showBet();
+  extrasLangB();
   deviceLang(settings.lang);
   showDifficulty();
   if (!$("shop").hidden) renderShop();
@@ -47,12 +52,14 @@ export function applyLang() {
 // the Christmas switch on the home screen, and what it changes around the canvas (the title's colours, the
 // line under it); everything in the picture reads settings.xmas as it draws (render/xmas.js)
 function showXmas() {
+  if (showFestivalSwitch()) return; // in a festival's season the switch is that festival's (ui/festival-switch.js)
   const b = $("xmasbtn");
   b.setAttribute("aria-checked", String(settings.xmas));
   $("cab").classList.toggle("xmas", settings.xmas);
   $("t-where").innerHTML = tr(settings.xmas ? "xWhere" : "where");
 }
 function toggleXmas() {
+  if (toggleFestivalSwitch()) return applyLang();
   settings.xmas = !settings.xmas;
   writeText(KEYS.xmas, settings.xmas ? "1" : "0");
   initAudio();
