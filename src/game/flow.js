@@ -31,8 +31,9 @@ import { playerCar } from "../vehicles/vehicles.js";
 import { rebuildScenery } from "../world/scenery.js";
 import { startZone, zoneIndexAt, zoneStart } from "../world/zones.js";
 
-// each countdown has a number: the beeps of one that was left (Menu during the 3-2-1) stay silent
-let countdownNo = 0;
+// when the game-over panel opened: its buttons ignore taps for a moment (a thumb still steering would hit one)
+let overOpenedAt = -1e9;
+export const overJustOpened = () => performance.now() - overOpenedAt < 400;
 
 // game flow
 export function resetRun() {
@@ -117,21 +118,21 @@ export function startRun() {
   game.screen = "count";
   run.countdownT = 2.25;
   addFx(COUNT, { x: W / 2, y: Math.round(view.H * 0.4), palette: PAL.countBlue, word: tr("gogo"), seed: 5 });
-  const mine = ++countdownNo,
-    current = () => mine === countdownNo && (game.screen === "count" || game.screen === "play");
+  // the beeps and the horn follow the countdown's own clock (cueCountdown, called from the rules), so a pause stops them
   sfx.beep(false);
-  setTimeout(() => current() && sfx.beep(false), 730);
-  setTimeout(() => current() && sfx.beep(false), 1460);
-  setTimeout(() => {
-    if (!current()) return;
+}
+// seconds left on run.countdownT (2.25 at the start) when the 2nd and 3rd beeps and the "VAI" horn sound
+const BEEP_AT = [1.52, 0.79],
+  GO_AT = 0.05;
+const crossed = (prev, now, at) => prev > at && now <= at;
+/** Called with the countdown's value before and after a step of game time: the cues that fall in between sound. */
+export function cueCountdown(prev, now) {
+  for (const at of BEEP_AT) if (crossed(prev, now, at)) sfx.beep(false);
+  if (crossed(prev, now, GO_AT)) {
     sfx.beep(true);
     sfx.horn();
-    if (game.screen === "play" || game.screen === "count") {
-      music.start();
-      // paused during the countdown: the tune starts silent and comes in on Resume
-      if (game.paused) music.setPaused(true);
-    }
-  }, 2200);
+    music.start();
+  }
 }
 /** The countdown is over and the run is on: the umbrella opened for it leaves the stock. */
 export function payForUmbrella() {
@@ -179,11 +180,19 @@ export function goToTitle() {
 export function quitToMenu() {
   // (left during the 3-2-1, the run never began: nothing to count, record or pay)
   if (game.screen === "count") music.stop(0.05);
-  else gameOver({ quiet: true });
+  else if (tutorial.step >= 0) {
+    // (the guided first drive is not a run: no coins, no record, no stats)
+    dropHint();
+    music.stop(0.05);
+    turboSound(false);
+    run.coins = 0;
+    run.bonus = 0;
+  } else gameOver({ quiet: true });
   goToTitle();
 }
 export function gameOver({ quiet = false } = {}) {
   dropHint();
+  overOpenedAt = performance.now();
   game.screen = "over";
   music.stop(0.2);
   shield.t = 0;

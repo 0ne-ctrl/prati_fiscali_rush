@@ -4,7 +4,7 @@
 import { hex } from "../../third_party/pixelfx/src/core/index.js";
 import { sfx } from "../audio/sfx.js";
 import { W } from "../core/screen.js";
-import { clamp, pick, random, rnd } from "../core/util.js";
+import { clamp, keepIf, pick, random, rnd } from "../core/util.js";
 import { PARKED_CAR_COLORS, SCOOTER_COLORS } from "../data/palettes.js";
 import { save } from "../data/save.js";
 import { eventTrafficGap, eventTrafficKind } from "../encounters/road-events.js";
@@ -153,7 +153,7 @@ export function updateObs(dt, playing) {
     }
     if (playing && o.near) obstacleWentBy(o);
   }
-  world.obstacles = world.obstacles.filter((o) => o.x > -80);
+  keepIf(world.obstacles, (o) => o.x > -80);
 }
 function updateLight(o, dt) {
   if (o.ph === "green" && o.x < player.x + (turbo.t > 0 ? 320 : 190) && game.screen === "play") {

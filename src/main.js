@@ -2,6 +2,7 @@
 // This is the entry point: it wires the modules together, in an order that matters (see boot), and starts the
 // frame loop. Everything is drawn into a pixelfx frame; pixelfx is MIT licensed (see third_party/pixelfx).
 import { initDevice } from "./device/device.js";
+import { initSession } from "./device/session.js";
 import { initEngine } from "./audio/engine-setup.js";
 import { initAudioUnlock } from "./audio/synth.js";
 import { resize } from "./core/screen.js";
@@ -27,6 +28,7 @@ function boot() {
   initGuideCard();
   initHornButton();
   initDevice();
+  initSession();
   initProgress();
   initFeatureLinks();
   initWorkshop();

@@ -97,10 +97,17 @@ export function createFx(mod, o = {}) {
  * bg: null for transparent, a color number, or a Uint32Array of the frame's size. Over transparency, light
  * becomes color with alpha (its brightest channel), which reads as additive over dark backgrounds.
  */
+const LITTLE_ENDIAN = new Uint8Array(new Uint32Array([1]).buffer)[0] === 1;
 export function composite(f, out, bg = null, lightK = 1) {
   const n = f.w * f.h, C = f.color, L = f.light, flat = typeof bg === "number";
+  // over nothing, an unlit pixel comes out as its own four bytes: copied whole, 32 bits at a time
+  const O = bg === null && LITTLE_ENDIAN && out.byteOffset % 4 === 0 && out.buffer ? new Uint32Array(out.buffer, out.byteOffset, n) : null;
   for (let i = 0; i < n; i++) {
     const c = C[i], l = L[i] & 0xffffff;
+    if (O !== null && !l) {
+      O[i] = c;
+      continue;
+    }
     let r, g, b, a;
     const ca = c >>> 24;
     if (ca === 255) {

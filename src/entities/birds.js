@@ -5,7 +5,7 @@ import * as BIRD from "../../third_party/pixelfx/src/fx/critters/bird.js";
 import { createFx } from "../../third_party/pixelfx/src/core/index.js";
 import { sfx } from "../audio/sfx.js";
 import { W, view } from "../core/screen.js";
-import { random, rnd } from "../core/util.js";
+import { keepIf, random, rnd } from "../core/util.js";
 import { COL, PAL } from "../data/palettes.js";
 import { eventBirdGap } from "../encounters/road-events.js";
 import { gravity } from "./droppings.js";
@@ -115,5 +115,5 @@ export function updateBirds(dt) {
       } else dropFrom(b);
     }
   }
-  world.birds = world.birds.filter((b) => b.x > -110 && b.x < W + 110);
+  keepIf(world.birds, (b) => b.x > -110 && b.x < W + 110);
 }

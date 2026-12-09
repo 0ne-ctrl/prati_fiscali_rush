@@ -18,6 +18,7 @@ export const KEYS = {
   records: "piccioni-records", // local records (workshop/)
   hints: "piccioni-hints", // first-time hints already shown, and whether hints are off (data/hints.js)
   xmas: "piccioni-xmas", // "1" while the Christmas version is switched on (home screen switch, xmas/)
+  motion: "piccioni-motion", // "1" reduce motion (no screen shake, flashes or confetti), "0" full motion; unset = follow the phone
 };
 
 export function readText(key) {

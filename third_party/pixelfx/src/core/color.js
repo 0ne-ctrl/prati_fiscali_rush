@@ -11,11 +11,18 @@ export const blue = (c) => (c >>> 16) & 255;
 /** "#rgb" or "#rrggbb" (or a color number, passed through) to a color number. */
 export function hex(h) {
   if (typeof h === "number") return h;
-  let s = h.replace("#", "");
-  if (s.length === 3) s = s[0] + s[0] + s[1] + s[1] + s[2] + s[2];
-  const v = parseInt(s.slice(0, 6), 16);
-  return rgb((v >> 16) & 255, (v >> 8) & 255, v & 255);
+  // remembered: callers parse the same few literals in their drawing loops, every frame
+  let c = HEX.get(h);
+  if (c === undefined) {
+    let s = h.replace("#", "");
+    if (s.length === 3) s = s[0] + s[0] + s[1] + s[1] + s[2] + s[2];
+    const v = parseInt(s.slice(0, 6), 16);
+    c = rgb((v >> 16) & 255, (v >> 8) & 255, v & 255);
+    if (HEX.size < 4096) HEX.set(h, c);
+  }
+  return c;
 }
+const HEX = new Map();
 export const toHex = (c) => "#" + [red(c), green(c), blue(c)].map((v) => v.toString(16).padStart(2, "0")).join("");
 
 /** Linear mix of two colors. */

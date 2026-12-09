@@ -88,7 +88,7 @@ src/
   ui/          screens (home, fine corsa, opzioni), shop, guide-card, horn-button
   progress/    missioni giornaliere, trofei, medaglie, statistiche
   workshop/    officina, record, condivisione
-  device/      installazione e vibrazione
+  device/      installazione, vibrazione, tasto indietro e schermo sempre acceso (session.js)
   debug/       menu di debug
 
 tests/         controlli automatici (node --test)

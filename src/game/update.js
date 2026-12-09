@@ -1,7 +1,7 @@
 // One step of the simulation. update(dt) advances everything by dt seconds, in a fixed order that
 // the steps rely on (the car moves before obstacles are checked against it, birds drop before droppings fall...).
 import { W } from "../core/screen.js";
-import { clamp } from "../core/util.js";
+import { clamp, keepIf } from "../core/util.js";
 
 import { updateEncounters } from "../encounters/index.js";
 import { eventSpeedFactor } from "../encounters/road-events.js";
@@ -10,7 +10,7 @@ import { updateDroppings } from "../entities/droppings.js";
 import { closingSpeed, redLight, updateObs } from "../entities/obstacles.js";
 import { spawnRoadPickups, updatePickups } from "../entities/pickups.js";
 import { cruiseSpeed, difficulty } from "./difficulty.js";
-import { gameOver, payForUmbrella } from "./flow.js";
+import { cueCountdown, gameOver, payForUmbrella } from "./flow.js";
 import { progress } from "./progress-setup.js";
 import { game, player, run, sky, turbo, tutorial, world } from "./state.js";
 import { checkHints } from "./hints.js";
@@ -86,7 +86,9 @@ function updateSpeed(dt, playing) {
     if (run.dyingT <= 0) gameOver();
   } else if (game.screen === "count") {
     game.speed = 50;
+    const before = run.countdownT;
     run.countdownT -= dt;
+    cueCountdown(before, run.countdownT);
     if (run.countdownT <= 0) {
       game.screen = "play";
       payForUmbrella();
@@ -100,7 +102,8 @@ function updateSpeed(dt, playing) {
 function updateSteering(dt, playing) {
   // in the rain the car slides: steering and lane changes respond more slowly
   // starling guano makes the Lungotevere slippery (in 2015 it was closed to traffic for it): a little less grip there
-  const grip = playerCar().steer * (1 - 0.6 * sky.rain) * (zoneId() === "tevere" ? 0.72 : 1);
+  // (0.85: at 0.72 the hardest zone came right at the end of the warm-up and most runs died there)
+  const grip = playerCar().steer * (1 - 0.6 * sky.rain) * (zoneId() === "tevere" ? 0.85 : 1);
   if (playing || game.screen === "count") {
     // a held key and a dragging finger both move the steering target at most this fast (pixels per second)
     const maxStep = STEER_SPEED * playerCar().steer * dt;
@@ -151,14 +154,14 @@ function updateEffects(dt) {
     f.fx.update(dt);
     if (f.rx !== null) f.fx.options.x = Math.round(f.rx - game.scroll);
   }
-  world.effects = world.effects.filter((f) => !f.fx.done() && (f.rx === null || f.rx - game.scroll > -100));
+  keepIf(world.effects, (f) => !f.fx.done() && (f.rx === null || f.rx - game.scroll > -100));
   queueBanners();
   for (const p of world.popups) {
     if (p.hold) continue;
     p.t -= dt;
     p.y -= 14 * dt;
   }
-  world.popups = world.popups.filter((p) => p.t > 0);
+  keepIf(world.popups, (p) => p.t > 0);
   run.shineT = Math.max(0, run.shineT - dt);
   run.invulnT = Math.max(0, run.invulnT - dt);
   game.shake = Math.max(0, game.shake - dt * 18);

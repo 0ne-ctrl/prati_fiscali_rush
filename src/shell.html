@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#2b1410">
+<meta name="pfr-build" content="dev">
 <link rel="manifest" href="manifest.webmanifest?v=2">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -52,6 +53,7 @@ h1{font-weight:700;font-size:clamp(34px,11vw,46px);line-height:1.05;margin:0;col
 .where{margin:0;font-size:13px;color:#ffe6b0}
 h1.long{font-size:clamp(24px,8.4vw,40px)}
 .row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.row[hidden]{display:none}
 .lang{display:flex;padding:0;min-height:44px;border:2px solid #e3a948;background:transparent;cursor:pointer;font:700 12px Silkscreen,ui-monospace,monospace}
 .lang span{display:grid;place-items:center;padding:0 12px;color:var(--ink)}
 .lang span.on{background:#e3a948;color:#3a1408}
@@ -82,13 +84,13 @@ h1.name{font-size:clamp(24px,7.2vw,40px);text-align:center}
 .big{font:700 18px Silkscreen,ui-monospace,monospace;padding:14px 26px;min-height:54px;min-width:180px;background:var(--gold);color:#3a1408;border:0;border-radius:2px;box-shadow:0 5px 0 #a8551e,inset 0 -3px 0 #e8b84e;cursor:pointer}
 .big:active{transform:translateY(3px);box-shadow:0 2px 0 #a8551e,inset 0 -3px 0 #e8b84e}
 .mute{font:400 12px Silkscreen,ui-monospace,monospace;min-height:44px;padding:10px 16px;background:transparent;color:var(--ink);border:2px solid #e3a948;cursor:pointer}
-.zbtn{font:400 11px Silkscreen,ui-monospace,monospace;min-height:36px;padding:6px 8px;background:rgba(227,169,72,.18);color:var(--gold);border:2px solid #e3a948;cursor:pointer}
+.zbtn{font:400 11px Silkscreen,ui-monospace,monospace;min-height:44px;padding:6px 8px;background:rgba(227,169,72,.18);color:var(--gold);border:2px solid #e3a948;cursor:pointer}
 .zbtn[hidden]{display:none}
 .zbtn.hard{background:rgba(200,32,42,.35);border-color:#ff8a6a;color:#ffe6b0}
 button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .score{font-size:clamp(40px,13vw,56px);line-height:1;color:var(--gold);font-weight:700;margin:0;text-shadow:3px 3px 0 #8a2c14}
 .small{font-size:11px;color:#ffe6b0;margin:0;opacity:.85}
-.tutb{min-height:36px;padding:6px 14px}
+.tutb{min-height:44px;padding:8px 14px}
 /* the guide card (ui/guide-card.js): the lessons of the first drive and the first-time hints. A hint stands the run
    still and a tap anywhere closes it; a lesson (.live) lets every touch through but its button. An arrow on the
    thing it explains is drawn in the frame. Above the run and its HUD, under the pause and debug panels. */
@@ -104,7 +106,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .hcard p{margin:0}.hcard p b{color:var(--gold)}
 .hfoot{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:4px}
 .hfoot span{font-size:10px;color:#ffe6b0;opacity:.85}.hfoot span b{color:var(--gold)}.hfoot span[hidden]{display:none}
-#h-off{margin-left:auto;font:400 10px Silkscreen,ui-monospace,monospace;min-height:34px;padding:4px 8px;background:transparent;color:var(--ink);border:2px solid #8a5a2a;cursor:pointer;flex:none}
+#h-off{margin-left:auto;font:400 10px Silkscreen,ui-monospace,monospace;min-height:44px;min-width:44px;padding:4px 10px;background:transparent;color:var(--ink);border:2px solid #8a5a2a;cursor:pointer;flex:none}
 #pause{z-index:3}
 .credit{position:absolute;bottom:8px;left:0;right:0;font-size:10px;color:#ffe6b0;opacity:.75;margin:0}
 .credit a{color:inherit}
@@ -131,18 +133,20 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 #dbg-btn[hidden]{display:none}
 #dbg{z-index:4}
 .dgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
-.dbtn{font:400 11px/1.25 Silkscreen,ui-monospace,monospace;min-height:42px;padding:4px;background:rgba(255,244,220,.07);color:var(--ink);border:2px solid #8a5a2a;cursor:pointer}
+.dbtn{font:400 11px/1.25 Silkscreen,ui-monospace,monospace;min-height:44px;padding:4px;background:rgba(255,244,220,.07);color:var(--ink);border:2px solid #8a5a2a;cursor:pointer}
 .dbtn.on{background:#e3a948;color:#3a1408;border-color:#e3a948}
 .dbtn:active{background:#e3a948;color:#3a1408}
 .dsect{margin:14px 0 0;padding:4px 6px;font-size:13px;color:#3a1408;background:#e3a948;text-align:left}
 .dsect:first-child{margin-top:0}
 .dhint{margin:0;font-size:10px;color:#ffe6b0;opacity:.8;text-align:left}
 @media (prefers-reduced-motion:reduce){.big:active{transform:none}}
+.calm .big:active,.calm .tile:active{transform:none}
+.calm #hornbtn.rdy,.calm #hornbtn.honk,.calm .hcard.ok{animation:none}
 /* progress: daily missions, trophies, stats (progress.js) */
 .progbtn{position:relative}
 .pdot{position:absolute;top:-7px;right:-7px;width:16px;height:16px;border-radius:50%;background:#e8483c;color:#fff;font:700 10px/16px Silkscreen,ui-monospace,monospace;text-align:center}
 .ptabs{display:flex;gap:6px;width:100%;max-width:340px}
-.ptab{flex:1;font:700 11px Silkscreen,ui-monospace,monospace;min-height:40px;padding:4px;background:transparent;color:var(--ink);border:2px solid #e3a948;cursor:pointer}
+.ptab{flex:1;font:700 11px Silkscreen,ui-monospace,monospace;min-height:44px;padding:4px;background:transparent;color:var(--ink);border:2px solid #e3a948;cursor:pointer}
 .ptab.on{background:#e3a948;color:#3a1408}
 .phint{margin:0;font-size:11px;color:#ffe6b0;text-align:left;line-height:1.5}
 .item.mis.done{border-color:#4ab870;background:rgba(74,184,112,.12)}
@@ -150,7 +154,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .pbar{position:relative;height:18px;background:rgba(0,0,0,.35);border:2px solid #8a5a2a;margin:6px 0 4px}
 .pbar i{position:absolute;left:0;top:0;bottom:0;background:#e3a948}
 .pbar span{position:relative;display:block;font-size:10px;line-height:14px;text-align:center;color:#fff4dc;text-shadow:1px 1px 0 #2b1410}
-.pswap{font:400 11px Silkscreen,ui-monospace,monospace;min-height:36px;padding:4px 10px;margin-top:4px;background:transparent;color:var(--ink);border:2px solid #8a5a2a;cursor:pointer}
+.pswap{font:400 11px Silkscreen,ui-monospace,monospace;min-height:44px;min-width:44px;padding:4px 12px;margin-top:4px;background:transparent;color:var(--ink);border:2px solid #8a5a2a;cursor:pointer}
 .item.tro{grid-template-columns:44px minmax(0,1fr)}
 .item canvas.medal{width:39px;height:54px;align-self:start}
 .item.tro.off b{color:#d8c0a0}
@@ -170,7 +174,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .tbest{margin-left:10px;color:#ffe6b0}
 .tbest:empty{display:none}
 .runopts{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;max-width:320px}
-.runopts .zbtn{min-height:40px;padding:6px 10px}
+.runopts .zbtn{min-height:44px;padding:6px 10px}
 .tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%;max-width:300px}
 .tile{position:relative;font:700 12px Silkscreen,ui-monospace,monospace;min-height:48px;padding:6px 8px;background:rgba(43,20,16,.7);color:var(--ink);border:2px solid #e3a948;box-shadow:0 3px 0 #8a4418;cursor:pointer}
 .tile:active{transform:translateY(2px);box-shadow:0 1px 0 #8a4418}
@@ -183,7 +187,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .optlist a{color:inherit}
 @media (max-height:600px){#title .card{display:none}#title h1{font-size:28px}}
 /* short windows (a laptop, a small phone): the first visit's rules card is set tighter so the whole home screen fits */
-@media (min-height:601px) and (max-height:780px){#title{gap:7px;padding:12px 16px 30px}#title h1{font-size:26px}#title .card{font-size:10.5px;line-height:1.35;padding:7px 10px}#title .card p{margin:0 0 4px}#title .big{min-height:46px;padding:10px 26px}#title .tile{min-height:42px}#title .runopts .zbtn{min-height:36px}}
+@media (min-height:601px) and (max-height:780px){#title{gap:7px;padding:12px 16px 30px}#title h1{font-size:26px}#title .card{font-size:10.5px;line-height:1.35;padding:7px 10px}#title .card p{margin:0 0 4px}#title .big{min-height:46px;padding:10px 26px}#title .tile{min-height:44px}}
 /* a phone held sideways in the browser: the game is upright only, so say so instead of showing a cut-off menu */
 #rot{display:none;position:fixed;inset:0;z-index:20;background:#2b1410;color:var(--gold);align-items:center;justify-content:center;text-align:center;padding:20px;font:700 16px/1.5 Silkscreen,ui-monospace,monospace}
 @media (orientation:landscape) and (max-height:480px) and (pointer:coarse){#rot{display:flex}}
@@ -202,7 +206,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 /* workshop, records and share sheet (src/workshop/) */
 .cu-btn{font:400 12px Silkscreen,ui-monospace,monospace;min-height:44px;padding:10px 14px;background:transparent;color:var(--ink);border:2px solid #e3a948;cursor:pointer}
 .cu-btn.gold{background:rgba(227,169,72,.18);color:var(--gold)}
-.tutb.cu-btn{min-height:36px;padding:6px 12px}
+.tutb.cu-btn{min-height:44px;padding:8px 12px}
 .cu-prev{display:flex;align-items:center;justify-content:space-between;gap:6px;width:100%;position:sticky;top:0;z-index:1;background:rgb(36,16,12);padding-bottom:2px}
 .cu-prev canvas{width:210px;height:138px;image-rendering:pixelated;flex:none}
 .cu-arrow{font:700 18px Silkscreen,ui-monospace,monospace;min-width:44px;min-height:44px;background:transparent;color:var(--gold);border:2px solid #8a5a2a;cursor:pointer}
@@ -263,6 +267,11 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
         <div class="row orow"><button class="mute"></button></div>
         <h3 data-t="o_lang"></h3>
         <div class="row orow"><button class="lang" aria-label="Lingua / Language"><span data-l="it">IT</span><span data-l="en">EN</span></button></div>
+        <h3 data-t="o_access"></h3>
+        <div class="row orow"><button class="mute tutb" id="motionbtn" role="switch"></button></div>
+        <p class="dhint" data-t="moHint"></p>
+        <h3 data-t="o_app" id="o-app-h" hidden></h3>
+        <div class="row orow" id="o-app" hidden><button class="mute tutb" id="instbtn" type="button"></button></div>
         <h3 data-t="o_help"></h3>
         <div class="row orow"><button class="mute tutb" id="guidebtn" data-t="guideAgain"></button><button class="mute tutb" id="hintbtn"></button></div>
         <p class="dhint"><span data-t="o_helpHint"></span> <span id="guidecount"></span></p>

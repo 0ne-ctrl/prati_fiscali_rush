@@ -5,7 +5,7 @@ import * as SPARK from "../../third_party/pixelfx/src/fx/impacts/hit-spark.js";
 import * as SPLASH from "../../third_party/pixelfx/src/fx/water/splash.js";
 import { sfx } from "../audio/sfx.js";
 import { W } from "../core/screen.js";
-import { clamp, random, rnd } from "../core/util.js";
+import { clamp, keepIf, random, rnd } from "../core/util.js";
 import { PAL } from "../data/palettes.js";
 import { washRoof } from "./carwash.js";
 import { droppingHitsCar } from "../game/damage.js";
@@ -37,13 +37,7 @@ export function updateDroppings(dt, playing) {
     if (p.y >= p.gy) {
       p.dead = 1;
       world.decals.push({ x: p.x + game.scroll, y: p.gy + rnd(-2, 3), big: p.big, star: p.star });
-      if (world.effects.filter((f) => f.fx.meta === SPLASH.meta).length < 5)
-        addFx(
-          SPLASH,
-          { x: Math.round(p.x), y: Math.round(p.gy), palette: PAL.splash, stone: false, seed: (random() * 999) | 0 },
-          "world",
-          p.x + game.scroll,
-        );
+      if (splashes() < SPLASH_MAX) splash(p);
       if (playing) {
         droppingLanded(p);
         roadSplatSound(p);
@@ -68,8 +62,31 @@ export function updateDroppings(dt, playing) {
       }
     }
   }
-  world.droppings = world.droppings.filter((p) => !p.dead);
-  world.decals = world.decals.filter((d) => d.x - game.scroll > -20);
+  keepIf(world.droppings, (p) => !p.dead);
+  keepIf(world.decals, (d) => d.x - game.scroll > -20);
+}
+// The water splash where a dropping lands. It was one of the costliest things on screen (up to five at once, 2.5 s
+// each, most of it a faint settling glow and bubbles), so at most two play at a time and each one fades out after
+// its crown and spray, the part you actually see.
+const SPLASH_MAX = 2,
+  SPLASH_CUT = 0.8;
+function splashes() {
+  let n = 0;
+  for (const f of world.effects) if (f.fx.meta === SPLASH.meta) n++;
+  return n;
+}
+function splash(p) {
+  const fx = addFx(
+      SPLASH,
+      { x: Math.round(p.x), y: Math.round(p.gy), palette: PAL.splash, stone: false, seed: (random() * 999) | 0 },
+      "world",
+      p.x + game.scroll,
+    ),
+    update = fx.update;
+  fx.update = (dt) => {
+    update(dt);
+    if (fx.t >= SPLASH_CUT) fx.stop();
+  };
 }
 // every dropping that reaches the road is heard: loud right beside the vehicle, fading with distance and in the
 // other lane, from the side of the screen where it fell

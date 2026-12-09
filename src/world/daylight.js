@@ -34,15 +34,17 @@ export function updateDaylight() {
   const ph = game.screen === "title" ? 0.1 : (sky.dayStart + run.meters / DAY_LENGTH) % 1;
   let i = 0;
   while (DAY_KEYS[i + 1][0] < ph) i++;
-  const [a, b] = [DAY_KEYS[i], DAY_KEYS[i + 1]],
+  const a = DAY_KEYS[i],
+    b = DAY_KEYS[i + 1],
     k = (ph - a[0]) / (b[0] - a[0]);
   sky.night = lerp(a[1], b[1], k);
   sky.sunset = lerp(a[2], b[2], k);
-  sky.tint = [0, 1, 2].map((j) => {
+  // every frame: filled in place, nothing allocated
+  for (let j = 0; j < 3; j++) {
     let v = lerp(1, TINT_SET[j], sky.sunset);
     v = lerp(v, TINT_NIGHT[j], sky.night);
-    return lerp(v, v * TINT_RAIN[j], sky.rain);
-  });
+    sky.tint[j] = lerp(v, v * TINT_RAIN[j], sky.rain);
+  }
 }
 export function tintPx(c) {
   return pack(cR(c) * sky.tint[0], cG(c) * sky.tint[1], cB(c) * sky.tint[2]);
@@ -50,17 +52,20 @@ export function tintPx(c) {
 export function tintFrame() {
   if (sky.tint[0] > 0.995 && sky.tint[1] > 0.995 && sky.tint[2] > 0.995) return;
   const Cc = view.frame.color,
-    n = Cc.length,
-    kr = sky.tint[0],
-    kg = sky.tint[1],
-    kb = sky.tint[2];
+    E = view.emissive,
+    n = Cc.length;
+  // each channel through a 256-entry table made once a frame, instead of three multiplications a pixel
+  for (let v = 0; v < 256; v++) {
+    LUT_R[v] = Math.min(255, v * sky.tint[0]);
+    LUT_G[v] = Math.min(255, v * sky.tint[1]);
+    LUT_B[v] = Math.min(255, v * sky.tint[2]);
+  }
   for (let i = 0; i < n; i++) {
     const c = Cc[i];
-    if (!c || (view.emissive[i] && view.emissive[i] === c)) continue;
-    Cc[i] =
-      (c & 0xff000000) |
-      (Math.min(255, ((c >>> 16) & 255) * kb) << 16) |
-      (Math.min(255, ((c >>> 8) & 255) * kg) << 8) |
-      Math.min(255, (c & 255) * kr);
+    if (!c || (E[i] && E[i] === c)) continue;
+    Cc[i] = (c & 0xff000000) | (LUT_B[(c >>> 16) & 255] << 16) | (LUT_G[(c >>> 8) & 255] << 8) | LUT_R[c & 255];
   }
 }
+const LUT_R = new Uint8Array(256),
+  LUT_G = new Uint8Array(256),
+  LUT_B = new Uint8Array(256);

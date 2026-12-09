@@ -1,4 +1,4 @@
-import { Particles, P, Rng, fit, sparkle, clamp, smooth, ease, rand, TAU, WHITE, hex } from "../../core/index.js";
+import { Particles, P, Rng, fit, sparkle, clamp, smooth, ease, rand, TAU, WHITE, hex, createFrame, Painter } from "../../core/index.js";
 import { cull } from "./_lib.js";
 
 export const meta = {
@@ -15,6 +15,24 @@ export const meta = {
 };
 
 const N = 14, IN = 0.05, GO = 0.66, END = 0.8;
+
+// A letter's thirteen layers (ink edge, red extrusion, ink outline, face) flattened once into one list of pixels
+// [x, y, color, ...] around its top-left: drawn at alpha a, every layer of a pixel passes or fails the same dither
+// test, so putting the topmost one is the same picture for a thirteenth of the work.
+const letters = new Map(), PAD = 8;
+function letterPixels(ch, scale, INK, C) {
+  const key = ch + "|" + scale + "|" + INK + "|" + C[1] + "|" + C[4] + "|" + C[5] + "|" + C[6];
+  let px = letters.get(key);
+  if (px) return px;
+  const q = new Painter(createFrame(64, 64)), lx = PAD, y = PAD;
+  for (let d = 4; d >= 1; d--) q.text(ch, lx + d, y + d, d >= 3 ? INK : C[1], { font: "big", scale, outline: d === 4 ? INK : undefined });
+  for (const [ox, oy] of [[-2, 0], [2, 0], [0, -2], [0, 2], [-1, -1], [1, -1], [-1, 1], [1, 1]]) q.text(ch, lx + ox, y + oy, INK, { font: "big", scale });
+  q.text(ch, lx, y, (gx, gy) => (gy < 4 ? C[6] : gy < 6 ? C[5] : C[4]), { font: "big", scale });
+  const out = [];
+  for (let i = 0; i < q.C.length; i++) if (q.C[i]) out.push((i % 64) - PAD, Math.floor(i / 64) - PAD, q.C[i]);
+  letters.set(key, (px = out));
+  return px;
+}
 
 export function create(o) {
   const C = fit(o.palette, 7), R = new Rng(o.seed), INK = C[0];
@@ -54,8 +72,12 @@ export function create(o) {
         // yellow body with halftone dots on its shaded side, an inked orange heart and a yellow core
         const boil = Math.floor(t * 12), outer = 50 * s, rot = -0.1 + (t > GO ? (t - GO) * 3 : 0), M = N * 2;
         const rad = spikes.map((q, i) => q.r * (1 + (rand(i, boil, 7) - 0.5) * 0.08));
+        // beyond the longest spike's inked edge (with room to spare for rounding) nothing is drawn: skip the angle
+        const far = (outer + 2.6) * Math.max(...rad) + 0.01, far2 = far * far;
         p.shade(sx - outer - 4, sy - outer - 4, sx + outer + 4, sy + outer + 4, (x, y) => {
-          const dx = x - sx, dy = (y - sy) / 0.82, d = Math.hypot(dx, dy);
+          const dx = x - sx, dy = (y - sy) / 0.82;
+          if (dx * dx + dy * dy > far2) return;
+          const d = Math.sqrt(dx * dx + dy * dy);
           let u = (((Math.atan2(dy, dx) - rot) / TAU) % 1 + 1) % 1 * M;
           const i = Math.floor(u) % M, f = u - Math.floor(u), r = rad[i] + (rad[(i + 1) % M] - rad[i]) * f, e = d / r;
           if (e > outer + 2.5) return;
@@ -84,9 +106,8 @@ export function create(o) {
           const drop = (1 - ease.outBack(clamp(u), 2.4)) * -14, y = Math.round(-11 + drop - i * 1.5 + sy + away * 6);
           const lx = Math.round(x + sx), a = 1 - away;
           // a thick ink edge, a deep red extrusion, a white face going warm toward its foot
-          for (let d = 4; d >= 1; d--) p.text(ch, lx + d, y + d, d >= 3 ? INK : C[1], { font: "big", scale, a, outline: d === 4 ? INK : undefined });
-          for (const [ox, oy] of [[-2, 0], [2, 0], [0, -2], [0, 2], [-1, -1], [1, -1], [-1, 1], [1, 1]]) p.text(ch, lx + ox, y + oy, INK, { font: "big", scale, a });
-          p.text(ch, lx, y, (gx, gy) => (gy < 4 ? C[6] : gy < 6 ? C[5] : C[4]), { font: "big", scale, a });
+          const px = letterPixels(ch, scale, INK, C);
+          if (a > 0) for (let j = 0; j < px.length; j += 3) p.put(p.cellX(lx + px[j], y + px[j + 1]), p.cellY(lx + px[j], y + px[j + 1]), px[j + 2], a);
         }
         x += widths[i] + scale;
       });

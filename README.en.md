@@ -88,7 +88,7 @@ src/
   ui/          screens (home, game over, options), shop, guide-card, horn-button
   progress/    daily missions, trophies, medals, stats
   workshop/    workshop, records, sharing
-  device/      install and vibration
+  device/      install, vibration, back button and screen wake lock (session.js)
   debug/       debug menu
 
 tests/         automated checks (node --test)

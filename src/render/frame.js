@@ -1,13 +1,14 @@
 // Draws one frame, back to front: sky, skyline, buildings, road, trees, pavement, traffic and the
 // player's car lane by lane, birds, droppings, then the day/night tint, effects and the HUD on top.
 import { clearFrame, composite } from "../../third_party/pixelfx/src/core/index.js";
-import { W, ctx, cv, octx, off, painter, view } from "../core/screen.js";
+import { ctx, cv, octx, off, painter, view } from "../core/screen.js";
 import { rnd } from "../core/util.js";
 import { COL } from "../data/palettes.js";
+import { settings } from "../data/settings.js";
 import { drawEncounterHud, drawEncounterRoad, drawEncounterSky } from "../encounters/index.js";
 import { drawEventLane } from "../encounters/road-events-draw.js";
 import { Y, playerLane } from "../game/layout.js";
-import { game, player, sky, world } from "../game/state.js";
+import { game, hint, player, sky, world } from "../game/state.js";
 import { drawPaxStop } from "../passengers/draw.js";
 import { drawBuilding, drawFar, drawNight, drawSky } from "./backdrop.js";
 import { drawWashFront } from "./carwash.js";
@@ -89,7 +90,11 @@ export function draw() {
   ctx.imageSmoothingEnabled = false;
   ctx.fillStyle = "#2b1410";
   ctx.fillRect(0, 0, cv.width, cv.height);
-  const sx = game.shake ? Math.round(rnd(-game.shake, game.shake)) * view.scale : 0,
-    sy = game.shake ? Math.round(rnd(-game.shake, game.shake)) * view.scale : 0;
-  ctx.drawImage(off, sx, sy, W * view.scale, view.H * view.scale);
+  ctx.drawImage(off, shakeOffset(), shakeOffset());
+}
+// screen shake: the whole picture jumps by whole frame pixels (never while the game stands still, nor with
+// reduced motion on)
+function shakeOffset() {
+  const shake = settings.reduceMotion || game.paused || hint.id ? 0 : game.shake;
+  return shake ? Math.round(rnd(-shake, shake)) : 0;
 }

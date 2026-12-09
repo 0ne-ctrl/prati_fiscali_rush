@@ -29,9 +29,13 @@ export const MISSIONS = [
   { id: "near", scope: "day", key: "near", n: [10, 25, 50] },
   { id: "nearC", scope: "run", key: "nearMax", n: [3, 4, 6] },
 ];
-// rewards: rebalanced with the rest of the economy (a normal 1 km run earns about 60-80 coins)
+// rewards: rebalanced with the rest of the economy (a normal 1 km run earns about 60-80 coins). These are the base
+// amounts: they grow with the longest run so far, up to three times at 8 km (200 a day up to 600), so the missions
+// stay worth a few minutes of play once the coins per run have grown too.
 export const M_REWARD = [20, 40, 80],
   M_ALL = 60;
+/** A mission reward: base (from M_REWARD or M_ALL) scaled by the longest run so far, in metres; steps of 5 coins. */
+export const missionReward = (base, bestM) => Math.round((base * (1 + Math.min(2, (bestM || 0) / 4000))) / 5) * 5;
 
 // trophies: tiers (bronze, silver, gold) or one special medal. val(): the number it measures.
 export const TROPHIES = [

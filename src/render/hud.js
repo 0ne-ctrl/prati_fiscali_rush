@@ -32,8 +32,8 @@ function hudHelmet(p, x, ok) {
     fill(x + 4, 7, 1, 3, COL.poo);
   }
 }
-export function drawHud() {
-  const p = painter();
+// the score bar: not on the home screen, where nothing is being counted yet
+function drawTopBar(p) {
   fill(0, 0, W, 20, COL.hud);
   fill(0, 20, W, 1, hex("#5a2a1a"));
   const score = Math.floor(run.meters) + run.bonus;
@@ -52,16 +52,27 @@ export function drawHud() {
     fill(x + 1, 5, 10, 9, i < run.lives ? COL.glass : COL.poo);
     if (i < run.lives) fill(x + 2, 6, 3, 1, COL.glassL);
     else {
+      // a splatted windscreen is a cross with a drip, not just another colour (for colour-blind players)
+      for (let k = 0; k < 7; k++) {
+        fill(x + 2 + k, 6 + Math.round(k * 0.9), 2, 1, COL.pooD);
+        fill(x + 8 - k, 6 + Math.round(k * 0.9), 2, 1, COL.pooD);
+      }
       fill(x + 4, 8, 4, 3, COL.pooD);
       fill(x + 5, 11, 1, 2, COL.poo);
     }
   }
-  const name = game.screen === "title" ? streetOf(0) : streetOf(run.meters),
+}
+export function drawHud() {
+  const p = painter();
+  const home = game.screen === "title";
+  if (!home) drawTopBar(p);
+  const name = home ? streetOf(0) : streetOf(run.meters),
     w = p.measure(name)[0] + 10,
-    x0 = Math.round(W / 2 - w / 2);
-  fill(x0 - 1, 25, w + 2, 11, COL.plaqueB);
-  fill(x0, 26, w, 9, COL.plaque);
-  p.text(name, W / 2, 28, COL.plaqueT, { align: "center" });
+    x0 = Math.round(W / 2 - w / 2),
+    py = home ? 5 : 25; // the street plaque, up at the top where the bar is not
+  fill(x0 - 1, py, w + 2, 11, COL.plaqueB);
+  fill(x0, py + 1, w, 9, COL.plaque);
+  p.text(name, W / 2, py + 3, COL.plaqueT, { align: "center" });
   if (run.streak >= 3 && game.screen === "play")
     p.text(tr("streak") + " " + run.streak, W / 2, 40, COL.cream, { align: "center", shadow: COL.ink });
   drawNearCombo(p, run.streak >= 3 ? 50 : 40);

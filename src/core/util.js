@@ -13,3 +13,11 @@ export const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
 
 /** Linear interpolation: a at k = 0, b at k = 1. */
 export const lerp = (a, b, k) => a + (b - a) * k;
+
+/** Keeps the elements for which keep(v) is true, in place (no new array each step, unlike filter); returns a. */
+export function keepIf(a, keep) {
+  let n = 0;
+  for (let i = 0; i < a.length; i++) if (keep(a[i])) a[n++] = a[i];
+  a.length = n;
+  return a;
+}

@@ -8,10 +8,10 @@ import { sfx } from "../audio/sfx.js";
 import { initAudio, musicOn } from "../audio/synth.js";
 import { $ } from "../core/dom.js";
 import { save, storeSave } from "../data/save.js";
-import { settings } from "../data/settings.js";
+import { settings, setReduceMotion } from "../data/settings.js";
 import { renderDebugMenu } from "../debug/debug-menu.js";
 import { DIFFICULTY_IDS, setDifficulty } from "../game/difficulty.js";
-import { goToTitle, quitToMenu, startRun } from "../game/flow.js";
+import { goToTitle, overJustOpened, quitToMenu, startRun } from "../game/flow.js";
 import { setPause } from "../game/loop.js";
 import { progress } from "../game/progress-setup.js";
 import { game, run, tutorial, zone } from "../game/state.js";
@@ -31,6 +31,7 @@ export function applyLang() {
   for (const m of document.querySelectorAll(".mute:not(.tutb)")) m.textContent = tr("a" + settings.audioMode);
   showTutorialStep({ quiet: true });
   showHintOptions();
+  showMotion();
   $("t-best").textContent = game.best ? tr("best") + game.best : "";
   showXmas();
   $("t-card").hidden = tutorial.seen; // the rules card only until the first tutorial; afterwards the home screen stays compact
@@ -64,6 +65,12 @@ function showHintOptions() {
   $("hintbtn").textContent = tr("hints") + (hintsOn() ? tr("hintsOn") : tr("hintsOff"));
   const [seen, all] = hintCount();
   $("guidecount").textContent = tr("guideCount") + seen + "/" + all;
+}
+// the options' reduce-motion switch (data/settings.js keeps the setting; the game reads settings.reduceMotion)
+function showMotion() {
+  const b = $("motionbtn");
+  b.textContent = tr(settings.reduceMotion ? "mo1" : "mo0");
+  b.setAttribute("aria-checked", String(settings.reduceMotion));
 }
 export function showWallet() {
   $("t-wallet").textContent = tr("wallet") + save.coins;
@@ -139,6 +146,11 @@ export function initButtons() {
     setHintsOn(!hintsOn());
     showHintOptions();
   });
+  $("motionbtn").addEventListener("click", () => {
+    setReduceMotion(!settings.reduceMotion);
+    sfx.click();
+    showMotion();
+  });
   $("zonebtn").addEventListener("click", cycleStartZone);
   $("diffbtn").addEventListener("click", cycleDifficulty);
   $("xmasbtn").addEventListener("click", toggleXmas);
@@ -158,6 +170,14 @@ export function initButtons() {
     $("title").hidden = false;
   });
   $("opts").addEventListener("pointerdown", (e) => e.stopPropagation());
+  // (capture phase: runs before the buttons' own handlers, and a stray tap in the first moments does nothing)
+  $("over").addEventListener(
+    "click",
+    (e) => {
+      if (overJustOpened()) e.stopPropagation();
+    },
+    true,
+  );
   $("menubtn").addEventListener("click", () => {
     sfx.click();
     goToTitle();

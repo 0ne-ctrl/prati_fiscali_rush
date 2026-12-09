@@ -6,7 +6,8 @@ export const TXP = {
     tabT: "Trofei",
     tabS: "Statistiche",
     mHead: "Missioni di oggi",
-    mHint: "Si rinnovano ogni giorno a mezzanotte. Le monete arrivano subito.",
+    mHint:
+      "Si rinnovano ogni giorno a mezzanotte. Le monete arrivano subito, e più è lunga la tua corsa migliore, più pagano.",
     mAll: "Completale tutte e tre: +{n} monete",
     mAllDone: "Tutte completate! Bonus +{n} preso",
     mReroll: "Cambia",
@@ -94,7 +95,7 @@ export const TXP = {
     t_garage: "Collezionista",
     td_garage: "Tutti i mezzi del garage",
     t_maxup: "Officina",
-    td_maxup: "Tutti gli upgrade al massimo",
+    td_maxup: "Tutti i potenziamenti al massimo",
     t_lastglass: "All'ultimo vetro",
     td_lastglass: "Percorri 500 m con un solo vetro (o casco) rimasto",
     t_polish: "Splendente",
@@ -170,7 +171,8 @@ export const TXP = {
     tabT: "Trophies",
     tabS: "Stats",
     mHead: "Today's missions",
-    mHint: "New ones every day at midnight. Coins are paid straight away.",
+    mHint:
+      "New ones every day at midnight. Coins are paid straight away, and the longer your best run, the more they pay.",
     mAll: "Complete all three: +{n} coins",
     mAllDone: "All done! +{n} bonus collected",
     mReroll: "Swap",

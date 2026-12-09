@@ -3,9 +3,12 @@
 //   shows up on the very next launch; the saved copy is used only offline or on a very slow network.
 // - The manifest and the icons are fetched from the network first too, so installing the app always picks
 //   up the current name and icon (v1 served them from the cache, so an install could get the old ones).
-// - The Silkscreen font is served from the cache and refreshed in the background.
+// - The Silkscreen font is served from the cache; the page asks for it only when it is missing, and the saved
+//   style sheet is looked at again once a week (the font files it no longer lists are then deleted).
+// - A page or file answered with an error (4xx/5xx) never wins over the saved copy.
 // Bump VERSION only when this file's own logic changes; game updates need no bump.
-const VERSION = "pfr-v2";
+const VERSION = "pfr-v3";
+const FONT_REFRESH_MS = 7 * 24 * 3600 * 1000;
 const CORE = [
   "./",
   "manifest.webmanifest",
@@ -40,6 +43,12 @@ function pageFirst(req) {
   return new Promise((resolve) => {
     let done = false;
     const fallback = () => caches.match(key).then((r) => r || caches.match(req));
+    const finish = (r) => {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      resolve(r);
+    };
     const timer = setTimeout(() => {
       fallback().then((r) => {
         if (r && !done) {
@@ -53,22 +62,10 @@ function pageFirst(req) {
         if (res.ok) {
           const copy = res.clone();
           caches.open(VERSION).then((c) => c.put(key, copy));
-        }
-        if (!done) {
-          done = true;
-          clearTimeout(timer);
-          resolve(res);
-        }
+          finish(res);
+        } else fallback().then((r) => finish(r || res)); // an error page only when there is nothing saved
       })
-      .catch(() => {
-        clearTimeout(timer);
-        fallback().then((r) => {
-          if (!done) {
-            done = true;
-            resolve(r || Response.error());
-          }
-        });
-      });
+      .catch(() => fallback().then((r) => finish(r || Response.error())));
   });
 }
 // the network copy (bypassing the browser cache), saved for offline use; the saved copy only when offline
@@ -83,13 +80,30 @@ function networkFirst(req) {
     })
     .catch(() => caches.match(req, { ignoreSearch: true }).then((r) => r || Response.error()));
 }
+// the font style sheet lists the font files; once a new sheet is saved, files it does not list are deleted
+async function pruneFonts(cache, css) {
+  const keep = new Set([...css.matchAll(/url\((https:\/\/fonts\.gstatic\.com\/[^)]+)\)/g)].map((m) => m[1]));
+  for (const k of await cache.keys())
+    if (new URL(k.url).hostname === "fonts.gstatic.com" && !keep.has(k.url)) await cache.delete(k);
+}
 function cacheFirst(e) {
   const req = e.request;
+  const host = new URL(req.url).hostname,
+    isSheet = host === "fonts.googleapis.com",
+    isFont = isSheet || host === "fonts.gstatic.com";
   return caches.match(req).then((hit) => {
+    // saved fonts are used as they are; only the style sheet is looked at again, once it is a week old
+    const saved = hit && isSheet ? Date.parse(hit.headers.get("date")) : NaN, // (a sheet saved opaque has no date)
+      age = saved ? Date.now() - saved : 0;
+    if (hit && isFont && age < FONT_REFRESH_MS) return hit;
     const net = fetch(req).then((res) => {
       if (res.ok || res.type === "opaque") {
-        const copy = res.clone();
-        caches.open(VERSION).then((c) => c.put(req, copy));
+        const copy = res.clone(),
+          sheet = isSheet && res.type !== "opaque" ? res.clone() : null;
+        caches.open(VERSION).then(async (c) => {
+          await c.put(req, copy);
+          if (sheet) await pruneFonts(c, await sheet.text());
+        });
       }
       return res;
     });
