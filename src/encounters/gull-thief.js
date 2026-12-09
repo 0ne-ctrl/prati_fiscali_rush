@@ -183,7 +183,14 @@ export function updateGullThief(dt, playing) {
     }
     return;
   }
-  if (!playing) return;
+  if (!playing) {
+    // the run is over (a crash, the game-over screen) in the middle of its attack: it gives up and flies off
+    thief.ph = "flee";
+    thief.t = 0;
+    thief.vx = thief.x < W / 2 ? -150 : 150;
+    thief.vy = -120;
+    return;
+  }
   const tx = targetX(),
     honked = horn.scareT > 0 || powerUpT.horn > 0;
   if (honked) return scared("horn");

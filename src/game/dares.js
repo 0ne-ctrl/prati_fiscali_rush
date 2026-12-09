@@ -68,13 +68,14 @@ export function brokenHorn() {
 
 // ---- drawing ----
 
-// tiny icons for the HUD (7 x 7)
+// tiny icons for the HUD (7 x 7). The three "without" dares are each their own picture with a small red cross in
+// the corner: a horn (a speaker), a wiper arm and blade, a dropping over a shadow that is not there (dotted).
 const ICONS = {
   night: ["..yyy..", ".yyy...", "yyy....", "yyy....", "yyy....", ".yyy...", "..yyy.."],
   rain: ["...b...", "..bbb..", "..bbb..", ".bbbbb.", ".bbwbb.", ".bbbbb.", "..bbb.."],
-  horn: ["r.....r", ".r..gr.", "..rgr..", "ggrgrgg", "..rgr..", ".r..gr.", "r.....r"],
-  wipers: ["r.....r", ".r...r.", "..rwr..", "..wrw..", ".wrwrw.", "wwr.rww", "r.....r"],
-  shadows: ["r.....r", ".r...r.", "..r.r..", "...r...", "kkr.rkk", "kr...rk", "r.....r"],
+  horn: ["...gr.r", "..gg.r.", "ggggr.r", "gggg...", "gggg...", "..gg...", "...g..."],
+  wipers: ["w...r.r", "kw...r.", ".kw.r.r", "..kw...", "...k...", "..kkk..", "..kkk.."],
+  shadows: ["....r.r", ".w...r.", ".ww.r.r", "wwww...", ".......", ".k.k.k.", "k.k.k.k"],
 };
 const ICON_PAL = { y: "#ffe066", b: "#7ab8ff", w: "#ffffff", r: "#ff4a3a", g: "#f0b830", k: "#8a8a92" };
 /** The dares in force as a row of icons in the HUD bar, between x0 and x1 (as many as fit). */

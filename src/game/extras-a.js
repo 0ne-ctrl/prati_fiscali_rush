@@ -17,6 +17,7 @@ import { PASSENGER_TYPES, paxEvent } from "../passengers/passengers.js";
 import { coattoCloseCall, drawCoattoHud, resetCoatto, updateCoatto } from "../powerups/coatto.js";
 import { updateBet } from "../progress/bet.js";
 import { drawNasone, nasone, resetNasone, updateNasone } from "../world/nasone.js";
+import { hudLineY } from "../render/hud.js";
 import { tr } from "../i18n/index.js";
 import { Y } from "./layout.js";
 import { setPause } from "./loop.js";
@@ -30,6 +31,12 @@ export function updateExtrasA(dt, playing) {
   updateVigile(dt, playing);
   updateNasone(dt, playing);
   updateBet(playing);
+}
+
+/** Back to the home screen (game/flow.js goToTitle): the warden and the fountain of the last run go. */
+export function clearExtrasA() {
+  resetVigile();
+  resetNasone();
 }
 
 export function resetExtrasA() {
@@ -73,7 +80,7 @@ export function drawExtrasFront() {
   drawNasone();
 }
 export function drawExtrasHud() {
-  drawCoattoHud(nearMiss.combo >= 2 && nearMiss.t > 0 ? 64 : 44);
+  drawCoattoHud(hudLineY());
 }
 
 // ---- debug menu ----

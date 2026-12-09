@@ -37,9 +37,9 @@ export const sfx = {
   },
   // a splat being washed off the windscreen by the rain
   plop: () => noise(0.1, 0.1, 1400),
-  horn: () => {
-    honk(392, 0.14, 0.05);
-    honk(392, 0.22, 0.05, 0.18);
+  horn: (when = 0) => {
+    honk(392, 0.14, 0.05, when);
+    honk(392, 0.22, 0.05, 0.18 + when);
   },
   coin: () => {
     tone(988, 988, 0.06, "square", 0.035);

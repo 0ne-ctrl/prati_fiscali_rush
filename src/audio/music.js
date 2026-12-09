@@ -377,6 +377,7 @@ class MusicPlayer {
   #tune = TUNES.roma;
   #then = null; // the stinger to play when the one playing ends
   #layers = { boss: false, combo: 0 }; // the run's extra layers, updated on each beat
+  #countEnd = -1; // audio time at which the last count-in went into the run's tune
 
   /** Plays a part ("menu" or "shop"): straight away if nothing is playing, otherwise from the next beat. */
   play(name) {
@@ -405,6 +406,22 @@ class MusicPlayer {
     this.#queued = "count";
     const at = this.#step % 2 === 0 ? this.#nextAt : this.#nextAt + PARTS[this.part].eighth();
     return Math.max(0, at - audio.ctx.currentTime);
+  }
+
+  /**
+   * While the count-in is coming (queued on the home loop), playing or has just gone into the run's tune: the audio
+   * time of the downbeat on which the run's tune comes in, else -1. The countdown's beeps are put on its beats
+   * (game/flow.js, countdownCues).
+   */
+  get downbeatAt() {
+    if (!audio.ctx || !this.playing) return -1;
+    const count = PARTS.count,
+      n = count.length;
+    if (this.part === "count") return this.#nextAt + (n - this.#step) * count.eighth();
+    if (this.#queued === "count")
+      return (this.#step % 2 === 0 ? this.#nextAt : this.#nextAt + PARTS[this.part].eighth()) + n * count.eighth();
+    if (this.part === "run" && this.#countEnd > audio.ctx.currentTime - 0.5) return this.#countEnd;
+    return -1;
   }
 
   /**
@@ -453,6 +470,7 @@ class MusicPlayer {
   #begin(name) {
     this.playing = true;
     this.#then = null;
+    this.#countEnd = -1;
     audio.keepAwake = true;
     this.#switchTo(name);
     this.#nextAt = audio.ctx.currentTime + 0.05;
@@ -493,8 +511,10 @@ class MusicPlayer {
       let part = PARTS[this.part];
       if (part.length && this.#step >= part.length) {
         if (part.once && !this.#finish()) return;
-        else if (part.next) this.#switchTo(part.next);
-        else if (!part.once) this.#step = 0;
+        else if (part.next) {
+          if (this.part === "count") this.#countEnd = this.#nextAt;
+          this.#switchTo(part.next);
+        } else if (!part.once) this.#step = 0;
         part = PARTS[this.part];
       }
       const eighth = part.eighth();

@@ -61,12 +61,26 @@ export const FONTS = {
   big: { h: 7, space: 3, gap: 1, glyphs: build(BIG, 7) },
 };
 
+// Accented letters (À È É Ì Ò Ù...): the plain letter with a two-pixel grave or acute accent above it, in the
+// space over the line (rows -3 and -2), made on first use and kept with the font's glyphs.
+const ACCENT = { "\u0300": -1, "\u0301": 1 };
+function glyphOf(F, ch) {
+  const g = F.glyphs[ch] ?? F.glyphs[ch.toUpperCase()];
+  if (g || ch.length !== 1) return g;
+  const d = ch.toUpperCase().normalize("NFD"),
+    base = F.glyphs[d[0]],
+    dir = ACCENT[d[1]];
+  if (d.length !== 2 || !base || !dir) return undefined;
+  const c = Math.floor(base.w / 2);
+  return (F.glyphs[ch] = { ...base, marks: [[c + dir, -3], [c, -2]] });
+}
+
 /** Width in font pixels of a string (before scaling). */
 export function textWidth(str, font = "mini") {
   const F = FONTS[font];
   let w = 0;
   for (const ch of String(str)) {
-    const g = F.glyphs[ch] ?? F.glyphs[ch.toUpperCase()];
+    const g = glyphOf(F, ch);
     w += (g ? g.w : F.space) + F.gap;
   }
   return Math.max(0, w - F.gap);
@@ -77,12 +91,13 @@ export function rasterText(str, font, plot) {
   const F = FONTS[font];
   let x = 0;
   for (const ch of String(str)) {
-    const g = F.glyphs[ch] ?? F.glyphs[ch.toUpperCase()];
+    const g = glyphOf(F, ch);
     if (!g) {
       x += F.space + F.gap;
       continue;
     }
     for (let r = 0; r < F.h; r++) for (let c = 0; c < g.w; c++) if (g.rows[r][c]) plot(x + c, r);
+    if (g.marks) for (const [c, r] of g.marks) plot(x + c, r);
     x += g.w + F.gap;
   }
 }

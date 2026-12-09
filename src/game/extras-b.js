@@ -50,6 +50,9 @@ export function resetExtrasB() {
   extra.festM = 0;
 }
 
+/** Back to the home screen (game/flow.js goToTitle): a gull still about from the last run goes. */
+export const clearExtrasB = resetGullThief;
+
 /** Every step of the game (update.js). */
 export function updateExtrasB(dt, playing) {
   updateGullThief(dt, playing);
@@ -76,14 +79,17 @@ export function updateExtrasB(dt, playing) {
 // as the run gets going: the dares it is played with, and Rome's birthday
 function startBanners() {
   const n = darePercent(daresArmed());
-  if (n) world.popups.push({ x: W / 2, y: 112, s: format("dr_banner", { n }), t: 2.2, c: hex("#ffb0c0") });
+  // (queued: shown one after the other, with the bet's lines, progress/bet.js, rather than on top of each other)
+  if (n)
+    world.popups.push({ x: W / 2, y: 122, s: format("dr_banner", { n }), t: 2.2, c: hex("#ffb0c0"), queue: "dares" });
   if (activeFestival() === "nataleRoma")
     world.popups.push({
       x: W / 2,
-      y: 128,
+      y: 122,
       s: format("fs_birthday", { n: romeAge(new Date().getFullYear()) }),
       t: 2.4,
       c: COL.gold,
+      queue: "fest",
     });
 }
 

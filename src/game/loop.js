@@ -89,6 +89,8 @@ export function setPause(v) {
   music.setPaused(v);
   game.paused = v;
   $("pause").hidden = !v;
+  // a guide card open when the game pauses (the app sent to the background) waits under the pause screen, unseen
+  $("hint").style.visibility = v ? "hidden" : "";
   if (v) $("resume").focus({ preventScroll: true });
   else game.lastFrameAt = performance.now();
 }

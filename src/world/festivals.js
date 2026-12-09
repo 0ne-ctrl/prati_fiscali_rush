@@ -6,7 +6,7 @@
 //
 // settings.fest holds the festival on now (or null): the drawing (render/festivals.js), the wording (tr() in
 // i18n/index.js, from i18n/fest-strings.js) and the rules below read it. A festival and the Christmas version never
-// show together: while a festival is on, Christmas is off for the session (the saved Christmas choice is kept).
+// show together: while a festival is in season, Christmas is off (the saved Christmas choice is kept for after).
 import { KEYS, readJson, readText, writeJson } from "../core/storage.js";
 import { random } from "../core/util.js";
 import { settings } from "../data/settings.js";
@@ -41,8 +41,10 @@ export function refreshFestival(now = new Date()) {
 }
 function applyFestival(id) {
   settings.fest = id;
-  // Christmas steps aside while a festival is on, and comes back as the player left it
-  settings.xmas = id ? false : readText(KEYS.xmas) === "1";
+  // Christmas steps aside for the whole of a festival's season, also with the festival switched off (the home
+  // screen's switch is the festival's then, so Christmas could not be turned off), and comes back as the player
+  // left it once the season is over
+  settings.xmas = festival.season ? false : readText(KEYS.xmas) === "1";
 }
 
 /** The festival on now, or null. */

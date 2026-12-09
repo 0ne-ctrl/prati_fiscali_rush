@@ -55,8 +55,8 @@ export const run = {
  *  items      { x (world), k (kind), ph, lane, v, dead }                      (entities/pickups.js)
  *  obstacles  { k (kind), lane, lf (lane, fractional while weaving), home, x, hw (half width), hit, ... }
  *                                                                              (entities/obstacles.js)
- *  popups     { x, y, s (text), t (seconds left), c (colour), big }   floating words such as "TURBO!"
- *             (update.js adds banner and hold to the big centred ones, so that one shows at a time)
+ *  popups     { x, y, s (text), t (seconds left), c (colour), big, queue }   floating words such as "TURBO!"
+ *             (update.js adds banner and hold to the big centred ones and to queued lines, so one shows at a time)
  *  effects    { fx, layer: "world" | "top", rx }   running pixelfx effects; rx pins one to a world x
  */
 export const world = {

@@ -685,6 +685,9 @@ export const STRINGS = {
     db_albumFill: "Album pieno",
     db_albumReset: "Azzera album",
     /* end of feature group B */
+    /* review fixes */
+    bt_off: "SCOMMESSA ANNULLATA: POCHE MONETE",
+    /* end of review fixes */
   },
   en: {
     aria: "Game screen: a red car on a Roman street, pigeons overhead",
@@ -1185,7 +1188,7 @@ export const STRINGS = {
     px_on_politico: "A POLITICIAN HOPS IN",
     px_on_pellegrino: "A PILGRIM HOPS IN",
     px_thx_influencer: "SMASH THAT LIKE!",
-    px_thx_politico: "REMEMBER TO VOTE FOR ME!",
+    px_thx_politico: "VOTE FOR ME!",
     px_thx_pellegrino: "PEACE BE WITH YOU!",
     px_ouch_influencer: "DON'T FILM THIS!",
     px_ouch_politico: "A SCANDAL!",
@@ -1368,5 +1371,8 @@ export const STRINGS = {
     db_albumFill: "Fill album",
     db_albumReset: "Empty album",
     /* end of feature group B */
+    /* review fixes */
+    bt_off: "BET OFF: NOT ENOUGH COINS",
+    /* end of review fixes */
   },
 };

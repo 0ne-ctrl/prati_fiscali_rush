@@ -84,8 +84,11 @@ export function updateBet(playing) {
 function takeStake() {
   const stake = Math.min(bet.stake, save.coins);
   if (stake < BET_STAKES[0]) {
-    // (the wallet emptied since the bet was placed, in the shop or the workshop): no bet
+    // (the wallet emptied since the bet was placed, in the shop or the workshop): no bet, and the cousin says so
     bet.goal = null;
+    bet.stake = 0;
+    showBet();
+    world.popups.push({ x: W / 2, y: 122, s: tr("bt_off"), t: 2.2, c: COL.cream, queue: "bet" });
     return;
   }
   save.coins -= stake;
@@ -99,8 +102,9 @@ function takeStake() {
     cleanFrom: 0,
     lives: run.lives,
   });
-  world.popups.push({ x: W / 2, y: 122, s: tr("bt_live") + " " + stake, t: 2.2, c: COL.gold });
-  world.popups.push({ x: W / 2, y: 132, s: goalText(bet.goal).toUpperCase(), t: 2.2, c: COL.cream });
+  // (queued with the dares' and the festival's lines of the run's start, game/update.js)
+  world.popups.push({ x: W / 2, y: 122, s: tr("bt_live") + " " + stake, t: 2.2, c: COL.gold, queue: "bet" });
+  world.popups.push({ x: W / 2, y: 132, s: goalText(bet.goal).toUpperCase(), t: 2.2, c: COL.cream, queue: "bet" });
 }
 
 function winBet() {
@@ -212,10 +216,17 @@ function openSheet() {
   $("bet-ok").focus({ preventScroll: true });
 }
 function closeSheet() {
+  if ($("bet").hidden) return;
   $("bet").hidden = true;
   $("title").hidden = false;
   showBet();
   $("go").focus({ preventScroll: true });
+}
+
+/** Closes the bet sheet leaving the bet as it was (the Android back button, device/session.js). */
+export function closeBetSheet() {
+  sfx.click();
+  closeSheet();
 }
 
 export function initBet() {

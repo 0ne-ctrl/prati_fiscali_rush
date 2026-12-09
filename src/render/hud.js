@@ -5,7 +5,7 @@ import { W, fill, painter } from "../core/screen.js";
 import { clamp } from "../core/util.js";
 import { COL } from "../data/palettes.js";
 import { debug, drawDebugInfo } from "../debug/debug-menu.js";
-import { game, hint, nearMiss, run, world } from "../game/state.js";
+import { bossFight, game, hint, nearMiss, roadEvent, run, world } from "../game/state.js";
 import { COMBO_WINDOW } from "../game/near-miss.js";
 import { tr } from "../i18n/index.js";
 import { drawPaxHud } from "../passengers/draw.js";
@@ -67,6 +67,9 @@ function drawTopBar(p) {
     }
   }
 }
+// where the next line under the HUD's stack goes (set as the HUD is drawn)
+let lineY = 40;
+export const hudLineY = () => lineY;
 export function drawHud() {
   const p = painter();
   const home = game.screen === "title";
@@ -78,9 +81,15 @@ export function drawHud() {
   fill(x0 - 1, py, w + 2, 11, COL.plaqueB);
   fill(x0, py + 1, w, 9, COL.plaque);
   p.text(name, W / 2, py + 3, COL.plaqueT, { align: "center" });
-  if (run.streak >= 3 && game.screen === "play")
-    p.text(tr("streak") + " " + run.streak, W / 2, 40, COL.cream, { align: "center", shadow: COL.ink });
-  drawNearCombo(p, run.streak >= 3 ? 50 : 40);
+  // the lines under the plaque, one under the other: the boss or road event (encounters/index.js), the streak, the
+  // close-call combo, then Coatto mode's timer (powerups/coatto.js, at hudLineY)
+  let y = bossFight.boss && bossFight.boss.ph !== "out" ? 56 : roadEvent.current ? 50 : 40;
+  if (run.streak >= 3 && game.screen === "play") {
+    p.text(tr("streak") + " " + run.streak, W / 2, y, COL.cream, { align: "center", shadow: COL.ink });
+    y += 10;
+  }
+  if (drawNearCombo(p, y)) y += 14;
+  lineY = y;
   drawPaxHud(p);
   if (debug.on && debug.info) drawDebugInfo(p);
   for (const q of world.popups) {
@@ -97,19 +106,21 @@ export function drawHud() {
 
 // the close-call combo going on (game/near-miss.js): its length and a bar draining until it runs out
 function drawNearCombo(p, y) {
-  if (nearMiss.combo < 2 || nearMiss.t <= 0 || game.screen !== "play") return;
+  if (nearMiss.combo < 2 || nearMiss.t <= 0 || game.screen !== "play") return false;
   const blue = hex("#8ff4ff");
   p.text(tr("nearCombo") + " x" + nearMiss.combo, W / 2, y, blue, { align: "center", shadow: COL.ink });
   const w = Math.round(40 * (nearMiss.t / COMBO_WINDOW));
   fill(W / 2 - 21, y + 9, 42, 3, COL.ink);
   fill(W / 2 - 20, y + 10, w, 1, blue);
+  return true;
 }
 
 // the arrow of the guide card (ui/guide-card.js): a blinking gold triangle pointing at the thing the card explains,
 // above it, or below it when the thing is at the very top of the screen. A hint freezes the run, so it blinks on
 // the clock.
 export function drawHintArrow() {
-  if ((!hint.id && !hint.live) || hint.x === null || Math.floor(performance.now() / 280) % 4 === 3) return;
+  if ((!hint.id && !hint.live) || hint.x === null || game.paused || Math.floor(performance.now() / 280) % 4 === 3)
+    return;
   const bob = Math.floor(performance.now() / 140) % 4 < 2 ? 0 : 2,
     x = hint.x,
     down = hint.y > 30,

@@ -14,31 +14,47 @@
 import { $ } from "../core/dom.js";
 import { game } from "../game/state.js";
 import { setPause } from "../game/loop.js";
+import { closeBetSheet } from "../progress/bet.js";
 
-// sheets and their Back buttons, in the order they are looked for
+// sheets and how Back closes them (their Back button, or a function), in the order they are looked for. The album
+// comes before Progress (it hides Progress and goes back to it); the bet sheet is closed keeping the bet as it was
+// (its own "no bet" button would call it off).
 const SHEETS = [
   ["dbg", "#dbg-close"],
   ["share", ".big"],
   ["recs", ".big"],
   ["cust", ".big"],
+  ["album", "#al-back"],
   ["prog", "#p-back"],
   ["shop", "#s-back"],
   ["opts", "#opt-back"],
+  ["dares", "#dr-back"],
+  ["bet", closeBetSheet],
 ];
 const onRoad = () => game.screen === "play" || game.screen === "count" || game.screen === "dying";
-const openSheet = () => SHEETS.find(([id]) => !$(id).hidden);
+const openSheet = () => SHEETS.find(([id]) => $(id) && !$(id).hidden);
 const isOpen = () => onRoad() || game.paused || !$("pause").hidden || !$("over").hidden || !!openSheet();
 
+// The entry is pushed as soon as something opens (on the next tick after a tap, or within 150 ms), but taken away
+// only once nothing has been open for a moment (CLOSED_TICKS checks): a back pressed right after closing a sheet
+// then lands on the entry (and does nothing) rather than leaving the app.
+const CLOSED_TICKS = 3;
 let depth = 0, // history entries added by the game (0 or 1)
-  removing = false; // a history.back() of ours is under way
-function syncHistory() {
+  removing = false, // a history.back() of ours is under way
+  removingAt = 0,
+  closedFor = 0; // checks in a row with nothing open
+function syncHistory(tick = false) {
+  // (a history.back() of ours whose popstate never came, as when the browser dropped it: given up after a second)
+  if (removing && performance.now() - removingAt > 1000) removing = false;
   if (removing) return;
   const need = isOpen();
+  closedFor = need ? 0 : closedFor + (tick ? 1 : 0);
   if (need && depth === 0) {
     history.pushState({ pfr: 1 }, "");
     depth = 1;
-  } else if (!need && depth === 1) {
+  } else if (!need && depth === 1 && closedFor >= CLOSED_TICKS) {
     removing = true;
+    removingAt = performance.now();
     history.back();
   }
 }
@@ -46,12 +62,17 @@ function onBack() {
   if (removing) {
     removing = false;
     depth = 0;
+    // (something opened while our entry was being taken away: put it back at once)
+    syncHistory();
     return;
   }
   depth = 0; // the entry has been used up
+  closedFor = 0;
   const sheet = openSheet();
-  if (sheet) $(sheet[0]).querySelector(sheet[1]).click();
-  else if (game.paused || !$("pause").hidden) {
+  if (sheet) {
+    if (typeof sheet[1] === "function") sheet[1]();
+    else $(sheet[0]).querySelector(sheet[1]).click();
+  } else if (game.paused || !$("pause").hidden) {
     // already paused: stay there
   } else if (game.screen === "play" || game.screen === "count") setPause(true);
   else if (!$("over").hidden && game.screen === "over") $("menubtn").click();
@@ -92,8 +113,10 @@ function syncLock() {
 
 export function initSession() {
   addEventListener("popstate", onBack);
+  // a tap may have opened something (a sheet, a run): the entry goes in straight after it, not up to 150 ms later
+  document.addEventListener("click", () => setTimeout(syncHistory, 0), true);
   setInterval(() => {
-    syncHistory();
+    syncHistory(true);
     syncLock();
   }, 150);
   document.addEventListener("visibilitychange", syncLock);

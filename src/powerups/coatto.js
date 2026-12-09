@@ -45,8 +45,8 @@ export function coattoCloseCall(combo) {
   // a row of coins on its way, so the double coins are worth something
   spawn.coinT = Math.min(spawn.coinT, 0.4);
   world.popups.push(
-    { x: W / 2, y: 80, s: tr("ct_pop"), t: 1.8, c: PINK, big: 1 },
-    { x: W / 2, y: 98, s: tr("ct_sub"), t: 1.8, c: COL.cream },
+    { x: W / 2, y: 80, s: tr("ct_pop"), t: 1.8, c: PINK, big: 1, coatto: 1 },
+    { x: W / 2, y: 98, s: tr("ct_sub"), t: 1.8, c: COL.cream, coatto: 1 },
   );
   addFx(BURST, { x: Math.round(player.x), y: Y.car - 4, palette: PAL_NEON, seed: 41 });
   sfxA.coatto();
@@ -109,6 +109,8 @@ export function drawUnderglow() {
 /** Under the close-call combo in the HUD: the stereo's timer. */
 export function drawCoattoHud(y) {
   if (coatto.t <= 0 || game.screen !== "play") return;
+  // (not while its own "MODALITÀ COATTO!" banner is up: that rises through this line)
+  if (world.popups.some((q) => q.coatto)) return;
   const p = painter();
   p.text(tr("ct_hud"), W / 2, y, PINK, { align: "center", shadow: COL.ink });
   const w = Math.round(40 * clamp(coatto.t / COATTO_TIME, 0, 1));

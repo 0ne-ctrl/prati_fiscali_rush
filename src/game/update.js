@@ -10,7 +10,7 @@ import { updateDroppings } from "../entities/droppings.js";
 import { closingSpeed, redLight, updateObs } from "../entities/obstacles.js";
 import { spawnRoadPickups, updatePickups } from "../entities/pickups.js";
 import { cruiseSpeed, difficulty } from "./difficulty.js";
-import { gameOver, payForUmbrella } from "./flow.js";
+import { countdownCues, gameOver, payForUmbrella } from "./flow.js";
 import { progress } from "./progress-setup.js";
 import { game, player, run, sky, turbo, tutorial, world } from "./state.js";
 import { checkHints } from "./hints.js";
@@ -91,6 +91,7 @@ function updateSpeed(dt, playing) {
   } else if (game.screen === "count") {
     game.speed = 50;
     run.countdownT -= dt;
+    countdownCues(run.countdownT);
     if (run.countdownT <= 0) {
       game.screen = "play";
       payForUmbrella();
@@ -129,13 +130,17 @@ function updateSteering(dt, playing) {
 // Banners are the big words in the middle of the screen ("NEW ZONE", "FLOCK!", "TURBO!"...) with the smaller lines
 // under them. They are all written in the same place, so two at once used to be unreadable: now one shows at a time.
 // When another arrives, the one showing bows out within 0.6 s and the newcomer waits for it (held, not drawn).
+// Small lines can queue too: popups pushed with the same `queue` name in the same moment (the start of a run's
+// bet, dares and festival lines) make one group; such a group is shown for at least QUEUED_MIN s before giving way.
 let bannerCount = 0;
+const QUEUED_MIN = 1.6;
 function queueBanners() {
   let lastNew = null;
   for (const p of world.popups) {
     if (p.banner !== undefined) continue;
     const centred = p.x === W / 2;
     if (centred && p.big) p.banner = ++bannerCount;
+    else if (p.queue) p.banner = lastNew && lastNew.queue === p.queue ? lastNew.banner : ++bannerCount;
     // the lines under a banner are pushed with it, in the same moment
     else if (centred && lastNew && lastNew.banner && p.y <= 115) p.banner = lastNew.banner;
     else p.banner = 0;
@@ -147,7 +152,7 @@ function queueBanners() {
   for (const p of world.popups) {
     if (!p.banner) continue;
     p.hold = p.banner !== showing;
-    if (!p.hold && othersWaiting) p.t = Math.min(p.t, 0.6);
+    if (!p.hold && othersWaiting) p.t = Math.min(p.t, p.queue ? Math.max(0.6, QUEUED_MIN - (p.age || 0)) : 0.6);
   }
 }
 
@@ -161,6 +166,7 @@ function updateEffects(dt) {
   for (const p of world.popups) {
     if (p.hold) continue;
     p.t -= dt;
+    p.age = (p.age || 0) + dt; // (seconds shown)
     p.y -= 14 * dt;
   }
   keepIf(world.popups, (p) => p.t > 0);

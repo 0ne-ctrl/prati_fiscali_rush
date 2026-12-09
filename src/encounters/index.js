@@ -84,18 +84,19 @@ export function drawEncounterHud() {
     const n = bossFight.boss.plan.length,
       w = 112,
       x0 = W / 2 - w / 2;
-    p.text(tr("b_" + bossFight.boss.id), W / 2, 48, COL.gold, { align: "center", outline: COL.ink });
-    fill(x0 - 1, 55, w + 2, 6, COL.ink);
+    // (just under the street plaque; the streak and the combo go under it, render/hud.js)
+    p.text(tr("b_" + bossFight.boss.id), W / 2, 40, COL.gold, { align: "center", outline: COL.ink });
+    fill(x0 - 1, 47, w + 2, 6, COL.ink);
     for (let i = 0; i < n; i++) {
       const sw = Math.floor(w / n);
-      fill(x0 + i * sw + 1, 56, sw - 2, 4, i < bossFight.boss.left ? hex("#e8302a") : hex("#4a2a2a"));
+      fill(x0 + i * sw + 1, 48, sw - 2, 4, i < bossFight.boss.left ? hex("#e8302a") : hex("#4a2a2a"));
     }
   } else if (roadEvent.current) {
     const s = tr("et_" + roadEvent.current.k) + " " + Math.max(0, Math.ceil(roadEvent.current.end - run.meters)) + " M";
     p.text(
       s,
       W / 2,
-      48,
+      40,
       roadEvent.current.k === "derby"
         ? hex("#ffb020")
         : roadEvent.current.k === "strike"

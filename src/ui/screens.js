@@ -178,11 +178,12 @@ export function initButtons() {
     $("title").hidden = false;
   });
   $("opts").addEventListener("pointerdown", (e) => e.stopPropagation());
-  // (capture phase: runs before the buttons' own handlers, and a stray tap in the first moments does nothing)
+  // (capture phase: runs before the buttons' own handlers, and a stray tap in the first moments does nothing. Only
+  // real taps: the Android back button's click on "Menu", device/session.js, goes through)
   $("over").addEventListener(
     "click",
     (e) => {
-      if (overJustOpened()) e.stopPropagation();
+      if (e.isTrusted && overJustOpened()) e.stopPropagation();
     },
     true,
   );

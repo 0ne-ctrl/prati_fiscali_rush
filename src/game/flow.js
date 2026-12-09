@@ -25,8 +25,8 @@ import { dropHint } from "./hints.js";
 import { showTutorialStep, startTutorial } from "./tutorial.js";
 import { tr } from "../i18n/index.js";
 import { resetNearMiss } from "./near-miss.js";
-import { resetExtrasA, settleBet } from "./extras-a.js";
-import { extrasCoinTermsB, resetExtrasB, showExtrasOverB } from "./extras-b.js";
+import { clearExtrasA, resetExtrasA, settleBet } from "./extras-a.js";
+import { clearExtrasB, extrasCoinTermsB, resetExtrasB, showExtrasOverB } from "./extras-b.js";
 import { paxOver, paxReset } from "../passengers/passengers.js";
 import { applyLang, showWallet } from "../ui/screens.js";
 import { playerCar } from "../vehicles/vehicles.js";
@@ -34,7 +34,6 @@ import { rebuildScenery } from "../world/scenery.js";
 import { startZone, zoneIndexAt, zoneStart } from "../world/zones.js";
 
 // when the game-over panel opened: its buttons ignore taps for a moment (a thumb still steering would hit one)
-let countdownNo = 0;
 let overOpenedAt = -1e9;
 export const overJustOpened = () => performance.now() - overOpenedAt < 400;
 
@@ -127,31 +126,46 @@ export function startRun() {
   $("shop").hidden = true;
   game.screen = "count";
   run.countdownT = wait + COUNT_BEATS * BEAT;
-  const mine = ++countdownNo,
-    current = () => mine === countdownNo && (game.screen === "count" || game.screen === "play");
-  // (on the audio clock when there is sound, as the music is: the beeps then fall on the music's beats exactly)
-  const clock = () => (audio.ctx ? audio.ctx.currentTime : performance.now() / 1000),
-    t0 = clock() + wait;
-  const onBeat = (beat, fn) => {
-    const at = t0 + beat * BEAT;
-    setTimeout(() => current() && fn(Math.max(0, at - clock())), Math.max(0, (at - clock() - 0.08) * 1000));
-  };
-  onBeat(0, () => countdownFx());
-  // a pause during the 3-2-1 silences its beeps and horn (the countdown itself runs on game time and waits)
-  for (const beat of [0, 2, 4]) onBeat(beat, (when) => !game.paused && sfx.beep(false, when));
-  onBeat(COUNT_BEATS, (when) => {
-    if (!game.paused) sfx.beep(true, when);
-    setTimeout(() => current() && !game.paused && sfx.horn(), when * 1000);
-    if (lead < 0 && (game.screen === "play" || game.screen === "count")) {
-      music.start();
-      // paused during the countdown: the tune starts silent and comes in on Resume
-      if (game.paused) music.setPaused(true);
-    }
-  });
+  countdown.next = 0;
+  countdown.fx = false;
+  countdown.alone = lead < 0;
 }
 // the countdown's 3-2-1 lasts six beats of the home loop's tempo, the same as the run's starting tempo
 const COUNT_BEATS = 6,
   BEAT = 60 / 144;
+// The countdown's cues: the numbers from beat 0, a beep on beats 0, 2 and 4, "GO!" (a high beep and the horn) on beat
+// 6, when the run begins. They run on game time, as the countdown does (update.js calls countdownCues every step), so
+// a pause during the 3-2-1 holds them back with it and they come after Resume. The sounds are set off a moment early
+// (LOOK seconds, a slow frame or two) and scheduled on the audio clock: on the count-in's own beats when the music is
+// leading in (music.downbeatAt), otherwise at the moment game time reaches them.
+// next: the next sound (0-3, 4 = all done); fx: the numbers are on; alone: no home loop to keep time with (the run's
+// tune starts on "GO!")
+const countdown = { next: 4, fx: true, alone: false };
+const CUE_BEATS = [0, 2, 4, COUNT_BEATS],
+  LOOK = 0.1;
+/** One step of the 3-2-1 (update.js), with `left` the run.countdownT after the step. */
+export function countdownCues(left) {
+  if (!countdown.fx && left <= COUNT_BEATS * BEAT) {
+    countdown.fx = true;
+    countdownFx();
+  }
+  while (countdown.next < CUE_BEATS.length) {
+    const beat = CUE_BEATS[countdown.next],
+      at = (COUNT_BEATS - beat) * BEAT; // the countdownT at which the cue falls
+    if (left - at >= LOOK) return;
+    countdown.next++;
+    let when = Math.max(0, left - at);
+    const down = music.downbeatAt;
+    if (audio.ctx && down >= 0)
+      when = Math.min(0.35, Math.max(0, down - (COUNT_BEATS - beat) * BEAT - audio.ctx.currentTime));
+    if (beat < COUNT_BEATS) sfx.beep(false, when);
+    else {
+      sfx.beep(true, when);
+      sfx.horn(when);
+      if (countdown.alone) music.start();
+    }
+  }
+}
 // pixelfx's countdown shows a number every 0.62 s and GO! after three; it is slowed to land on the beats
 function countdownFx() {
   const fx = addFx(COUNT, { x: W / 2, y: Math.round(view.H * 0.4), palette: PAL.countBlue, word: tr("gogo"), seed: 5 });
@@ -186,6 +200,8 @@ export function goToTitle() {
   world.obstacles = [];
   world.popups = [];
   player.splats = [];
+  clearExtrasA();
+  clearExtrasB();
   run.meters = 0;
   turbo.t = 0;
   shield.t = 0;
