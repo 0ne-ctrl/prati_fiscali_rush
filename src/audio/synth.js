@@ -12,6 +12,7 @@ export const audio = {
   sfxBus: null,
   musicBus: null,
   noise: null,
+  keepAwake: false, // music is playing outside a run (audio/menu-music.js): wake the sound up again on return
 };
 
 export const sfxOn = () => settings.audioMode < 2,
@@ -133,7 +134,7 @@ export function initAudioUnlock() {
   document.addEventListener("visibilitychange", () => {
     if (audio.ctx) {
       if (document.hidden) audio.ctx.suspend?.();
-      else if (game.screen === "play" || game.screen === "count") audio.ctx.resume?.();
+      else if (game.screen === "play" || game.screen === "count" || audio.keepAwake) audio.ctx.resume?.();
     }
   });
 }

@@ -1,66 +1,96 @@
-// The music: an original chiptune in A minor with a tarantella feel, played by a small sequencer
-// (square-wave lead, triangle bass, noise drums). It speeds up a little as the run gets longer and during a turbo.
-// In the Christmas version (xmas/) it plays Jingle Bells instead (James Lord Pierpont, 1857, public domain), with
-// sleigh bells in place of the hi-hat.
+// The music: original chiptune played by a small sequencer (pulse-wave lead and arpeggios, triangle bass, noise
+// drums), all synthesised with Web Audio. It has four parts, all on one grid of eighth notes so that one can follow
+// another without a gap or a stumble (the notes are in tunes.js):
+//   "menu"   the home screen: the opening of the trailer's extended mix, looping (144 BPM, the run's tempo)
+//   "shop"   the shop and the workshop: the same theme, light (120 BPM, mandolin tremolo, no drums)
+//   "count"  the 3-2-1: six beats that carry the home loop into the run's tune (see countIn and game/flow.js)
+//   "run"    the run's tune, a little faster the further you drive and during a turbo. In the Christmas version
+//            it is Jingle Bells (James Lord Pierpont, 1857, public domain), with sleigh bells in place of the hi-hat.
+// Changing from one part to another waits for the next beat; the count-in goes into the run on the downbeat.
 import { audio, musicOn } from "./synth.js";
 import { random } from "../core/util.js";
 import { settings } from "../data/settings.js";
 import { game, run, turbo } from "../game/state.js";
+import { ARP_PATTERN, CHORD_ROOT, CHORDS, COUNT_IN, MENU, SHOP, TUNES } from "./tunes.js";
 
-// "." = rest, "-" = hold the previous note. 8 eighth notes per bar; one bass root per bar (two if it changes
-// chord half-way).
-const notes = (text) => text.replace(/\|/g, " ").trim().split(/\s+/);
-const TUNES = {
-  // original chiptune in A minor, tarantella-flavoured: 16 bars, A (minor) then B (relative major)
-  roma: {
-    lead: notes(
-      "A4 - C5 E5 A5 - E5 C5 | D5 - F5 A5 G5 F5 E5 D5 | E5 - G#4 B4 E5 - D5 C5 | B4 C5 D5 B4 E5 - - . |" +
-        "A4 - C5 E5 A5 - B5 C6 | B5 A5 G5 F5 E5 - D5 E5 | F5 E5 D5 C5 B4 - E5 G#5 | A5 - E5 - A4 - . . |" +
-        "C5 E5 G5 E5 C6 - G5 E5 | F5 A5 C6 A5 F5 - E5 D5 | G4 B4 D5 G5 F5 E5 D5 B4 | C5 - E5 - G5 - - . |" +
-        "A4 C5 E5 A5 G5 F5 E5 D5 | D5 F5 A5 F5 D5 - C5 B4 | E5 - B4 E5 G#5 - B5 G#5 | A5 - - - E5 - . .",
-    ),
-    bass: ["A2", "D3", "E2", "E2", "A2", "C3", "D3 E2", "A2", "C3", "F2", "G2", "C3", "A2", "D3", "E2", "A2"],
-  },
-  // Jingle Bells in G, an octave up so the square wave rings like a music box: verse, then chorus twice
-  natale: {
-    lead: notes(
-      "D5 - B5 - A5 - G5 - | D5 - - - - - D5 D5 | D5 - B5 - A5 - G5 - | E5 - - - - - - . |" +
-        "E5 - C6 - B5 - A5 - | F#5 - - - - - - . | D6 - D6 - C6 - A5 - | B5 - - - - - - . |" +
-        "D5 - B5 - A5 - G5 - | D5 - - - - - D5 D5 | D5 - B5 - A5 - G5 - | E5 - - - - - E5 - |" +
-        "E5 - C6 - B5 - A5 - | D6 - D6 - D6 - D6 - | E6 - D6 - C6 - A5 - | G5 - - - D6 - - . |" +
-        "B5 - B5 - B5 - - . | B5 - B5 - B5 - - . | B5 - D6 - G5 - - A5 | B5 - - - - - - . |" +
-        "C6 - C6 - C6 - - C6 | C6 - B5 - B5 - B5 B5 | B5 - A5 - A5 - B5 - | A5 - - - D6 - - . |" +
-        "B5 - B5 - B5 - - . | B5 - B5 - B5 - - . | B5 - D6 - G5 - - A5 | B5 - - - - - - . |" +
-        "C6 - C6 - C6 - - C6 | C6 - B5 - B5 - B5 B5 | D6 - D6 - C6 - A5 - | G5 - - - - - . .",
-    ),
-    bass: [
-      ...["G2", "G2", "G2", "C3", "C3", "D3", "D3", "G2", "G2", "G2", "G2", "C3", "C3", "D3", "D3", "G2 D3"],
-      ...["G2", "G2", "G2", "G2", "C3", "G2", "A2", "D3", "G2", "G2", "G2", "G2", "C3", "G2", "D3", "G2"],
-    ],
-  },
-};
 const NOTE = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
 const noteMidi = (n) => 12 * (+n[n.length - 1] + 1) + NOTE[n[0]] + (n[1] === "#" ? 1 : 0);
 const noteHz = (m) => 440 * 2 ** ((m - 69) / 12);
-function playVoice(f, t, dur, type, vol) {
+const hzOf = (n) => noteHz(noteMidi(n));
+const MUSIC_VOLUME = 0.5;
+
+// Pulse waves narrower than a square (25 %), the thin "NES" timbre of the arpeggios and the mandolin,
+// built once per audio context from their Fourier series.
+const waves = new Map();
+function pulseWave(duty) {
+  if (waves.ctx !== audio.ctx) {
+    waves.clear();
+    waves.ctx = audio.ctx;
+  }
+  if (!waves.has(duty)) {
+    const n = 32,
+      re = new Float32Array(n),
+      im = new Float32Array(n);
+    for (let k = 1; k < n; k++) {
+      re[k] = (2 * Math.sin(2 * Math.PI * k * duty)) / (Math.PI * k);
+      im[k] = (2 * (1 - Math.cos(2 * Math.PI * k * duty))) / (Math.PI * k);
+    }
+    waves.set(duty, audio.ctx.createPeriodicWave(re, im));
+  }
+  return waves.get(duty);
+}
+
+// The low-pass filter the arpeggios and the shop's mandolin go through (the home loop opens it bar by bar).
+let filter = null;
+function arpFilter() {
+  if (!filter || filter.context !== audio.ctx) {
+    filter = audio.ctx.createBiquadFilter();
+    filter.type = "lowpass";
+    filter.Q.value = 4;
+    filter.frequency.value = 800;
+    filter.connect(audio.musicBus);
+  }
+  return filter;
+}
+
+/**
+ * One note. `type` is an oscillator type or a pulse width (0.25 = a quarter-wide pulse). A held note keeps its level for most of
+ * its length; a plucked one starts dying at once.
+ */
+function playVoice(f, t, dur, type, vol, { dest = audio.musicBus, pluck = false } = {}) {
   const o = audio.ctx.createOscillator(),
     g = audio.ctx.createGain();
-  o.type = type;
+  if (typeof type === "number") o.setPeriodicWave(pulseWave(type));
+  else o.type = type;
   o.frequency.setValueAtTime(f, t);
   g.gain.setValueAtTime(vol, t);
-  g.gain.setValueAtTime(vol, t + dur * 0.7);
+  if (!pluck) g.gain.setValueAtTime(vol, t + dur * 0.7);
   g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-  o.connect(g).connect(audio.musicBus);
+  o.connect(g).connect(dest);
   o.start(t);
   o.stop(t + dur + 0.02);
 }
-function playDrum(k, t) {
+function noiseHit(t, { type, freq, q = 1, vol, dur }) {
+  const s = audio.ctx.createBufferSource(),
+    f = audio.ctx.createBiquadFilter(),
+    g = audio.ctx.createGain();
+  f.type = type;
+  f.frequency.value = freq;
+  f.Q.value = q;
+  g.gain.setValueAtTime(vol, t);
+  g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  s.buffer = audio.noise;
+  s.connect(f).connect(g).connect(audio.musicBus);
+  s.start(t, random() * 0.5);
+  s.stop(t + dur + 0.02);
+}
+function playDrum(k, t, gain = 1) {
   if (k === "kick") {
     const o = audio.ctx.createOscillator(),
       g = audio.ctx.createGain();
     o.frequency.setValueAtTime(150, t);
     o.frequency.exponentialRampToValueAtTime(40, t + 0.12);
-    g.gain.setValueAtTime(0.35, t);
+    g.gain.setValueAtTime(0.35 * gain, t);
     g.gain.exponentialRampToValueAtTime(0.001, t + 0.15);
     o.connect(g).connect(audio.musicBus);
     o.start(t);
@@ -77,8 +107,8 @@ function playDrum(k, t) {
     f.Q.value = 2.5;
     g.gain.setValueAtTime(0.001, t);
     for (let i = 0; i < 4; i++) {
-      g.gain.linearRampToValueAtTime(0.11 * (1 - i * 0.22), t + i * 0.028 + 0.004);
-      g.gain.linearRampToValueAtTime(0.03 * (1 - i * 0.22), t + i * 0.028 + 0.02);
+      g.gain.linearRampToValueAtTime(0.11 * gain * (1 - i * 0.22), t + i * 0.028 + 0.004);
+      g.gain.linearRampToValueAtTime(0.03 * gain * (1 - i * 0.22), t + i * 0.028 + 0.02);
     }
     g.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
     s.buffer = audio.noise;
@@ -87,45 +117,195 @@ function playDrum(k, t) {
     s.stop(t + 0.18);
     return;
   }
+  if (k === "crash") return noiseHit(t, { type: "highpass", freq: 5000, vol: 0.13 * gain, dur: 1.1 });
+  if (k === "snare") return noiseHit(t, { type: "bandpass", freq: 1800, vol: 0.18 * gain, dur: 0.12 });
+  noiseHit(t, { type: "highpass", freq: 7000, vol: 0.06 * gain, dur: 0.04 }); // hat
+}
+// a rising sweep of noise, the build-up before a drop
+function riser(t, dur) {
   const s = audio.ctx.createBufferSource(),
     f = audio.ctx.createBiquadFilter(),
-    g = audio.ctx.createGain(),
-    d = k === "snare" ? 0.12 : 0.04;
-  f.type = k === "snare" ? "bandpass" : "highpass";
-  f.frequency.value = k === "snare" ? 1800 : 7000;
-  g.gain.setValueAtTime(k === "snare" ? 0.18 : 0.06, t);
-  g.gain.exponentialRampToValueAtTime(0.001, t + d);
+    g = audio.ctx.createGain();
   s.buffer = audio.noise;
+  s.loop = true;
+  f.type = "bandpass";
+  f.Q.value = 3;
+  f.frequency.setValueAtTime(400, t);
+  f.frequency.exponentialRampToValueAtTime(6000, t + dur);
+  g.gain.setValueAtTime(0.001, t);
+  g.gain.exponentialRampToValueAtTime(0.1, t + dur * 0.95);
+  g.gain.linearRampToValueAtTime(0, t + dur + 0.03);
   s.connect(f).connect(g).connect(audio.musicBus);
-  s.start(t, random() * 0.5);
-  s.stop(t + d + 0.02);
+  s.start(t);
+  s.stop(t + dur + 0.05);
 }
-/** The sequencer: schedules the tune a fraction of a second ahead of the audio clock, one eighth note at a time. */
+// two sixteenths of an arpeggio over a chord, the `i`-th eighth of the pattern
+function arp(chord, i, t, eighth, vol) {
+  for (let k = 0; k < 2; k++)
+    playVoice(hzOf(chord[ARP_PATTERN[(i * 2 + k) % 8]]), t + (k * eighth) / 2, (eighth / 2) * 0.95, 0.25, vol, {
+      dest: arpFilter(),
+    });
+}
+const xmas = () => settings.xmas;
+
+// ------------------------------------------------------------------ the parts
+// Each part plays its i-th eighth note at audio time t; `eighth` is the length of an eighth in seconds. A part
+// with a length loops round it, or goes on to `next` once it has played it.
+const PARTS = {
+  menu: {
+    eighth: () => 60 / MENU.bpm / 2,
+    length: MENU.chords.length * 8,
+    play(i, t, eighth) {
+      const bar = i >> 3,
+        b8 = i % 8,
+        f = arpFilter();
+      if (b8 === 0) {
+        const to = bar + 1 < MENU.cutoff.length ? MENU.cutoff[bar + 1] : 4000;
+        f.frequency.cancelScheduledValues(t);
+        f.frequency.setValueAtTime(MENU.cutoff[bar], t);
+        f.frequency.linearRampToValueAtTime(to, t + eighth * 8);
+        playVoice(hzOf(MENU.bass[bar]), t, eighth * 8 * 0.95, "triangle", bar >= MENU.bassUp ? 0.17 : 0.11);
+      }
+      arp(CHORDS[MENU.chords[bar]], b8, t, eighth, 0.15);
+      if (bar >= MENU.beatFrom) {
+        if (b8 % 2 === 0) playDrum("kick", t, 0.8);
+        if (b8 === 1 || b8 === 5) playDrum("hat", t, 0.9);
+      }
+      if (xmas() && bar >= MENU.beatFrom && b8 % 2 === 1) playDrum("bells", t, 0.6);
+    },
+  },
+  count: {
+    eighth: () => 60 / MENU.bpm / 2,
+    length: COUNT_IN.beats * 2,
+    next: "run",
+    play(i, t, eighth) {
+      const f = arpFilter(),
+        n = COUNT_IN.beats * 2;
+      if (i === 0) {
+        f.frequency.cancelScheduledValues(t);
+        f.frequency.setValueAtTime(1500, t);
+        f.frequency.exponentialRampToValueAtTime(7000, t + eighth * n);
+        riser(t, eighth * n);
+      }
+      arp(CHORDS[COUNT_IN.chord], i, t, eighth, 0.12);
+      const root = noteMidi(COUNT_IN.bass);
+      playVoice(noteHz(i % 2 ? root + 12 : root), t, eighth * 0.9, "triangle", 0.15);
+      if (i % 2 === 0) playDrum("kick", t, 0.8 + (0.2 * i) / n);
+      // the last two beats: a snare roll in sixteenths, getting louder
+      if (i >= n - 4)
+        for (let k = 0; k < 2; k++) playDrum("snare", t + (k * eighth) / 2, 0.45 + (0.55 * (i - n + 4 + k / 2)) / 4);
+      if (xmas() && i % 2 === 1) playDrum("bells", t, 0.6);
+    },
+  },
+  run: {
+    // a little faster the further you drive, and during a turbo
+    eighth: () => 60 / (144 + Math.min(36, run.meters / 120)) / 2 / (turbo.t > 0 ? 1.2 : 1),
+    play(i, t, eighth, tune) {
+      const { lead: LEAD, bass: BASS } = tune,
+        bells = tune === TUNES.natale,
+        j = i % LEAD.length,
+        bar = (j / 8) | 0,
+        beat = j % 8;
+      if (i === 0) playDrum("crash", t);
+      const note = LEAD[j];
+      if (note !== "." && note !== "-") {
+        let held = 1;
+        while (LEAD[(j + held) % LEAD.length] === "-") held++;
+        playVoice(hzOf(note), t, eighth * held * 0.92, "square", 0.05);
+      }
+      // bass: root and octave, with a fifth to lead into the next bar; a bar may change chord half-way
+      const roots = BASS[bar].split(" "),
+        root = noteMidi(roots[beat < 4 ? 0 : roots.length - 1]);
+      const bassNote = [root, null, root + 12, null, root, null, root + 12, root + 7][beat];
+      if (bassNote !== null) playVoice(noteHz(bassNote), t, eighth * 0.9, "triangle", 0.16);
+      if (beat % 4 === 0) playDrum("kick", t);
+      if (beat % 4 === 2) playDrum("snare", t);
+      if (bells) {
+        if (beat % 2 === 1 || bar % 4 === 3) playDrum("bells", t);
+      } else if (beat % 2 === 1 || (bar % 4 === 3 && beat >= 6)) playDrum("hat", t);
+    },
+  },
+  shop: {
+    eighth: () => 60 / SHOP.bpm / 2,
+    length: SHOP.chords.length * 8,
+    play(i, t, eighth) {
+      const LEAD = TUNES.roma.lead,
+        bar = i >> 3,
+        b8 = i % 8,
+        names = SHOP.chords[bar].split(" "),
+        name = names[b8 < 4 ? 0 : names.length - 1],
+        chord = CHORDS[name],
+        root = noteMidi(CHORD_ROOT[name]),
+        f = arpFilter();
+      if (b8 === 0) {
+        f.frequency.cancelScheduledValues(t);
+        f.frequency.setValueAtTime(2800, t);
+        // a glockenspiel touch on each bar: the chord's top note, an octave up, ringing
+        playVoice(hzOf(chord[3]) * 2, t, eighth * 4, "triangle", 0.035, { pluck: true });
+      }
+      // the melody as a mandolin tremolo: two plucks every eighth for as long as the note lasts
+      let k = i;
+      while (k > 0 && LEAD[k] === "-") k--;
+      const note = LEAD[k];
+      if (note !== "." && note !== "-")
+        for (let p = 0; p < 2; p++)
+          playVoice(hzOf(note), t + (p * eighth) / 2, (eighth / 2) * 0.95, 0.25, p ? 0.22 : 0.3, {
+            dest: f,
+            pluck: true,
+          });
+      // oom-pa: the root on beat 1, the fifth on beat 3, a soft chord on 2 and 4
+      if (b8 === 0 || b8 === 4) playVoice(noteHz(b8 ? root + 7 : root), t, eighth * 1.6, "triangle", 0.1);
+      if (b8 === 2 || b8 === 6)
+        for (const n of [chord[1], chord[2]]) playVoice(hzOf(n), t, eighth * 0.8, "triangle", 0.05, { pluck: true });
+      if (b8 % 2 === 1) playDrum(xmas() ? "bells" : "hat", t, 0.45);
+    },
+  },
+};
+
+/** The sequencer: schedules the current part a fraction of a second ahead of the audio clock, an eighth at a time. */
 class MusicPlayer {
   playing = false;
-  #step = 0; // position in the tune, in eighth notes
+  part = null; // the key of the part playing, in PARTS
+  #queued = null; // the part to change to on the next beat
+  #step = 0; // position in the part, in eighth notes
   #nextAt = 0; // audio time of the next eighth note
   #timer = 0;
   #tune = TUNES.roma;
 
-  /** Starts the tune from the top (or carries on if it is already playing). Does nothing if music is off. */
-  start() {
+  /** Plays a part ("menu" or "shop"): straight away if nothing is playing, otherwise from the next beat. */
+  play(name) {
     if (!audio.ctx || !musicOn()) return;
-    if (!this.playing) {
-      this.playing = true;
-      this.#step = 0;
-      this.#tune = settings.xmas ? TUNES.natale : TUNES.roma;
-      this.#nextAt = audio.ctx.currentTime + 0.05;
-    }
-    audio.musicBus.gain.cancelScheduledValues(audio.ctx.currentTime);
-    audio.musicBus.gain.setValueAtTime(0.5, audio.ctx.currentTime);
-    if (!this.#timer) this.#timer = setInterval(() => this.#schedule(), 40);
-    this.#schedule();
+    if (!this.playing) return this.#begin(name);
+    this.#queued = this.part === name ? null : name;
   }
 
-  /** Stops the tune, fading out over `fade` seconds. */
+  /** Starts the run's tune from the top, now (or carries on if it is playing, or the count-in is leading into it). */
+  start() {
+    if (!audio.ctx || !musicOn()) return;
+    if (this.playing && (this.part === "run" || this.part === "count" || this.#queued === "count")) {
+      this.#restoreVolume();
+      return;
+    }
+    this.#begin("run");
+  }
+
+  /**
+   * The 3-2-1, in time with the home loop: from the next beat the count-in plays for six beats, then the run's
+   * tune comes in on the downbeat. Returns the seconds until that next beat (when the countdown should start), or
+   * -1 when no loop is playing to keep time with (then the caller counts on its own and calls start()).
+   */
+  countIn() {
+    if (!audio.ctx || !musicOn() || !this.playing || (this.part !== "menu" && this.part !== "shop")) return -1;
+    this.#queued = "count";
+    const at = this.#step % 2 === 0 ? this.#nextAt : this.#nextAt + PARTS[this.part].eighth();
+    return Math.max(0, at - audio.ctx.currentTime);
+  }
+
+  /** Stops the music, fading out over `fade` seconds. */
   stop(fade = 0.4) {
     this.playing = false;
+    this.part = this.#queued = null;
+    audio.keepAwake = false;
     clearInterval(this.#timer);
     this.#timer = 0;
     if (audio.ctx) {
@@ -137,39 +317,49 @@ class MusicPlayer {
     }
   }
 
-  /** Silences the tune while the game is paused; it picks up where it left off. */
+  /** Silences the music while the game is paused; it picks up where it left off. */
   setPaused(paused) {
-    if (audio.ctx && this.playing) audio.musicBus.gain.setTargetAtTime(paused ? 0 : 0.5, audio.ctx.currentTime, 0.05);
+    if (audio.ctx && this.playing)
+      audio.musicBus.gain.setTargetAtTime(paused ? 0 : MUSIC_VOLUME, audio.ctx.currentTime, 0.05);
+  }
+
+  #begin(name) {
+    this.playing = true;
+    audio.keepAwake = true;
+    this.#switchTo(name);
+    this.#nextAt = audio.ctx.currentTime + 0.05;
+    this.#restoreVolume();
+    if (!this.#timer) this.#timer = setInterval(() => this.#schedule(), 40);
+    this.#schedule();
+  }
+  #switchTo(name) {
+    this.part = name;
+    this.#queued = null;
+    this.#step = 0;
+    if (name === "run") this.#tune = settings.xmas ? TUNES.natale : TUNES.roma;
+  }
+  #restoreVolume() {
+    const g = audio.musicBus.gain,
+      n = audio.ctx.currentTime;
+    g.cancelScheduledValues(n);
+    g.setValueAtTime(MUSIC_VOLUME, n);
   }
 
   #schedule() {
     if (!audio.ctx || !this.playing) return;
-    // a little faster the further you drive, and during a turbo
-    const eighth = 60 / (144 + Math.min(36, run.meters / 120)) / 2 / (turbo.t > 0 ? 1.2 : 1);
-    const { lead: LEAD, bass: BASS } = this.#tune,
-      bells = this.#tune === TUNES.natale;
     while (this.#nextAt < audio.ctx.currentTime + 0.2) {
-      const t = this.#nextAt,
-        i = this.#step % LEAD.length,
-        bar = (i / 8) | 0,
-        beat = i % 8;
+      // a change waits for a beat (an even eighth: every part starts on a beat); a finished part loops or moves on
+      if (this.#queued && this.#step % 2 === 0) this.#switchTo(this.#queued);
+      let part = PARTS[this.part];
+      if (part.length && this.#step >= part.length) {
+        if (part.next) this.#switchTo(part.next);
+        else this.#step = 0;
+        part = PARTS[this.part];
+      }
+      const eighth = part.eighth();
+      // a paused run stands still: its eighths go by in silence, without moving on in the tune
       if (!game.paused) {
-        const note = LEAD[i];
-        if (note !== "." && note !== "-") {
-          let held = 1;
-          while (LEAD[(i + held) % LEAD.length] === "-") held++;
-          playVoice(noteHz(noteMidi(note)), t, eighth * held * 0.92, "square", 0.05);
-        }
-        // bass: root and octave, with a fifth to lead into the next bar; a bar may change chord half-way
-        const roots = BASS[bar].split(" "),
-          root = noteMidi(roots[beat < 4 ? 0 : roots.length - 1]);
-        const bassNote = [root, null, root + 12, null, root, null, root + 12, root + 7][beat];
-        if (bassNote !== null) playVoice(noteHz(bassNote), t, eighth * 0.9, "triangle", 0.16);
-        if (beat % 4 === 0) playDrum("kick", t);
-        if (beat % 4 === 2) playDrum("snare", t);
-        if (bells) {
-          if (beat % 2 === 1 || bar % 4 === 3) playDrum("bells", t);
-        } else if (beat % 2 === 1 || (bar % 4 === 3 && beat >= 6)) playDrum("hat", t);
+        part.play(this.#step, this.#nextAt, eighth, this.#tune);
         this.#step++;
       }
       this.#nextAt += eighth;

@@ -4,6 +4,7 @@
 import { initDevice } from "./device/device.js";
 import { initEngine } from "./audio/engine-setup.js";
 import { initAudioUnlock } from "./audio/synth.js";
+import { initMenuMusic } from "./audio/menu-music.js";
 import { resize } from "./core/screen.js";
 import { initDebugMenu, initDebugState } from "./debug/debug-menu.js";
 import { spawnBird } from "./entities/birds.js";
@@ -19,6 +20,7 @@ import { startZone, zoneIndexAt, zoneStart } from "./world/zones.js";
 
 function boot() {
   initAudioUnlock();
+  initMenuMusic();
   initEngine();
   initDebugState();
   initDebugMenu();
