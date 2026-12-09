@@ -16,8 +16,8 @@ import { stickerCount, STICKERS, album, storeAlbum } from "../progress/stickers.
 import { resetStickerRun, spawnStickerPacket, stickersThisRun } from "../progress/sticker-run.js";
 import { drawFestivalAir, drawFestivalBack, drawFestivalStreet } from "../render/festivals.js";
 import { initAlbum, showAlbumButton } from "../ui/album.js";
-import { initDaresSheet, showDaresButton } from "../ui/dares-sheet.js";
 import { applyLang } from "../ui/screens.js";
+import { cityNewsBanner } from "../ui/city-news.js";
 import { FESTIVAL_IDS, romeAge } from "../world/festival-dates.js";
 import { activeFestival, forceFestival, forcedFestival } from "../world/festivals.js";
 import { rebuildScenery } from "../world/scenery.js";
@@ -27,12 +27,11 @@ import { progress } from "./progress-setup.js";
 import { game, player, run, tutorial, world } from "./state.js";
 
 export function initExtrasB() {
-  initDaresSheet();
   initAlbum();
 }
-/** The labels of the extras' buttons, in the current language (called from applyLang). */
+/** The labels of the extras' buttons, in the current language (called from applyLang). The dares are picked on the
+ *  home screen's "Before you start" sheet (ui/prep-sheet.js), whose button screens.js labels. */
 export function extrasLangB() {
-  showDaresButton();
   showAlbumButton();
 }
 
@@ -76,8 +75,9 @@ export function updateExtrasB(dt, playing) {
     extra.festM -= Math.floor(extra.festM);
   }
 }
-// as the run gets going: the dares it is played with, and Rome's birthday
+// as the run gets going: what is new in town (ui/city-news.js), the dares it is played with, and Rome's birthday
 function startBanners() {
+  cityNewsBanner();
   const n = darePercent(daresArmed());
   // (queued: shown one after the other, with the bet's lines, progress/bet.js, rather than on top of each other)
   if (n)

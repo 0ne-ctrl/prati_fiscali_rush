@@ -35,6 +35,31 @@ Il gioco si spiega da solo con un'unica **guida**, fatta di schede tutte uguali 
 
 Le lezioni e i suggerimenti sono elencati in `src/data/hints.js`, con i testi `l_*` e `h_*` in `src/i18n/strings.js`. Ogni lezione completata segna come già visti i suggerimenti che rende inutili (`teaches`), quindi chi salta il giro di prova a metà riceve il resto come suggerimenti. Nelle Opzioni, sezione Guida: "Ricomincia la guida" (dimentica tutto e riparte dal giro di prova), suggerimenti SÌ/NO e quante schede sono state scoperte. Si salvano in `piccioni-tut` e `piccioni-hints`.
 
+### La città si sveglia
+
+Chi comincia non trova tutto subito: nelle prime corse ci sono solo le basi (piccioni e cacche, monete, spugne, maritozzo, traffico, buche, semafori), poi a ogni corsa arriva al massimo un gradino nuovo, con una o due novità. Ogni gradino scatta dopo un certo numero di corse oppure di chilometri in tutto (quello che arriva prima), così in una quindicina di corse la città è tutta sveglia:
+
+| Gradino | Corse (o km) | Novità |
+| --- | --- | --- |
+| 1 | 1 (1 km) | scudo e moka turbo |
+| 2 | 2 (2 km) | clacson |
+| 3 | 3 (3 km) | combo da brivido, autolavaggio |
+| 4 | 4 (4,5 km) | passeggeri |
+| 5 | 5 (6 km) | Supertromba, tettuccio, super calamita |
+| 6 | 6 (7,5 km) | nasone, figurine di Roma |
+| 7 | 7 (9 km) | derby, sciopero e mercato; feste |
+| 8 | 8 (10,5 km) | boss di fine zona |
+| 9 | 9 (12 km) | modalità Coatto, scommessa col cugino |
+| 10 | 11 (14 km) | gabbiano ladro, passeggeri con carattere |
+| 11 | 13 (16,5 km) | Er Vigile, lavori Acea e domenica ecologica |
+| 12 | 15 (19 km) | sfizi |
+
+Quello che si sblocca viene annunciato con la scheda "Novità in città" a fine corsa e con una riga all'inizio della corsa dopo; la prima volta che si incontra, il suggerimento della guida lo spiega. Le missioni del giorno non chiedono cose ancora chiuse e i trofei relativi dicono quando arrivano. Chi giocava già prima (qualche corsa, trofei, zone raggiunte, acquisti) trova tutto sbloccato subito. Regole e scala in `src/progress/unlocks.js` (chiave `piccioni-unlocks`), annunci in `src/ui/city-news.js`; nel menu di debug "La città si sveglia" sblocca tutto, ricomincia la scala o sale di un gradino.
+
+### Prima di partire
+
+Nella schermata iniziale un solo pulsante, **Prima di partire**, con il riassunto della prossima corsa (per esempio "Normale · +20% · scommessa 20"), apre un unico pannello con tre sezioni: difficoltà, sfizi e scommessa col cugino. Tutto vale appena lo tocchi, quindi Indietro (anche quello di Android) chiude senza annullare una scommessa fatta. Sfizi e scommessa, finché sono chiusi, dicono entro quante corse arrivano. Codice in `src/ui/prep-sheet.js`.
+
 ### Natale
 
 Lo switch **Natale** nella schermata iniziale accende la versione natalizia (ricordata come le altre impostazioni, chiave `piccioni-xmas`): neve al posto della pioggia, luci tra i lampioni e sulle vetrine, neve sui tetti, alberelli sui marciapiedi, il grande albero di Piazza Venezia, il pandoro al posto del maritozzo, corna da renna sulle macchine, cappello da Babbo Natale sui caschi e Jingle Bells in chiptune con i sonagli. Il disegno è in `src/render/xmas.js`, i testi che cambiano in `src/i18n/xmas-strings.js` (e `TXP_XMAS` in `src/progress/strings.js`).
@@ -45,7 +70,7 @@ Lo switch **Natale** nella schermata iniziale accende la versione natalizia (ric
 - **Passeggeri con carattere** (`src/passengers/quirks.js`): l'influencer paga i brividi, il politico per Montecitorio paga solo se arrivi in tempo, il pellegrino per San Pietro odia il clacson.
 - **Er Vigile** (`src/encounters/vigile.js`): sotto il cartello "divieto di clacson" a certi semafori; clacson o turbo davanti a lui costano una multa, salvo emergenza con passeggero a bordo.
 - **Er nasone** (`src/world/nasone.js`): passandoci accanto nella corsia vicina lava una cacca dal vetro.
-- **La scommessa col cugino** (`src/progress/bet.js`): prima della corsa punti 10, 20 o 50 monete su un obiettivo; vinci il doppio.
+- **La scommessa col cugino** (`src/progress/bet.js`): prima della corsa (pannello "Prima di partire") punti 10, 20 o 50 monete su un obiettivo; vinci il doppio.
 - **Il gabbiano ladro** (`src/encounters/gull-thief.js`): punta il maritozzo o le monete; clacson o cambio corsia lo scacciano.
 - **Eventi stradali** (`src/encounters/city-events.js`): Lavori Acea (corsia chiusa che cambia lato) e Domenica ecologica (niente auto, più uccelli e runner).
 - **Sfizi** (`src/game/dares.js`): handicap facoltativi prima della corsa (sempre notte, pioggia, clacson rotto, senza tergicristalli, senza ombre) che aumentano le monete.
@@ -100,8 +125,9 @@ src/
   render/      solo disegno: frame, backdrop, road, landmarks, trees, props, traffic, player,
                droppings, pickups, powerups, carwash, hud, outline (contorno nero), xmas
   audio/       synth, sfx, music, tunes, menu-music, ambience, engine, gearbox, engine-setup
-  ui/          screens (home, fine corsa, opzioni), shop, guide-card, horn-button
-  progress/    missioni giornaliere, trofei, medaglie, statistiche
+  ui/          screens (home, fine corsa, opzioni), shop, guide-card, horn-button, prep-sheet ("Prima di partire"),
+               city-news ("Novità in città")
+  progress/    missioni giornaliere, trofei, medaglie, statistiche, unlocks (la città si sveglia)
   workshop/    officina, record, condivisione
   device/      installazione, vibrazione, tasto indietro e schermo sempre acceso (session.js)
   debug/       menu di debug

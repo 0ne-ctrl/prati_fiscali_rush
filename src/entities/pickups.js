@@ -18,6 +18,7 @@ import { eatMaritozzo } from "../powerups/coffee-break.js";
 import { collectSpecial, superMagnetReach } from "../powerups/road-powerups.js";
 import { playerCar } from "../vehicles/vehicles.js";
 import { dareOn } from "../game/dares.js";
+import { unlocked } from "../progress/unlocks.js";
 
 function spawnItem() {
   const k = run.lives < run.maxLives && random() < 0.65 ? "sponge" : "cornetto";
@@ -33,14 +34,15 @@ export function spawnRoadPickups(dt, playing) {
       spawnItem();
       spawn.itemT = rnd(8, 14) * repairGap(run.meters) * difficulty().repair;
     }
-    if (run.meters >= spawn.shieldAt) {
+    // (the shield and the turbo join the game on the city's ladder, progress/unlocks.js)
+    if (run.meters >= spawn.shieldAt && unlocked("powers")) {
       if (shield.t > 0 || world.items.some((i) => i.k === "scudo")) spawn.shieldAt = run.meters + 100;
       else {
         world.items.push({ x: game.scroll + W + 20, k: "scudo", ph: 0, lane: random() < 0.5 ? 0 : 1 });
         spawn.shieldAt = run.meters + rnd(700, 1100);
       }
     }
-    if (run.meters >= spawn.turboAt) {
+    if (run.meters >= spawn.turboAt && unlocked("powers")) {
       // not while one is going, not next to a shield pickup, not with a traffic light coming
       const lightNear =
         run.meters >= spawn.lightAt - 60 || world.obstacles.some((o) => o.k === "light" && o.x > player.x - 40);

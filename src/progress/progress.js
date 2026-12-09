@@ -25,7 +25,11 @@ const $ = (id) => document.getElementById(id);
 export function makeProgress(A) {
   // A: the game's side. lang(), xmas(), state(), addCoins(n), toast(text, colour, big), celebrate(big), snd(name),
   //    zoneName(i), zoneCount, reached(), allCars(), allUpgrades(), carName(id)
+  //    loaded(P): the stored progress has been read; unlocked(id), runsLeft(id): the city's ladder (progress/unlocks.js)
   const P = normaliseProgress(readJson(KEYS.progress));
+  A.loaded?.(P);
+  // missions and trophies about something the player has not met yet (a feature still closed on the ladder)
+  const allowed = (need) => !A.unlocked || A.unlocked(need);
   const save = () => writeJson(KEYS.progress, P);
   // what a mission pays today: its base reward, more for a player whose longest run is longer
   const mPay = (base) => missionReward(base, P.s.bestM);
@@ -62,7 +66,7 @@ export function makeProgress(A) {
     const d = today();
     if (P.day && P.day.date === d) return;
     P.day = DAY0(d);
-    P.day.list = pickDailyMissions(d, zonesOpen());
+    P.day.list = pickDailyMissions(d, zonesOpen(), [], allowed);
     save();
   }
   const mDef = (it) => MISSIONS.find((m) => m.id === it.id);
@@ -366,6 +370,7 @@ export function makeProgress(A) {
     const pool = MISSIONS.filter(
       (m) =>
         (!m.zone || zonesOpen() > 0) &&
+        (!m.need || allowed(m.need)) &&
         !avoid.includes(m.id) &&
         !P.day.list.some((x) => x !== it && mDef(x).key === m.key),
     );
@@ -400,7 +405,11 @@ export function makeProgress(A) {
         }
         tx.append(pips);
       }
-      if (!max) {
+      if (!have && tr.need && !allowed(tr.need)) {
+        // not in the city yet: when it comes, rather than a bar that cannot move
+        const n = A.runsLeft(tr.need);
+        tx.append(el("p", "lv", T(n === 1 ? "tSoon1" : "tSoon", { n })));
+      } else if (!max) {
         const n = tr.n[have];
         if (tr.n[have] > 1) tx.append(bar(v, n, tr.fmt));
         tx.append(

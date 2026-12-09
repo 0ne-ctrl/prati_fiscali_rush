@@ -16,6 +16,7 @@ import { addFx, game, player, run, tutorial, world } from "../game/state.js";
 import { tr } from "../i18n/index.js";
 import { outlined } from "../render/outline.js";
 import { playerCar } from "../vehicles/vehicles.js";
+import { unlocked } from "../progress/unlocks.js";
 
 /** cur: the fountain coming up, or null: { wx (world x), used }; at: the distance at which the next one comes. */
 export const nasone = { cur: null, at: 0 };
@@ -30,7 +31,7 @@ export const nasoneX = () => (nasone.cur ? nasone.cur.wx - game.scroll : null);
 
 export function updateNasone(dt, playing) {
   if (!playing || tutorial.step >= 0) return;
-  if (!nasone.cur && run.meters >= nasone.at) {
+  if (!nasone.cur && run.meters >= nasone.at && unlocked("nasone")) {
     nasone.cur = { wx: game.scroll + W + 16, used: false };
     nasone.at = run.meters + rnd(900, 1500);
   }

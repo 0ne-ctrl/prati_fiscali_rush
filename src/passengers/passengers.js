@@ -24,6 +24,7 @@ import { showDifficulty } from "../ui/screens.js";
 import { playerCar } from "../vehicles/vehicles.js";
 import { ZONES, zoneAt } from "../world/zones.js";
 import { QUIRKY_PASSENGERS, quirkBoard, quirkExtra, quirkTick } from "./quirks.js";
+import { unlocked } from "../progress/unlocks.js";
 
 // passengers: someone waits on the far pavement by a yellow box painted in the far lane. Drive through
 // the box to pick them up, then carry them to their destination (a green box with a sign, also in the far lane).
@@ -79,12 +80,14 @@ export const PASSENGER_TYPES = {
   ...QUIRKY_PASSENGERS,
 };
 const PASSENGER_IDS = Object.keys(PASSENGER_TYPES);
-// a random passenger, the quirky ones (w: 1) half as often as the usual ones
+// a random passenger, the quirky ones (w: 1) half as often as the usual ones, and only once they have joined the
+// game on the city's ladder (progress/unlocks.js)
 function pickPassenger() {
+  const ids = unlocked("quirky") ? PASSENGER_IDS : PASSENGER_IDS.filter((id) => !(id in QUIRKY_PASSENGERS));
   const weight = (id) => PASSENGER_TYPES[id].w ?? 2;
-  let r = random() * PASSENGER_IDS.reduce((a, id) => a + weight(id), 0);
-  for (const id of PASSENGER_IDS) if ((r -= weight(id)) < 0) return id;
-  return PASSENGER_IDS[0];
+  let r = random() * ids.reduce((a, id) => a + weight(id), 0);
+  for (const id of ids) if ((r -= weight(id)) < 0) return id;
+  return ids[0];
 }
 export const STOP_HALF_LENGTH = 24;
 // half the length of a stop's box, in pixels
@@ -247,7 +250,7 @@ const ROAD_FIXED_KINDS = { hole: 1, dp: 1, kick: 1, stall: 1 };
 export function paxUpdate(dt, playing) {
   if (tutorial.step >= 0) return;
   if (!playing) return;
-  if (taxi.pax.st === "none" && run.meters >= spawn.passengerAt) {
+  if (taxi.pax.st === "none" && run.meters >= spawn.passengerAt && unlocked("pax")) {
     if (paxBlocked()) spawn.passengerAt = run.meters + 40;
     else if (stopWouldBeOccupied()) spawn.passengerAt = run.meters + 15;
     else paxSpawnStop();

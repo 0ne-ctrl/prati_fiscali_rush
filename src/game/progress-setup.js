@@ -22,6 +22,8 @@ import { CARS } from "../vehicles/vehicles.js";
 import { ZONES } from "../world/zones.js";
 import { FEST_TXP } from "../i18n/fest-strings.js";
 import { album, stickerCount } from "../progress/stickers.js";
+import { initUnlocks, runsLeft, unlocked } from "../progress/unlocks.js";
+import { refreshFestival } from "../world/festivals.js";
 
 // player progress (daily missions, trophies, statistics): see progress.js
 export let progress = null;
@@ -32,6 +34,26 @@ export function initProgress() {
     // feature group B: a festival's wording, and how many Rome stickers the album holds
     words: (k) => settings.fest && FEST_TXP[settings.fest][settings.lang][k],
     album: () => stickerCount(album),
+    // the city's ladder (progress/unlocks.js): it counts the lifetime runs and metres; the first time this version
+    // runs it looks at the save to tell a player who already knew the game (everything open at once)
+    loaded: (P) => {
+      initUnlocks({
+        stats: () => P.s,
+        history: () => ({
+          runs: P.s.runs,
+          m: P.s.m,
+          best: Math.max(game.best, P.s.best),
+          trophies: Object.values(P.tr).reduce((a, n) => a + (n | 0), 0),
+          missions: P.s.missions,
+          zone: save.zone | 0,
+          upgrades: UPGRADES.reduce((a, u) => a + (save.up[u.id] | 0), 0),
+          cars: save.cars.length,
+        }),
+      });
+      refreshFestival(); // (the festivals are on the ladder too)
+    },
+    unlocked,
+    runsLeft,
     state: () => ({
       st: game.screen,
       tut: tutorial.step,

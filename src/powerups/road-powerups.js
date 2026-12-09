@@ -15,6 +15,7 @@ import { addFx, bossFight, game, player, powerUps, run, spawn, world } from "../
 import { tr } from "../i18n/index.js";
 import { refillHorn, scareBird } from "./horn.js";
 import { collectSticker } from "../progress/sticker-run.js";
+import { unlocked } from "../progress/unlocks.js";
 
 // road power-ups
 export const POWER_UPS = {
@@ -100,8 +101,9 @@ export function collectSpecial(it) {
 }
 
 export function spawnRoadPowerUp() {
-  // power-ups on the road: not during a boss, not next to another pickup, not with a traffic light coming
-  if (run.meters >= spawn.powerUpAt) {
+  // power-ups on the road: not during a boss, not next to another pickup, not with a traffic light coming (and once
+  // they have joined the game on the city's ladder, progress/unlocks.js)
+  if (run.meters >= spawn.powerUpAt && unlocked("powerups")) {
     const busy =
       bossFight.boss ||
       world.obstacles.some((o) => o.k === "light" && o.x > player.x - 40) ||

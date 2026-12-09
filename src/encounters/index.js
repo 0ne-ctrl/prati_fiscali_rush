@@ -19,6 +19,7 @@ import { POWER_UPS, powerUpT, spawnRoadPowerUp, updateRoadPowerUps } from "../po
 import { refillHorn } from "../powerups/horn.js";
 import { drawCaffe } from "../render/powerups.js";
 import { ZONES, ZONE_CYCLE, zoneAt } from "../world/zones.js";
+import { unlocked } from "../progress/unlocks.js";
 
 export function resetEncounters() {
   bossFight.boss = null;
@@ -54,7 +55,7 @@ function scheduleEncounters() {
   const [zi, r] = zoneAt(run.meters),
     len = ZONES[zi].len,
     key = zi + ":" + Math.floor((run.meters + zone.offset) / ZONE_CYCLE),
-    bossHere = bossComesInZone(zi);
+    bossHere = bossComesInZone(zi) && unlocked("boss"); // (once on the city's ladder, progress/unlocks.js)
   if (
     bossHere &&
     !bossFight.boss &&
@@ -67,7 +68,7 @@ function scheduleEncounters() {
     startBoss(ZONES[zi].id);
   }
   // events now and then, never with a boss about
-  if (!roadEvent.current && !bossFight.boss && run.meters >= spawn.eventAt) {
+  if (!roadEvent.current && !bossFight.boss && run.meters >= spawn.eventAt && unlocked("events")) {
     const toBoss = bossHere ? len - BOSS_LEAD_IN - r : Infinity;
     if (toBoss > 0 && toBoss < EVENT_LENGTH + 60) spawn.eventAt = run.meters + toBoss + BOSS_LEAD_IN + 60;
     else if ((toBoss <= 0 && key !== bossFight.visit) || world.obstacles.some((o) => o.k === "light" || o.k === "wash"))

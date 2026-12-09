@@ -23,6 +23,8 @@ export const KEYS = {
   fest: "piccioni-fest", // the festival switch for the festival in season, and the debug menu's forced one (world/festivals.js)
   dares: "piccioni-dares", // the dares (sfizi) chosen for the next runs (game/dares.js)
   album: "piccioni-album", // the Rome stickers album: stickers found and how many of each (progress/stickers.js)
+  /* progression */
+  unlocks: "piccioni-unlocks", // the city's unlock ladder: veteran or not, what has been announced (progress/unlocks.js)
 };
 
 export function readText(key) {

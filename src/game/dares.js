@@ -11,13 +11,20 @@ import { COL } from "../data/palettes.js";
 import { Y } from "./layout.js";
 import { game, player, sky, tutorial, world } from "./state.js";
 import { tr } from "../i18n/index.js";
-import { DARE_BONUS, dareBonus, normaliseDares } from "../data/dares.js";
+import { DARES, DARE_BONUS, dareBonus, normaliseDares } from "../data/dares.js";
+import { unlocked } from "../progress/unlocks.js";
 
 export { DARES, dareBonus, darePercent, normaliseDares } from "../data/dares.js";
 
+/** Whether dare `id` can be picked: the dares have joined the game on the city's ladder, and what it needs too. */
+export function dareOpen(id) {
+  const d = DARES.find((x) => x.id === id);
+  return !!d && unlocked("dares") && (!d.need || unlocked(d.need));
+}
+
 let chosen = normaliseDares(readJson(KEYS.dares));
-/** The dares picked for the next runs. */
-export const daresChosen = () => chosen;
+/** The dares picked for the next runs (those that can be picked: dareOpen). */
+export const daresChosen = () => chosen.filter(dareOpen);
 export function toggleDare(id) {
   if (!(id in DARE_BONUS)) return;
   chosen = normaliseDares(chosen.includes(id) ? chosen.filter((x) => x !== id) : [...chosen, id]);
@@ -29,7 +36,7 @@ const armed = { night: false, rain: false, horn: false, wipers: false, shadows: 
 let armedList = [];
 /** A run starts: the dares chosen are in force for it (none in the guided first drive). */
 export function armDares() {
-  armedList = tutorial.step < 0 ? chosen.slice() : [];
+  armedList = tutorial.step < 0 ? daresChosen() : [];
   for (const k in armed) armed[k] = armedList.includes(k);
 }
 /** The dares this run is played with. */

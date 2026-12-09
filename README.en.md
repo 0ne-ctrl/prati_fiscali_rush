@@ -35,6 +35,31 @@ The game explains itself through one **guide**, made of identical cards (title, 
 
 Lessons and hints are listed in `src/data/hints.js`, with the `l_*` and `h_*` texts in `src/i18n/strings.js`. Each lesson done marks the hints it makes unnecessary (`teaches`) as seen, so a practice drive skipped halfway leaves the rest to the hints. In the Options, Guide section: "Restart the guide" (forgets everything and starts again from the practice drive), hints ON/OFF, and how many cards have come up. They are saved in `piccioni-tut` and `piccioni-hints`.
 
+### The city wakes up
+
+A new player does not meet everything at once: the first runs have only the basics (pigeons and droppings, coins, sponges, the maritozzo, traffic, potholes, traffic lights), then each run brings at most one new step, with one or two new things. Each step is due after a number of runs or of kilometres in all (whichever comes first), so the whole city is awake in about fifteen runs:
+
+| Step | Runs (or km) | New in town |
+| --- | --- | --- |
+| 1 | 1 (1 km) | shield and moka turbo |
+| 2 | 2 (2 km) | horn |
+| 3 | 3 (3 km) | close-call combo, car wash |
+| 4 | 4 (4.5 km) | passengers |
+| 5 | 5 (6 km) | air horn, pop-up roof, super magnet |
+| 6 | 6 (7.5 km) | nasone, Rome stickers |
+| 7 | 7 (9 km) | derby, strike and market; festivals |
+| 8 | 8 (10.5 km) | zone bosses |
+| 9 | 9 (12 km) | Coatto mode, cousin's bet |
+| 10 | 11 (14 km) | thieving gull, passengers with character |
+| 11 | 13 (16.5 km) | Er Vigile, roadworks and car-free Sunday |
+| 12 | 15 (19 km) | dares |
+
+What opens is announced with a "New in town" card on the game-over screen and a line at the start of the next run; the first time it is met, the guide's hint explains it. Daily missions never ask for something still closed, and the trophies about it say when it comes. Players from before the ladder (a few runs, trophies, zones reached, things bought) get everything open at once. Rules and ladder in `src/progress/unlocks.js` (key `piccioni-unlocks`), announcements in `src/ui/city-news.js`; in the debug menu "The city wakes up" opens everything, restarts the ladder or climbs one step.
+
+### Before you start
+
+On the home screen one button, **Before you start**, with a summary of the next run (for example "Normal · +20% · bet 20"), opens one sheet with three sections: difficulty, dares and the cousin's bet. Everything takes effect as you tap it, so Back (Android's too) closes it without calling off a bet. Dares and the bet, while still closed, say within how many runs they come. Code in `src/ui/prep-sheet.js`.
+
 ### Christmas
 
 The **Xmas** switch on the home screen turns on the Christmas version (remembered like the other settings, key `piccioni-xmas`): snow instead of rain, lights between the street lamps and along the shops, snow on the roofs, little firs on the pavements, the big tree in Piazza Venezia, pandoro instead of maritozzo, reindeer antlers on the cars, a Santa hat on helmets, and Jingle Bells in chiptune with sleigh bells. Drawing is in `src/render/xmas.js`, the re-worded strings in `src/i18n/xmas-strings.js` (and `TXP_XMAS` in `src/progress/strings.js`).
@@ -45,7 +70,7 @@ The **Xmas** switch on the home screen turns on the Christmas version (remembere
 - **Passengers with character** (`src/passengers/quirks.js`): the influencer pays for close calls, the politician heading to Montecitorio pays only if you're on time, the pilgrim heading to San Pietro hates the horn.
 - **Traffic warden** (`src/encounters/vigile.js`): stands under a "no horn" sign at some traffic lights; honking or using turbo in front of him costs a fine, unless a passenger on board makes it an emergency.
 - **Nasone** (`src/world/nasone.js`): driving past the Roman fountain in the near lane rinses one dropping off the glass.
-- **Cousin's bet** (`src/progress/bet.js`): before a run, stake 10, 20 or 50 coins on a goal; win double.
+- **Cousin's bet** (`src/progress/bet.js`): before a run (the "Before you start" sheet), stake 10, 20 or 50 coins on a goal; win double.
 - **Thieving gull** (`src/encounters/gull-thief.js`): goes for the maritozzo or the coins; honk or change lane to scare it off.
 - **Road events** (`src/encounters/city-events.js`): Lavori Acea roadworks (a closed lane that switches sides) and Domenica ecologica car-free Sunday (no cars, more birds and joggers).
 - **Dares** (`src/game/dares.js`): optional pre-run handicaps (always night, rain, broken horn, no wipers, no shadows) that raise the coins.
@@ -100,8 +125,9 @@ src/
   render/      drawing only: frame, backdrop, road, landmarks, trees, props, traffic, player,
                droppings, pickups, powerups, carwash, hud, outline (black contour), xmas
   audio/       synth, sfx, music, tunes, menu-music, ambience, engine, gearbox, engine-setup
-  ui/          screens (home, game over, options), shop, guide-card, horn-button
-  progress/    daily missions, trophies, medals, stats
+  ui/          screens (home, game over, options), shop, guide-card, horn-button, prep-sheet ("Before you start"),
+               city-news ("New in town")
+  progress/    daily missions, trophies, medals, stats, unlocks (the city wakes up)
   workshop/    workshop, records, sharing
   device/      install, vibration, back button and screen wake lock (session.js)
   debug/       debug menu

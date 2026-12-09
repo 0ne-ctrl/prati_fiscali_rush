@@ -19,6 +19,7 @@ import { paxLane } from "../passengers/passengers.js";
 import { playerCar } from "../vehicles/vehicles.js";
 import { zoneId } from "../world/zones.js";
 import { festivalTrafficGap } from "../world/festivals.js";
+import { unlocked } from "../progress/unlocks.js";
 
 // road obstacles: potholes (fixed to the road) and slower cars in traffic
 const TRAFFIC = ["red", "jeep", "micro", "cabrio"];
@@ -64,7 +65,7 @@ export function updateObs(dt, playing) {
       spawn.lightAt = run.meters + rnd(650, 1000);
     }
     // the car wash: rare, in one lane, announced before it comes on screen; never with a traffic light about
-    if (run.meters >= spawn.washAt && !lightNear && !world.obstacles.some((o) => o.k === "wash")) {
+    if (run.meters >= spawn.washAt && unlocked("wash") && !lightNear && !world.obstacles.some((o) => o.k === "wash")) {
       const x = W + WASH_HALF_LENGTH + game.speed * 1.2,
         eta = arrivalTime({ k: "wash" }, x);
       const free = [0, 1].filter(

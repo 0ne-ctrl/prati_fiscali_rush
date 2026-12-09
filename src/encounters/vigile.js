@@ -18,6 +18,7 @@ import { game, player, run, taxi, turbo, tutorial, world } from "../game/state.j
 import { tr } from "../i18n/index.js";
 import { outlined } from "../render/outline.js";
 import { SKIN } from "../render/props.js";
+import { unlocked } from "../progress/unlocks.js";
 
 /** Coins a fine costs (at most what the run has collected). */
 export const FINE = 20;
@@ -53,7 +54,8 @@ export function updateVigile(dt, playing) {
     // a new traffic light: is a vigile on duty at this one?
     for (const o of world.obstacles) {
       if (o.k !== "light" || o.vg !== undefined) continue;
-      o.vg = !vigile.cur && run.meters > VIGILE_FROM && random() < VIGILE_CHANCE ? 1 : 0;
+      // (once he has joined the game on the city's ladder, progress/unlocks.js)
+      o.vg = !vigile.cur && unlocked("vigile") && run.meters > VIGILE_FROM && random() < VIGILE_CHANCE ? 1 : 0;
       if (o.vg) vigile.cur = { x: o.x + OFFSET, done: false, pose: "idle", poseT: 0, shown: false };
     }
   }

@@ -49,6 +49,9 @@ export const TXP = {
     tCount: "Trofei: {a} su {b}",
     tReward: "Premio: {n} monete",
     tLocked: "Da sbloccare",
+    // progression: a trophy about something the player has not met yet
+    tSoon: "Arriva in città entro {n} corse",
+    tSoon1: "Arriva in città dopo la prossima corsa",
     tierB: "Bronzo",
     tierS: "Argento",
     tierG: "Oro",
@@ -238,6 +241,9 @@ export const TXP = {
     tCount: "Trophies: {a} of {b}",
     tReward: "Reward: {n} coins",
     tLocked: "Locked",
+    // progression: a trophy about something the player has not met yet
+    tSoon: "Comes to town within {n} runs",
+    tSoon1: "Comes to town after your next run",
     tierB: "Bronze",
     tierS: "Silver",
     tierG: "Gold",

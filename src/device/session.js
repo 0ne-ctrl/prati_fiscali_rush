@@ -14,11 +14,10 @@
 import { $ } from "../core/dom.js";
 import { game } from "../game/state.js";
 import { setPause } from "../game/loop.js";
-import { closeBetSheet } from "../progress/bet.js";
 
 // sheets and how Back closes them (their Back button, or a function), in the order they are looked for. The album
-// comes before Progress (it hides Progress and goes back to it); the bet sheet is closed keeping the bet as it was
-// (its own "no bet" button would call it off).
+// comes before Progress (it hides Progress and goes back to it). "Before you start" (ui/prep-sheet.js) only closes:
+// what was picked on it, a bet included, stays.
 const SHEETS = [
   ["dbg", "#dbg-close"],
   ["share", ".big"],
@@ -28,8 +27,7 @@ const SHEETS = [
   ["prog", "#p-back"],
   ["shop", "#s-back"],
   ["opts", "#opt-back"],
-  ["dares", "#dr-back"],
-  ["bet", closeBetSheet],
+  ["prep", "#pr-back"],
 ];
 const onRoad = () => game.screen === "play" || game.screen === "count" || game.screen === "dying";
 const openSheet = () => SHEETS.find(([id]) => $(id) && !$(id).hidden);

@@ -11,7 +11,6 @@ import { $ } from "../core/dom.js";
 import { save, storeSave } from "../data/save.js";
 import { settings, setReduceMotion } from "../data/settings.js";
 import { renderDebugMenu } from "../debug/debug-menu.js";
-import { DIFFICULTY_IDS, setDifficulty } from "../game/difficulty.js";
 import { goToTitle, overJustOpened, quitToMenu, startRun } from "../game/flow.js";
 import { setPause } from "../game/loop.js";
 import { progress } from "../game/progress-setup.js";
@@ -20,7 +19,7 @@ import { forgetHints, hintCount, hintsOn, setHintsOn } from "../game/hints.js";
 import { showTutorialStep, startTutorial } from "../game/tutorial.js";
 import { tr } from "../i18n/index.js";
 import { closeShop, openShop, renderShop } from "./shop.js";
-import { showBet } from "../progress/bet.js";
+import { showPrepButton } from "./prep-sheet.js";
 import { extrasLangB } from "../game/extras-b.js";
 import { showFestivalSwitch, toggleFestivalSwitch } from "./festival-switch.js";
 import { rebuildScenery } from "../world/scenery.js";
@@ -42,7 +41,6 @@ export function applyLang() {
   if (game.screen === "over") $("o-best").textContent = game.newBest ? tr("newBest") : tr("best") + game.best;
   showWallet();
   showStartZone();
-  showBet();
   extrasLangB();
   deviceLang(settings.lang);
   showDifficulty();
@@ -100,20 +98,11 @@ function cycleStartZone() {
   sfx.click();
   showStartZone();
 }
-function cycleDifficulty() {
-  setDifficulty(DIFFICULTY_IDS[(DIFFICULTY_IDS.indexOf(settings.difficulty) + 1) % DIFFICULTY_IDS.length]);
-  showDifficulty();
-  initAudio();
-  sfx.click();
-}
+/** The difficulty on the game-over screen and in the summary of the home screen's "Before you start" button. */
 export function showDifficulty() {
-  const b = $("diffbtn");
-  if (b) {
-    b.textContent = tr("df") + tr("df_" + settings.difficulty);
-    b.classList.toggle("hard", settings.difficulty === "roman");
-  }
   const o = $("o-diff");
   if (o) o.textContent = tr("df") + tr("df_" + settings.difficulty);
+  showPrepButton(); // (ui/prep-sheet.js: the difficulty is picked on its sheet)
 }
 export function initButtons() {
   // pause by itself when the app goes to the background (home, app switcher, screen off, a call)
@@ -160,7 +149,6 @@ export function initButtons() {
     showMotion();
   });
   $("zonebtn").addEventListener("click", cycleStartZone);
-  $("diffbtn").addEventListener("click", cycleDifficulty);
   $("xmasbtn").addEventListener("click", toggleXmas);
   $("shopbtn").addEventListener("click", () => openShop("title"));
   // options sheet (sound, vibration, language, tutorial, install) and the way back to the menu from game over
