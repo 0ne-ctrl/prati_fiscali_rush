@@ -51,6 +51,8 @@ const TARGET = {
   glass: () => ({ x: W - 10 - (run.maxLives - 1) * 7, y: 8 }),
   done: () => nowhere(),
 };
+/** What the card must not cover, for the lessons whose arrow wanders between the sky and the road: the road. */
+const CLEAR = { birds: () => onCar() };
 /** The progress shown in the footer, for the lessons that count something. */
 const progressText = () => (stepId() === "birds" ? Math.min(DODGES, run.dodged - tutorial.mark) + "/" + DODGES : "");
 /** The footer: "Your turn" (and the count) while there is something to do; nothing on the cards that are just read. */
@@ -58,7 +60,7 @@ const READ_ONLY = new Set(["glass", LESSON_END]);
 const footer = () => (READ_ONLY.has(stepId()) ? "" : liveFoot(progressText()));
 
 /** Puts up (or, after a change of language, writes again) the card of the current step; hides it outside the drive. */
-export function showTutorialStep({ quiet = false } = {}) {
+export function showTutorialStep({ quiet = false, slowDown = false } = {}) {
   if (tutorial.step < 0) {
     if (hint.live) hideGuideCard();
     return;
@@ -72,7 +74,9 @@ export function showTutorialStep({ quiet = false } = {}) {
     foot: footer(),
     button: tr("skip"),
     at: TARGET[id](),
+    keepClear: CLEAR[id] ? CLEAR[id]() : TARGET[id](),
     live: true,
+    slowDown,
     quiet,
     onButton: endTutorial,
   });
@@ -96,7 +100,7 @@ function goToTutorialStep(n) {
   }
   if (n === 5) world.obstacles.push({ k: "hole", lane: player.lane, lf: player.lane, x: W + 40, hw: 9, hit: 0 });
   // a step done: a burst and a chime (a fanfare for the last), and the next card comes up with a flash
-  showTutorialStep({ quiet: next });
+  showTutorialStep({ quiet: next, slowDown: true });
   if (next) {
     if (n === LAST) sfx.combo();
     else sfx.pick();

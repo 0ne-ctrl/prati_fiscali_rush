@@ -11,6 +11,7 @@ import { redLight } from "../entities/obstacles.js";
 import { game, hint, player, turbo } from "./state.js";
 import { STEER_SPEED, update } from "./update.js";
 import { draw } from "../render/frame.js";
+import { guideTimeScale } from "../ui/guide-card.js";
 import { showHornButton } from "../ui/horn-button.js";
 import { playerCar } from "../vehicles/vehicles.js";
 import { rainLevel } from "../world/weather.js";
@@ -50,7 +51,8 @@ function step(dt) {
   if (game.paused || hint.id) return;
   // The rules advance in steps of at most 1/40 s: several per frame when the phone is slow or the debug speed is up,
   // so a fast dropping never passes through the car between two frames.
-  let left = dt * (debug.ts || 1);
+  // (just after a guide card the run goes slower for a moment, ui/guide-card.js)
+  let left = dt * (debug.ts || 1) * guideTimeScale();
   while (left > 1e-6) {
     const s = Math.min(left, 0.025);
     update(s);
