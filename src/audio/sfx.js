@@ -381,3 +381,10 @@ if (typeof document !== "undefined")
     if (!e.detail?.danger || !audio.ctx || audio.ctx.currentTime - lastAlert < ALERT_GAP) return;
     if (music.canCue ? music.cue("warn") : sfxOn() && (sfx.alertPip(), true)) lastAlert = audio.ctx.currentTime;
   });
+
+/** The call of the birds that rule a zone: starlings on the Lungotevere, gulls at the Fori, pigeons elsewhere. */
+export function zoneBirdCall(zoneId) {
+  if (zoneId === "tevere") sfx.chirp();
+  else if (zoneId === "fori") sfx.gull();
+  else sfx.coo();
+}

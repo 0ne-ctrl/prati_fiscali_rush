@@ -7,7 +7,7 @@ import { hex } from "../../third_party/pixelfx/src/core/index.js";
 import { music } from "../audio/music.js";
 import { audio, tone } from "../audio/synth.js";
 import { W } from "../core/screen.js";
-import { random, rnd } from "../core/util.js";
+import { random, rnd, randomLane } from "../core/util.js";
 import { COL, PAL } from "../data/palettes.js";
 import { buzz } from "../device/device.js";
 import { Y } from "../game/layout.js";
@@ -16,6 +16,7 @@ import { addFx, game, player, run, tutorial, world } from "../game/state.js";
 import { tr } from "../i18n/index.js";
 import { addSticker, album, drawSticker, stickerRarity, storeAlbum } from "./stickers.js";
 import { unlocked } from "./unlocks.js";
+import { placeItem } from "../entities/pickups.js";
 
 const packets = { at: 0, found: [], dups: 0, dupCoins: 0 };
 /** What this run found: new stickers (ids), and duplicates with the coins they paid. */
@@ -32,7 +33,7 @@ export function resetStickerRun() {
 export function spawnStickerPacket(playing) {
   if (!playing || tutorial.step >= 0 || run.meters < packets.at || !unlocked("stickers")) return;
   packets.at = run.meters + rnd(850, 1450);
-  world.items.push({ x: game.scroll + W + 20, k: "sticker", ph: rnd(0, 6), lane: random() < 0.5 ? 0 : 1 });
+  placeItem("sticker", { ph: rnd(0, 6), lane: randomLane() });
 }
 
 // a little shimmer of notes as the packet opens

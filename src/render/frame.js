@@ -8,15 +8,19 @@ import { settings } from "../data/settings.js";
 import { drawEncounterHud, drawEncounterRoad, drawEncounterSky } from "../encounters/index.js";
 import { drawEventLane } from "../encounters/road-events-draw.js";
 import { drawRedRun } from "../encounters/red-run.js";
-import { drawExtrasBack, drawExtrasFront, drawExtrasHud, drawUnderglow } from "../game/extras-a.js";
-import { drawAirB, drawFlyingB, drawSkyB, drawStreetB } from "../game/extras-b.js";
+import { drawGullThief } from "../encounters/gull-thief.js";
+import { drawVigile } from "../encounters/vigile.js";
+import { drawDareOverlay } from "../game/dares.js";
+import { drawCoattoHud, drawUnderglow } from "../powerups/coatto.js";
+import { drawNasone } from "../world/nasone.js";
+import { drawFestivalAir, drawFestivalBack, drawFestivalStreet } from "./festivals.js";
 import { Y, playerLane } from "../game/layout.js";
 import { game, hint, player, sky, world } from "../game/state.js";
 import { drawPaxStop } from "../passengers/draw.js";
 import { drawBuilding, drawFar, drawNight, drawSky } from "./backdrop.js";
 import { drawWashFront } from "./carwash.js";
 import { drawMarkers, drawPoops, drawSplatFx } from "./droppings.js";
-import { drawHintArrow, drawHud } from "./hud.js";
+import { drawHintArrow, drawHud, hudLineY } from "./hud.js";
 import { drawDecals, drawItems, drawTurboLines } from "./pickups.js";
 import { outlined } from "./outline.js";
 import { drawCar } from "./player.js";
@@ -35,7 +39,7 @@ export function draw() {
   else view.emissive.fill(0);
   updateDaylight();
   drawSky();
-  drawSkyB(); // a festival's sky (game/extras-b.js)
+  drawFestivalBack(); // a festival's sky
   if (zoneId() === "tevere" && sky.night < 0.7) drawMurmur();
   drawFar();
   const bs = game.scroll * 0.55;
@@ -43,8 +47,8 @@ export function draw() {
   drawRoad();
   drawTrees();
   drawProps();
-  drawStreetB();
-  drawExtrasBack();
+  drawFestivalStreet();
+  drawVigile();
   drawDecals();
   drawPaxStop();
   for (const f of world.effects) if (f.layer === "world") f.fx.draw(view.frame);
@@ -68,10 +72,10 @@ export function draw() {
   drawRedRun(-1);
   for (const b of world.birds) outlined(() => b.fx.draw(view.frame));
   drawEncounterSky();
-  drawFlyingB();
+  drawGullThief();
   drawPoops();
   drawFront();
-  drawExtrasFront();
+  drawNasone();
   if (sky.night > 0.15) {
     const p = painter(),
       cc = playerCar();
@@ -89,14 +93,15 @@ export function draw() {
       p.glow(hx + 28, Y.car - 2, 20, COL.head, 0.25 * sky.night);
     }
   }
-  drawAirB();
+  drawFestivalAir();
+  drawDareOverlay();
   tintFrame();
   drawNight();
   for (const f of world.effects) if (f.layer === "top") f.fx.draw(view.frame);
   drawSplatFx();
   drawEncounterHud();
   drawHud();
-  drawExtrasHud();
+  drawCoattoHud(hudLineY());
   drawHintArrow();
   composite(view.frame, view.image.data, null);
   octx.putImageData(view.image, 0, 0);

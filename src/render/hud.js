@@ -191,10 +191,13 @@ function drawNearCombo(p, y) {
   if (nearMiss.combo < 2 || nearMiss.t <= 0 || game.screen !== "play") return false;
   const blue = hex("#8ff4ff");
   p.text(tr("nearCombo") + " x" + nearMiss.combo, W / 2, y, blue, { align: "center", shadow: COL.ink });
-  const w = Math.round(40 * (nearMiss.t / COMBO_WINDOW));
-  fill(W / 2 - 21, y + 9, 42, 3, COL.ink);
-  fill(W / 2 - 20, y + 10, w, 1, blue);
+  drawHudTimerBar(y, nearMiss.t / COMBO_WINDOW, blue);
   return true;
+}
+/** The thin bar under a line of the HUD's centre column that drains as a timer runs out (`left` from 1 to 0). */
+export function drawHudTimerBar(y, left, colour) {
+  fill(W / 2 - 21, y + 9, 42, 3, COL.ink);
+  fill(W / 2 - 20, y + 10, Math.round(40 * left), 1, colour);
 }
 
 // the arrow of the guide card (ui/guide-card.js): a blinking gold triangle pointing at the thing the card explains,

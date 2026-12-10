@@ -13,12 +13,12 @@ import * as SPARK from "../../third_party/pixelfx/src/fx/impacts/hit-spark.js";
 import { hex } from "../../third_party/pixelfx/src/core/index.js";
 import { sfx } from "../audio/sfx.js";
 import { W } from "../core/screen.js";
-import { clamp, random } from "../core/util.js";
+import { clamp, randomSeed } from "../core/util.js";
 import { PAL } from "../data/palettes.js";
 import { buzz } from "../device/device.js";
 import { tr } from "../i18n/index.js";
 import { playerCar } from "../vehicles/vehicles.js";
-import { extrasCloseCall } from "./extras-a.js";
+import { extrasCloseCall } from "./extras.js";
 import { Y, playerLane } from "./layout.js";
 import { progress } from "./progress-setup.js";
 import { addFx, game, nearMiss, player, run, shield, tutorial, world } from "./state.js";
@@ -99,6 +99,13 @@ export function resetNearMiss() {
   nearMiss.lane = playerLane();
 }
 
+/** The big counter in the middle of the HUD ("x10" dodges in a row, a close-call combo). One at a time: a new one
+ *  replaces the one still on screen. */
+export function showBigCounter(count, label, palette) {
+  world.effects = world.effects.filter((f) => f.fx.meta !== COMBO.meta);
+  addFx(COMBO, { x: W / 2, y: 104, count, label, palette, seed: count }, "hud");
+}
+
 function closeCall(x, y) {
   nearMiss.combo = nearMiss.t > 0 ? nearMiss.combo + 1 : 1;
   nearMiss.t = COMBO_WINDOW;
@@ -106,7 +113,7 @@ function closeCall(x, y) {
   nearMiss.best = Math.max(nearMiss.best, nearMiss.combo);
   const pts = nearPoints(nearMiss.combo);
   run.bonus += pts;
-  addFx(SPARK, { x: Math.round(x), y: Math.round(y), palette: PAL.thrill, seed: (random() * 99) | 0 });
+  addFx(SPARK, { x: Math.round(x), y: Math.round(y), palette: PAL.thrill, seed: randomSeed() });
   // the newest "+points" replaces the one still floating, so quick close calls don't pile their words up
   world.popups = world.popups.filter((q) => !q.near);
   world.popups.push({
@@ -119,22 +126,7 @@ function closeCall(x, y) {
   });
   sfx.near(Math.min(nearMiss.combo, MAX_MULT));
   buzz("near");
-  if (nearMiss.combo >= 3) {
-    // one big counter at a time: a new one replaces the one still on screen
-    world.effects = world.effects.filter((f) => f.fx.meta !== COMBO.meta);
-    addFx(
-      COMBO,
-      {
-        x: W / 2,
-        y: 104,
-        count: nearMiss.combo,
-        label: tr("nearCombo"),
-        palette: PAL.thrill,
-        seed: nearMiss.combo,
-      },
-      "hud",
-    );
-  }
+  if (nearMiss.combo >= 3) showBigCounter(nearMiss.combo, tr("nearCombo"), PAL.thrill);
   progress.ev("near");
-  extrasCloseCall(); // Coatto mode, the influencer's likes (game/extras-a.js)
+  extrasCloseCall(); // Coatto mode, the influencer's likes (game/extras.js)
 }

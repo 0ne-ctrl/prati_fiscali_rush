@@ -21,7 +21,7 @@ export const HINT_IDS = [
   // passengers
   "paxWait",
   "paxRide",
-  /* feature group A: Er Vigile, the nasone, Coatto mode, the quirky passengers, the cousin's bet */
+  /* Er Vigile, the nasone, Coatto mode, the quirky passengers, the cousin's bet */
   "vigile",
   "nasone",
   "coatto",
@@ -29,8 +29,7 @@ export const HINT_IDS = [
   "paxPol",
   "paxPil",
   "bet",
-  /* end of feature group A */
-  /* feature group B: the thieving gull, roadworks, the car-free Sunday, stickers, dares, festivals */
+  /* the thieving gull, roadworks, the car-free Sunday, stickers, dares, festivals */
   "gullThief",
   "works",
   "carfree",
@@ -39,7 +38,6 @@ export const HINT_IDS = [
   "carnevale",
   "ferragosto",
   "nataleRoma",
-  /* end of feature group B */
   // what is on the road
   "wash",
   "bus",

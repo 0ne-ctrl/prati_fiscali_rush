@@ -9,7 +9,7 @@
 import * as BURST from "../../third_party/pixelfx/src/fx/pickups/collect-burst.js";
 import { hex } from "../../third_party/pixelfx/src/core/index.js";
 import { music } from "../audio/music.js";
-import { sfxA } from "../audio/sfx-a.js";
+import { sfxExtras } from "../audio/sfx-extras.js";
 import { W, fill, painter } from "../core/screen.js";
 import { clamp } from "../core/util.js";
 import { COL } from "../data/palettes.js";
@@ -20,6 +20,7 @@ import { progress } from "../game/progress-setup.js";
 import { addFx, game, player, run, spawn, tutorial, world } from "../game/state.js";
 import { tr } from "../i18n/index.js";
 import { playerCar } from "../vehicles/vehicles.js";
+import { drawHudTimerBar } from "../render/hud.js";
 
 /** Seconds Coatto mode lasts. */
 export const COATTO_TIME = 5;
@@ -49,7 +50,7 @@ export function coattoCloseCall(combo) {
     { x: W / 2, y: 98, s: tr("ct_sub"), t: 1.8, c: COL.cream, coatto: 1 },
   );
   addFx(BURST, { x: Math.round(player.x), y: Y.car - 4, palette: PAL_NEON, seed: 41 });
-  sfxA.coatto();
+  sfxExtras.coatto();
   buzz("big");
   progress.ev("coatto");
 }
@@ -78,7 +79,7 @@ export function updateCoatto(dt, playing) {
 function stopCoatto(loud) {
   coatto.t = 0;
   music.boom = false;
-  if (loud) sfxA.coattoEnd();
+  if (loud) sfxExtras.coattoEnd();
 }
 
 export function resetCoatto() {
@@ -113,7 +114,5 @@ export function drawCoattoHud(y) {
   if (world.popups.some((q) => q.coatto)) return;
   const p = painter();
   p.text(tr("ct_hud"), W / 2, y, PINK, { align: "center", shadow: COL.ink });
-  const w = Math.round(40 * clamp(coatto.t / COATTO_TIME, 0, 1));
-  fill(W / 2 - 21, y + 9, 42, 3, COL.ink);
-  fill(W / 2 - 20, y + 10, w, 1, PINK);
+  drawHudTimerBar(y, clamp(coatto.t / COATTO_TIME, 0, 1), PINK);
 }

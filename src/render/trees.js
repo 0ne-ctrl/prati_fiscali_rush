@@ -1,30 +1,29 @@
 // The tall Roman trees between the houses and the road: umbrella pines and plane trees.
-import { createFrame, hex } from "../../third_party/pixelfx/src/core/index.js";
+import { createFrame } from "../../third_party/pixelfx/src/core/index.js";
 import { W, fill, painter, view } from "../core/screen.js";
 import { COL } from "../data/palettes.js";
 import { Y } from "../game/layout.js";
 import { game, world } from "../game/state.js";
+import { hexColours } from "../core/color.js";
 
 // draw
 // very tall Roman trees on the pavement, between the houses and the road: umbrella pines and plane trees
 export const TREE_PARALLAX = 0.78;
-const TREE_COL = Object.fromEntries(
-  Object.entries({
-    bark: "#4a3426",
-    barkL: "#7a5a40",
-    pD: "#1c3622",
-    pM: "#28492c",
-    pL: "#3a6636",
-    pH: "#5a8a48",
-    plD: "#33592a",
-    plM: "#4a7a34",
-    plL: "#6a9a44",
-    plH: "#8ab85a",
-    plB: "#8a8670",
-    plC: "#c8c0a0",
-    plK: "#5e5a48",
-  }).map(([k, v]) => [k, hex(v)]),
-);
+const TREE_COL = hexColours({
+  bark: "#4a3426",
+  barkL: "#7a5a40",
+  pD: "#1c3622",
+  pM: "#28492c",
+  pL: "#3a6636",
+  pH: "#5a8a48",
+  plD: "#33592a",
+  plM: "#4a7a34",
+  plL: "#6a9a44",
+  plH: "#8ab85a",
+  plB: "#8a8670",
+  plC: "#c8c0a0",
+  plK: "#5e5a48",
+});
 // A tree never changes, so each one is painted once into a little picture of its own (the first frame it shows,
 // and again if the layout moves the pavement) and copied into every frame after that: some thirty filled ellipses
 // a tree, every frame, were a fifth of the drawing time. Only its dithered shadow is drawn each frame.

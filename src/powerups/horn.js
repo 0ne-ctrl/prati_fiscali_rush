@@ -14,7 +14,7 @@ import { COL } from "../data/palettes.js";
 import { hornOwned, save } from "../data/save.js";
 import { HORN_RECHARGE } from "../game/economy.js";
 import { difficulty } from "../game/difficulty.js";
-import { extrasHonk } from "../game/extras-a.js";
+import { extrasHonk } from "../game/extras.js";
 import { brokenHorn, dareOn } from "../game/dares.js";
 import { Y } from "../game/layout.js";
 import { game, hint, horn, player, powerUps, run, spawn, tutorial, world } from "../game/state.js";
@@ -37,6 +37,18 @@ export function scareBird(b) {
   b.vx = (b.vx >= 0 ? 1 : -1) * Math.max(130, Math.abs(b.vx) * 2.5);
 }
 
+/** A step of the game while a horn (this one or the Supertromba) keeps the birds away: no new bird comes near, no
+ *  flock for the next `flockGap` metres, and the birds on screen climb out of the picture without dropping. */
+export function keepBirdsAway(dt, flockGap) {
+  spawn.birdT = Math.max(spawn.birdT, 0.3);
+  spawn.flockAt = Math.max(spawn.flockAt, run.meters + flockGap);
+  for (const b of world.birds) {
+    scareBird(b);
+    b.y0 -= 50 * dt;
+    b.dropT = Math.max(b.dropT, 0.4);
+  }
+}
+
 /** The button, the space bar or the H key. Returns true if it honked. */
 export function honkHorn() {
   if (!hornUsable()) return false;
@@ -54,7 +66,7 @@ export function honkHorn() {
   sfx.playerHorn(save.car);
   buzz("tap");
   for (const b of world.birds) scareBird(b);
-  extrasHonk(); // Er Vigile and the pilgrim hear it (game/extras-a.js)
+  extrasHonk(); // Er Vigile and the pilgrim hear it (game/extras.js)
   // a little higher than the close-call "+points" (game/near-miss.js), so the two never sit on top of each other
   world.popups.push({ x: clamp(player.x, 36, W - 36), y: Y.carTop - 44, s: tr("hornShoo"), t: 1, c: COL.cream });
   return true;
@@ -81,13 +93,7 @@ export function updateHorn(dt, playing) {
   }
   if (horn.scareT <= 0) return;
   horn.scareT = Math.max(0, horn.scareT - dt);
-  spawn.birdT = Math.max(spawn.birdT, 0.3);
-  spawn.flockAt = Math.max(spawn.flockAt, run.meters + 20);
-  for (const b of world.birds) {
-    scareBird(b);
-    b.y0 -= 50 * dt;
-    b.dropT = Math.max(b.dropT, 0.4);
-  }
+  keepBirdsAway(dt, 20);
 }
 
 /** For the button: 0 when ready, up to 1 just after a honk. */

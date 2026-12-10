@@ -24,6 +24,9 @@ export const game = {
   lastFrameAt: performance.now(), // time of the previous animation frame
 };
 
+/** Whether the player is at the wheel: on the road, or in the 3-2-1 before it (not while skidding to the end). */
+export const driving = () => game.screen === "play" || game.screen === "count";
+
 /** The run in progress (reset by resetRun in flow.js). */
 export const run = {
   meters: 0, // distance driven

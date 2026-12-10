@@ -9,11 +9,10 @@
 // road-events.js asks this module for what changes during these two (traffic, birds) and hands it the event to
 // start, update and end; road-events-draw.js has it draw the cones, the joggers and the flagmen.
 import * as POOF from "../../third_party/pixelfx/src/fx/spawn/poof.js";
-import { hex } from "../../third_party/pixelfx/src/core/index.js";
 import { sfx } from "../audio/sfx.js";
 import { audio, tone } from "../audio/synth.js";
 import { W, fill, painter } from "../core/screen.js";
-import { clamp, keepIf, pick, random, rnd } from "../core/util.js";
+import { clamp, keepIf, pick, random, rnd, randomSeed } from "../core/util.js";
 import { COL, PAL } from "../data/palettes.js";
 import { crashInto } from "../game/damage.js";
 import { Y, laneBase, playerLane } from "../game/layout.js";
@@ -23,6 +22,7 @@ import { outlined } from "../render/outline.js";
 import { SHIRT, SKIN } from "../render/props.js";
 import { playerCar } from "../vehicles/vehicles.js";
 import { unlocked } from "../progress/unlocks.js";
+import { hexColours } from "../core/color.js";
 
 export const CITY_EVENTS = ["works", "carfree"];
 export const isCityEvent = (k) => k === "works" || k === "carfree";
@@ -36,27 +36,25 @@ const SEG_MIN = 900,
 // a jogger takes this long to cross both lanes
 const CROSS_T = 1.3;
 
-const K = Object.fromEntries(
-  Object.entries({
-    cone: "#ff6a1a",
-    coneD: "#c8420a",
-    white: "#f4f4f0",
-    vest: "#ff8a1a",
-    vestS: "#f8f070",
-    blue: "#2a4a8a",
-    helmet: "#f8d020",
-    dirt: "#8a6a4a",
-    dirtD: "#5a4430",
-    hole: "#2a2624",
-    sign: "#f8d020",
-    signD: "#2a2420",
-    bar: "#e8302a",
-    lamp: "#ffd040",
-    paddleR: "#e8302a",
-    paddleG: "#3ac04a",
-    band: "#f4f4f0",
-  }).map(([k, v]) => [k, hex(v)]),
-);
+const K = hexColours({
+  cone: "#ff6a1a",
+  coneD: "#c8420a",
+  white: "#f4f4f0",
+  vest: "#ff8a1a",
+  vestS: "#f8f070",
+  blue: "#2a4a8a",
+  helmet: "#f8d020",
+  dirt: "#8a6a4a",
+  dirtD: "#5a4430",
+  hole: "#2a2624",
+  sign: "#f8d020",
+  signD: "#2a2420",
+  bar: "#e8302a",
+  lamp: "#ffd040",
+  paddleR: "#e8302a",
+  paddleG: "#3ac04a",
+  band: "#f4f4f0",
+});
 
 /** Which event comes next: any of the five (the roadworks never while a passenger needs the far lane's stops; these
  *  two only once they have joined the game on the city's ladder, progress/unlocks.js). */
@@ -140,7 +138,7 @@ function updateWorks(e) {
   }
   while (e.genX < game.scroll + W + 300 && e.genX < e.endX - 300) {
     const len = Math.min(rnd(SEG_MIN, SEG_MAX), e.endX - 200 - e.genX);
-    e.segs.push({ x0: e.genX, x1: e.genX + len, lane: e.lane, hit: false, knock: 0, s: (random() * 99) | 0 });
+    e.segs.push({ x0: e.genX, x1: e.genX + len, lane: e.lane, hit: false, knock: 0, s: randomSeed() });
     e.genX += len + SWAP_GAP;
     e.lane = 1 - e.lane;
   }
@@ -171,7 +169,7 @@ function updateWorks(e) {
 function updateCarFree(e, dt) {
   spawn.passengerAt = Math.max(spawn.passengerAt, run.meters + 60);
   if (game.scroll + W + 40 > e.jogAt && run.meters < e.end - 30) {
-    e.joggers.push({ x: e.jogAt, t: -1, down: random() < 0.5, hit: false, s: (random() * 99) | 0 });
+    e.joggers.push({ x: e.jogAt, t: -1, down: random() < 0.5, hit: false, s: randomSeed() });
     e.jogAt += rnd(420, 760);
   }
   const hw = playerCar().hw,
@@ -273,14 +271,18 @@ function cone(x, y) {
   fill(x - 2, y - 3, 5, 1, K.white);
   fill(x, y - 8, 1, 2, K.cone);
 }
-// a road worker in a hi-vis vest and a hard hat: arm 1 = pick raised, 2 = pick down
-function worker(x, by, arm) {
+// what the road crew wear: blue trousers, a hi-vis vest with its stripe and a hard hat (the arms are each one's own)
+function hiVisBody(x, by, skin) {
   fill(x - 1, by - 6, 1, 6, K.blue);
   fill(x + 1, by - 6, 1, 6, K.blue);
   fill(x - 2, by - 12, 5, 6, K.vest);
   fill(x - 2, by - 10, 5, 1, K.vestS);
-  fill(x - 1, by - 15, 3, 3, SKIN[1]);
+  fill(x - 1, by - 15, 3, 3, skin);
   fill(x - 2, by - 17, 5, 2, K.helmet);
+}
+// a road worker in a hi-vis vest and a hard hat: arm 1 = pick raised, 2 = pick down
+function worker(x, by, arm) {
+  hiVisBody(x, by, SKIN[1]);
   if (arm === 1) {
     fill(x + 3, by - 16, 1, 5, SKIN[1]);
     fill(x + 3, by - 22, 1, 6, COL.pole);
@@ -347,12 +349,7 @@ function worksSign(x, by) {
 // the flagman: waves the paddle, red side to the closed lane's traffic, and points the way round
 function flagman(x, by, closedLane) {
   const wave = Math.floor(game.time * 3) % 2;
-  fill(x - 1, by - 6, 1, 6, K.blue);
-  fill(x + 1, by - 6, 1, 6, K.blue);
-  fill(x - 2, by - 12, 5, 6, K.vest);
-  fill(x - 2, by - 10, 5, 1, K.vestS);
-  fill(x - 1, by - 15, 3, 3, SKIN[2]);
-  fill(x - 2, by - 17, 5, 2, K.helmet);
+  hiVisBody(x, by, SKIN[2]);
   fill(x + 3, by - 16 + wave, 1, 5, SKIN[2]);
   fill(x + 3, by - 22 + wave, 1, 6, COL.pole);
   painter().circle(x + 3, by - 24 + wave, 3, wave ? K.paddleR : K.paddleG);

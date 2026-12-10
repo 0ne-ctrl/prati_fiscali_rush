@@ -1,5 +1,6 @@
 // The trophy medal, drawn with pixelfx like everything else in the game.
-import { createFrame, composite, painterFor } from "../../third_party/pixelfx/src/core/index.js";
+import { createFrame, painterFor } from "../../third_party/pixelfx/src/core/index.js";
+import { frameImage, imageCanvas } from "../core/screen.js";
 
 // the medal: ribbon and disc, in the tier's colours (or grey while locked)
 const MEDAL = [
@@ -34,14 +35,7 @@ export function medal(pi) {
     const f = createFrame(13, 18),
       p = painterFor(f).place(0, 0);
     p.sprite(MEDAL, pi < 0 ? MEDAL_OFF : MEDAL_PAL[pi], 1, 1);
-    const img = new ImageData(13, 18);
-    composite(f, img.data, null);
-    medalCache[k] = img;
+    medalCache[k] = frameImage(f);
   }
-  const c = document.createElement("canvas");
-  c.width = 13;
-  c.height = 18;
-  c.className = "medal";
-  c.getContext("2d").putImageData(medalCache[k], 0, 0);
-  return c;
+  return imageCanvas(medalCache[k], "medal");
 }

@@ -172,7 +172,7 @@ export const TXP = {
     dg_reset: "Azzera progressi",
     dg_stats: "+ statistiche",
     dgHint: "Nuovo giorno sposta la data in avanti solo qui, per provare il cambio di missioni.",
-    /* feature group A */
+    /* Coatto mode, Er Vigile, the nasone, the quirky passengers, the cousin's bet */
     m_coatto: "Attiva la Modalità Coatto {n} volte",
     t_coatto: "Coatto vero",
     td_coatto: "Modalità Coatto attivate con una combo da brivido x5",
@@ -184,7 +184,7 @@ export const TXP = {
     td_emerg: "Scampa una multa di Er Vigile con un passeggero a bordo",
     t_polOk: "Onorevole puntuale",
     td_polOk: "Porta il politico a Montecitorio in tempo",
-    /* feature group B */
+    /* the thieving gull, roadworks, the car-free Sunday, dares, Rome stickers, festivals */
     m_gull: "Scaccia {n} gabbiani ladri",
     m_sticker: "Trova {n} figurine",
     m_dare: "Guida {n} con almeno uno sfizio",
@@ -369,7 +369,7 @@ export const TXP = {
     dg_reset: "Reset progress",
     dg_stats: "+ stats",
     dgHint: "New day moves the date forward here only, to test the mission change.",
-    /* feature group A */
+    /* Coatto mode, Er Vigile, the nasone, the quirky passengers, the cousin's bet */
     m_coatto: "Trigger Coatto mode {n} times",
     t_coatto: "Proper Coatto",
     td_coatto: "Coatto modes triggered with an x5 close-call combo",
@@ -381,7 +381,7 @@ export const TXP = {
     td_emerg: "Get out of Er Vigile's fine with a passenger on board",
     t_polOk: "On Time, Honourable",
     td_polOk: "Get the politician to Montecitorio in time",
-    /* feature group B */
+    /* the thieving gull, roadworks, the car-free Sunday, dares, Rome stickers, festivals */
     m_gull: "Scare off {n} thieving gulls",
     m_sticker: "Find {n} stickers",
     m_dare: "Drive {n} with at least one dare on",

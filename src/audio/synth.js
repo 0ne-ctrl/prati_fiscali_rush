@@ -6,7 +6,7 @@
 // away at load where the browser allows it.
 import { random } from "../core/util.js";
 import { settings } from "../data/settings.js";
-import { game } from "../game/state.js";
+import { game, driving } from "../game/state.js";
 
 export const audio = {
   ctx: null,
@@ -165,44 +165,44 @@ export function tone(f0, f1, dur, type = "square", vol = 0.08, when = 0, bus) {
 export function noise(dur, vol = 0.25, freq = 900, when = 0, ftype = "lowpass") {
   if (!audio.ctx || !sfxOn()) return;
   if (!voiceFree(audio.ctx.currentTime + when + dur)) return;
-  const t0 = audio.ctx.currentTime + when,
-    s = audio.ctx.createBufferSource(),
+  const t0 = audio.ctx.currentTime + when;
+  noiseVoice(t0, dur, panDest || audio.sfxBus, (f, g) => {
+    f.type = ftype;
+    f.frequency.value = freq;
+    g.gain.setValueAtTime(vol, t0);
+    g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+  });
+}
+/**
+ * The one way a burst of noise is made, for effects and for the music's percussion alike: a slice of the shared
+ * noise buffer (from a random place in it) through a filter and a gain into `dest`, from time t for dur seconds.
+ * shape(filter, gain) sets the filter and draws the volume's envelope.
+ */
+export function noiseVoice(t, dur, dest, shape) {
+  const s = audio.ctx.createBufferSource(),
     f = audio.ctx.createBiquadFilter(),
     g = audio.ctx.createGain();
-  f.type = ftype;
-  f.frequency.value = freq;
-  g.gain.setValueAtTime(vol, t0);
-  g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+  shape(f, g);
   s.buffer = audio.noise;
-  s.connect(f)
-    .connect(g)
-    .connect(panDest || audio.sfxBus);
-  s.start(t0, random() * 0.5);
-  s.stop(t0 + dur + 0.02);
+  s.connect(f).connect(g).connect(dest);
+  s.start(t, random() * 0.5);
+  s.stop(t + dur + 0.02);
 }
 // a wet splash: a burst of noise through a bandpass that slides from f0 down to f1 (the "splut" of something soft
 // landing), with a quick attack so it cuts through the engine. `pan` places it left/right (-1..1, halved: panned()).
 export function squelch(dur, vol = 0.3, f0 = 2000, f1 = 500, q = 1.2, when = 0, pan = 0) {
   if (!audio.ctx || !sfxOn()) return;
-  const ac = audio.ctx,
-    t0 = ac.currentTime + when,
-    s = ac.createBufferSource(),
-    f = ac.createBiquadFilter(),
-    g = ac.createGain();
-  f.type = "bandpass";
-  f.Q.value = q;
-  f.frequency.setValueAtTime(f0, t0);
-  f.frequency.exponentialRampToValueAtTime(Math.max(60, f1), t0 + dur);
-  g.gain.setValueAtTime(0.0001, t0);
-  g.gain.exponentialRampToValueAtTime(vol, t0 + 0.006);
-  g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
-  s.buffer = audio.noise;
+  const t0 = audio.ctx.currentTime + when;
   // (through the shared panners, not a new one for every splash: a flock unloading makes a lot of them)
-  s.connect(f)
-    .connect(g)
-    .connect((pan && panBus(pan)) || panDest || audio.sfxBus);
-  s.start(t0, random() * 0.5);
-  s.stop(t0 + dur + 0.02);
+  noiseVoice(t0, dur, (pan && panBus(pan)) || panDest || audio.sfxBus, (f, g) => {
+    f.type = "bandpass";
+    f.Q.value = q;
+    f.frequency.setValueAtTime(f0, t0);
+    f.frequency.exponentialRampToValueAtTime(Math.max(60, f1), t0 + dur);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(vol, t0 + 0.006);
+    g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+  });
 }
 // a car horn: two detuned square waves through a lowpass, so it sounds like a horn and not a beep.
 // `ratio` is the second note over the first (1.26, a major third, is the usual two-tone car horn) and `bright`
@@ -247,5 +247,5 @@ export function initAudioUnlock() {
 function wake() {
   if (!audio.ctx || document.hidden) return;
   const menu = (game.screen === "title" || game.screen === "over") && musicOn();
-  if (game.screen === "play" || game.screen === "count" || audio.keepAwake || menu) resume();
+  if (driving() || audio.keepAwake || menu) resume();
 }

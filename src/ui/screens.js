@@ -7,20 +7,20 @@ import { music } from "../audio/music.js";
 import { syncMenuMusic } from "../audio/menu-music.js";
 import { sfx } from "../audio/sfx.js";
 import { initAudio, musicOn } from "../audio/synth.js";
-import { $ } from "../core/dom.js";
+import { $, focusOn } from "../core/dom.js";
 import { save, storeSave } from "../data/save.js";
 import { setAlertsOn, settings, setReduceMotion } from "../data/settings.js";
 import { renderDebugMenu } from "../debug/debug-menu.js";
 import { goToTitle, overJustOpened, quitToMenu, startRun } from "../game/flow.js";
 import { setPause } from "../game/loop.js";
 import { progress } from "../game/progress-setup.js";
-import { game, run, tutorial, zone } from "../game/state.js";
+import { game, run, tutorial, zone, driving } from "../game/state.js";
 import { forgetHints, hintCount, hintsOn, setHintsOn } from "../game/hints.js";
 import { showTutorialStep, startTutorial } from "../game/tutorial.js";
 import { tr } from "../i18n/index.js";
 import { closeShop, openShop, renderShop } from "./shop.js";
 import { showPrepButton } from "./prep-sheet.js";
-import { extrasLangB } from "../game/extras-b.js";
+import { showAlbumButton } from "./album.js";
 import { showFestivalSwitch, toggleFestivalSwitch } from "./festival-switch.js";
 import { rebuildScenery } from "../world/scenery.js";
 import { startZone, zoneIndexAt, zoneStart } from "../world/zones.js";
@@ -41,7 +41,7 @@ export function applyLang() {
   if (game.screen === "over") $("o-best").textContent = game.newBest ? tr("newBest") : tr("best") + game.best;
   showWallet();
   showStartZone();
-  extrasLangB();
+  showAlbumButton();
   deviceLang(settings.lang);
   showDifficulty();
   if (!$("shop").hidden) renderShop();
@@ -111,7 +111,7 @@ export function showDifficulty() {
 export function initButtons() {
   // pause by itself when the app goes to the background (home, app switcher, screen off, a call)
   const autoPause = () => {
-    if ((game.screen === "play" || game.screen === "count") && !game.paused) setPause(true);
+    if (driving() && !game.paused) setPause(true);
   };
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) autoPause();
@@ -125,7 +125,7 @@ export function initButtons() {
   // the pause button on the game picture; pointerdown stops here so it never starts a steering drag
   $("pausebtn").addEventListener("pointerdown", (e) => e.stopPropagation());
   $("pausebtn").addEventListener("click", () => {
-    if (game.screen !== "play" && game.screen !== "count") return;
+    if (!driving()) return;
     sfx.click();
     setPause(true);
   });
@@ -167,7 +167,7 @@ export function initButtons() {
     $("title").hidden = true;
     showHintOptions();
     $("opts").hidden = false;
-    $("opt-back").focus({ preventScroll: true });
+    focusOn("opt-back");
   });
   $("opt-back").addEventListener("click", () => {
     sfx.click();
@@ -197,7 +197,7 @@ export function initButtons() {
       settings.audioMode = (settings.audioMode + 1) % 3;
       writeText(KEYS.audio, settings.audioMode);
       initAudio();
-      if (musicOn() && (game.screen === "play" || game.screen === "count")) music.start();
+      if (musicOn() && driving()) music.start();
       else {
         music.stop(0.1);
         syncMenuMusic(); // the home loop or the shop's theme, if music is on and the screen has one

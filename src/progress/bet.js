@@ -9,10 +9,10 @@
 // countdown). The stake is capped (BET_STAKES) and never more than the wallet. The bet is for one run only, and is
 // settled on the game-over screen (game/flow.js calls settleBet). It is placed on the home screen's "Before you
 // start" sheet (ui/prep-sheet.js), once it has joined the game on the city's ladder (progress/unlocks.js).
-import { sfxA } from "../audio/sfx-a.js";
+import { sfxExtras } from "../audio/sfx-extras.js";
 import { sfx } from "../audio/sfx.js";
 import { initAudio } from "../audio/synth.js";
-import { $, makeEl } from "../core/dom.js";
+import { $, makeEl, choiceButton } from "../core/dom.js";
 import { W } from "../core/screen.js";
 import { pick } from "../core/util.js";
 import { COL } from "../data/palettes.js";
@@ -69,7 +69,7 @@ export function betProgress() {
   return Math.min(1, nearMiss.count / BET_NEAR);
 }
 
-/** Every step (game/extras-a.js): takes the stake when the run begins, and watches the goal. */
+/** Every step (game/extras.js): takes the stake when the run begins, and watches the goal. */
 export function updateBet(playing) {
   if (game.screen === "title") bet.countSeen = false;
   if (game.screen === "count" && tutorial.step < 0) bet.countSeen = true;
@@ -115,7 +115,7 @@ function winBet() {
     { x: W / 2, y: 80, s: tr("bt_wonPop"), t: 2, c: COL.gold, big: 1 },
     { x: W / 2, y: 98, s: tr(pick(["bt_czWinS1", "bt_czWinS2"])), t: 2, c: COL.cream },
   );
-  sfxA.betWon();
+  sfxExtras.betWon();
   buzz("big");
   progress.ev("betWin");
 }
@@ -142,7 +142,7 @@ export function settleBet() {
     line.textContent = format(won ? "bt_oWon" : "bt_oLost", { n }) + " " + tr(pick(won ? CZ_WIN : CZ_LOSE));
     line.hidden = false;
   }
-  setTimeout(won ? sfxA.betWon : sfxA.betLost, 500);
+  setTimeout(won ? sfxExtras.betWon : sfxExtras.betLost, 500);
 }
 
 const CZ_TEASE = ["bt_czTease1", "bt_czTease2", "bt_czTease3"],
@@ -168,29 +168,27 @@ export function betSection(list, rerender) {
   list.append(makeEl("p", "prsub", tr("bt_goal")));
   const goals = makeEl("div", "betgoals");
   for (const g of BET_GOALS) {
-    const b = makeEl("button", "zbtn" + (g === pickGoal ? " sel" : ""), goalText(g));
-    b.setAttribute("aria-pressed", String(g === pickGoal));
-    b.addEventListener("click", () => {
-      pickGoal = g;
-      if (bet.goal) bet.goal = g;
-      sfx.click();
-      rerender();
-    });
-    goals.append(b);
+    goals.append(
+      choiceButton(goalText(g), g === pickGoal, () => {
+        pickGoal = g;
+        if (bet.goal) bet.goal = g;
+        sfx.click();
+        rerender();
+      }),
+    );
   }
   list.append(goals);
   list.append(makeEl("p", "prsub", tr("bt_stake")));
   const poor = save.coins < BET_STAKES[0],
     stakes = makeEl("div", "betstakes");
-  const none = makeEl("button", "zbtn" + (bet.goal ? "" : " sel"), tr("pr_betNone"));
-  none.setAttribute("aria-pressed", String(!bet.goal));
-  none.addEventListener("click", () => {
-    bet.goal = null;
-    bet.stake = 0;
-    sfx.click();
-    rerender();
-  });
-  stakes.append(none);
+  stakes.append(
+    choiceButton(tr("pr_betNone"), !bet.goal, () => {
+      bet.goal = null;
+      bet.stake = 0;
+      sfx.click();
+      rerender();
+    }),
+  );
   for (const n of BET_STAKES) {
     const on = !!bet.goal && bet.stake === n,
       b = makeEl("button", "zbtn" + (on ? " sel" : ""), String(n));
@@ -202,7 +200,7 @@ export function betSection(list, rerender) {
       bet.goal = pickGoal;
       bet.stake = n;
       initAudio();
-      sfxA.bet();
+      sfxExtras.bet();
       rerender();
     });
     stakes.append(b);

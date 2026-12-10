@@ -14,7 +14,7 @@
 // over and when the app goes to the background; it is asked for again when the run goes on. Where the browser has
 // no Screen Wake Lock the game simply does without.
 import { $ } from "../core/dom.js";
-import { game } from "../game/state.js";
+import { game, driving } from "../game/state.js";
 import { setPause } from "../game/loop.js";
 
 // sheets and how Back closes them (their Back button, or a function), in the order they are looked for. The album
@@ -32,7 +32,7 @@ const SHEETS = [
   ["opts", "#opt-back"],
   ["prep", "#pr-back"],
 ];
-const onRoad = () => game.screen === "play" || game.screen === "count" || game.screen === "dying";
+const onRoad = () => driving() || game.screen === "dying";
 const openSheet = () => SHEETS.find(([id]) => $(id) && !$(id).hidden);
 const isOpen = () => onRoad() || game.paused || !$("pause").hidden || !$("over").hidden || !!openSheet();
 
@@ -95,7 +95,7 @@ function onBack() {
     else $(sheet[0]).querySelector(sheet[1]).click();
   } else if (game.paused || !$("pause").hidden) {
     backOnPause(); // (paused: never resumes)
-  } else if (game.screen === "play" || game.screen === "count") setPause(true);
+  } else if (driving()) setPause(true);
   else if (!$("over").hidden && game.screen === "over") $("menubtn").click();
   syncHistory();
 }
@@ -104,8 +104,7 @@ let lock = null,
   asking = false;
 const canLock =
   typeof navigator !== "undefined" && navigator.wakeLock && typeof navigator.wakeLock.request === "function";
-const wantLock = () =>
-  (game.screen === "play" || game.screen === "count" || game.screen === "dying") && !game.paused && !document.hidden;
+const wantLock = () => onRoad() && !game.paused && !document.hidden;
 function syncLock() {
   if (!canLock) return;
   if (!wantLock()) {

@@ -485,7 +485,7 @@ export const STRINGS = {
     mo0: "Riduci movimento: NO",
     moHint: "Niente tremolio dello schermo, lampi forti e coriandoli.",
     o_app: "App",
-    /* feature group A: Coatto mode, Er Vigile, the nasone, the quirky passengers, the cousin's bet */
+    /* Coatto mode, Er Vigile, the nasone, the quirky passengers, the cousin's bet */
     ct_pop: "MODALITÀ COATTO!",
     ct_sub: "STEREO A PALLA, MONETE x2",
     ct_hud: "COATTO x2",
@@ -567,7 +567,7 @@ export const STRINGS = {
     db_vigile: "Er Vigile",
     db_vigileTurbo: "Vigile + turbo",
     db_nasone: "Nasone",
-    /* feature group B: the thieving gull, roadworks, the car-free Sunday, dares, Rome stickers, festivals */
+    /* the thieving gull, roadworks, the car-free Sunday, dares, Rome stickers, festivals */
     gt_pop: "GABBIANO LADRO!",
     gt_sub: "SUONA O METTITI IN QUELLA CORSIA!",
     gt_car: "GIÙ LE ZAMPE!",
@@ -682,7 +682,6 @@ export const STRINGS = {
     db_sticker: "Bustina",
     db_albumFill: "Album pieno",
     db_albumReset: "Azzera album",
-    /* end of feature group B */
     /* review fixes */
     bt_off: "SCOMMESSA ANNULLATA: POCHE MONETE",
     /* end of review fixes */
@@ -1258,7 +1257,7 @@ export const STRINGS = {
     mo0: "Reduce motion: OFF",
     moHint: "No screen shake, strong flashes or confetti.",
     o_app: "App",
-    /* feature group A: Coatto mode, Er Vigile, the nasone, the quirky passengers, the cousin's bet */
+    /* Coatto mode, Er Vigile, the nasone, the quirky passengers, the cousin's bet */
     ct_pop: "COATTO MODE!",
     ct_sub: "STEREO CRANKED, COINS x2",
     ct_hud: "COATTO x2",
@@ -1340,7 +1339,7 @@ export const STRINGS = {
     db_vigile: "Er Vigile",
     db_vigileTurbo: "Warden + turbo",
     db_nasone: "Nasone",
-    /* feature group B: the thieving gull, roadworks, the car-free Sunday, dares, Rome stickers, festivals */
+    /* the thieving gull, roadworks, the car-free Sunday, dares, Rome stickers, festivals */
     gt_pop: "THIEVING GULL!",
     gt_sub: "HONK, OR GET INTO THAT LANE!",
     gt_car: "BACK OFF, BIRD!",
@@ -1455,7 +1454,6 @@ export const STRINGS = {
     db_sticker: "Sticker packet",
     db_albumFill: "Fill album",
     db_albumReset: "Empty album",
-    /* end of feature group B */
     /* review fixes */
     bt_off: "BET OFF: NOT ENOUGH COINS",
     /* end of review fixes */

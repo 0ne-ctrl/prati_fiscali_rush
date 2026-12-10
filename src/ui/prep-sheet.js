@@ -13,7 +13,7 @@
 // (progress/unlocks.js): until then their sections say when they come.
 import { sfx } from "../audio/sfx.js";
 import { initAudio } from "../audio/synth.js";
-import { $, makeEl } from "../core/dom.js";
+import { $, makeEl, focusOn, choiceButton } from "../core/dom.js";
 import { save } from "../data/save.js";
 import { settings } from "../data/settings.js";
 import { DIFFICULTY_IDS, setDifficulty } from "../game/difficulty.js";
@@ -56,7 +56,7 @@ function openPrep(opener) {
   sheet().hidden = false;
   render();
   $("pr-list").scrollTop = 0;
-  $("pr-play").focus({ preventScroll: true });
+  focusOn("pr-play");
 }
 
 /** Closes the sheet; everything chosen on it stays as it is (its Back button and the phone's). */
@@ -66,7 +66,7 @@ function closePrep() {
   sheet().hidden = true;
   $(from).hidden = false;
   showPrepButton();
-  $(from === "over" ? "again" : "go").focus({ preventScroll: true });
+  focusOn(from === "over" ? "again" : "go");
 }
 
 /** The home screen's button and the game-over panel's: the summary of the next run's settings (and the sheet, if open). */
@@ -249,16 +249,13 @@ function difficultySection(list) {
   list.append(makeEl("h3", "", tr("pr_diff")));
   const row = makeEl("div", "prdiff");
   for (const id of DIFFICULTY_IDS) {
-    const on = settings.difficulty === id,
-      b = makeEl("button", "zbtn" + (on ? " sel" : "") + (id === "roman" ? " hard" : ""), tr("df_" + id));
-    b.setAttribute("aria-pressed", String(on));
-    b.addEventListener("click", () => {
+    const pick = () => {
       setDifficulty(id);
       initAudio();
       sfx.click();
       showDifficulty(); // (the game-over line, this button and the sheet)
-    });
-    row.append(b);
+    };
+    row.append(choiceButton(tr("df_" + id), settings.difficulty === id, pick, id === "roman" ? " hard" : ""));
   }
   list.append(row, makeEl("p", "dhint", tr("pr_d_" + settings.difficulty)));
 }

@@ -6,7 +6,7 @@ import { hex } from "../../third_party/pixelfx/src/core/index.js";
 import { sfx } from "../audio/sfx.js";
 import { emitGameEvent } from "../core/events.js";
 import { W } from "../core/screen.js";
-import { pick, random, rnd } from "../core/util.js";
+import { pick, random, rnd, randomSeed, randomLane } from "../core/util.js";
 import { COL } from "../data/palettes.js";
 import { Y } from "../game/layout.js";
 import { game, player, roadEvent, run, spawn, world } from "../game/state.js";
@@ -38,7 +38,7 @@ export function startEvent(k) {
     hurt: false,
     lives: run.lives,
     nextStall: 0,
-    lastLane: random() < 0.5 ? 0 : 1,
+    lastLane: randomLane(),
     honkT: 1,
     deco: [],
     decoAt: game.scroll + W,
@@ -154,7 +154,7 @@ export function updateEvent(dt, playing) {
         hw: 18,
         hit: 0,
         awn: pick(STALL_AWNINGS).map(hex),
-        s: (random() * 99) | 0,
+        s: randomSeed(),
       });
       const v = (random() * 3) | 0;
       for (let i = 0; i < 3; i++)
@@ -164,7 +164,7 @@ export function updateEvent(dt, playing) {
   if (e.k === "strike") {
     // pickets on the pavement
     while (e.decoAt < game.scroll + W + 60) {
-      e.deco.push({ x: e.decoAt + rnd(20, 60), s: (random() * 99) | 0 });
+      e.deco.push({ x: e.decoAt + rnd(20, 60), s: randomSeed() });
       e.decoAt += rnd(130, 200);
     }
   }

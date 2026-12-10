@@ -4,8 +4,7 @@ import { sfx } from "../audio/sfx.js";
 import { initAudio } from "../audio/synth.js";
 import { $, makeEl } from "../core/dom.js";
 import { save } from "../data/save.js";
-import { settings } from "../data/settings.js";
-import { format, tr } from "../i18n/index.js";
+import { format, tr, locale } from "../i18n/index.js";
 import { CARS } from "../vehicles/vehicles.js";
 import { lookPreview } from "./look.js";
 import { openPanel } from "./panels.js";
@@ -61,8 +60,7 @@ export function showRecordLine() {
   $("o-rec").textContent = bits.join(" · ");
   $("o-rec").hidden = !bits.length;
 }
-const shortDate = (t) =>
-  new Date(t).toLocaleDateString(settings.lang === "it" ? "it-IT" : "en-GB", { day: "2-digit", month: "2-digit" });
+const shortDate = (t) => new Date(t).toLocaleDateString(locale(), { day: "2-digit", month: "2-digit" });
 function renderRecords() {
   const list = $("rec-list");
   list.textContent = "";
@@ -76,6 +74,16 @@ function renderRecords() {
     r.append(tx, makeEl("span", "s", score));
     return r;
   };
+  // the best run of a vehicle, a zone or a difficulty (`r`, or `none` said in its place), marked when it is the last run
+  const bestRow = (title, r, none, pic = null) =>
+    row(
+      "",
+      title,
+      r ? r.m + " m · " + shortDate(r.t) : none,
+      r ? String(r.s) : "–",
+      pic,
+      workshopData.lastRun && r && r.t === workshopData.lastRun.t,
+    );
   list.append(makeEl("h3", "", tr("cu_top")));
   if (!workshopData.records.top.length) list.append(makeEl("p", "cu-empty", tr("cu_none")));
   workshopData.records.top.forEach((x, i) =>
@@ -100,48 +108,19 @@ function renderRecords() {
   for (const id of Object.keys(CARS)) {
     const r = workshopData.records.car[id];
     list.append(
-      row(
-        "",
-        tr("n_" + id),
-        r ? r.m + " m · " + shortDate(r.t) : tr("cu_noRun"),
-        r ? String(r.s) : "–",
-        lookPreview(id, lookOf(id), workshopData.looks.helmet, 70, 46, false),
-        workshopData.lastRun && r && r.t === workshopData.lastRun.t,
-      ),
+      bestRow(tr("n_" + id), r, tr("cu_noRun"), lookPreview(id, lookOf(id), workshopData.looks.helmet, 70, 46, false)),
     );
   }
   list.append(makeEl("h3", "", tr("cu_byZone")));
   ZONES.forEach((z, i) => {
     const r = workshopData.records.zone[i],
       open = i <= (save.zone | 0);
-    list.append(
-      row(
-        "",
-        tr("zn" + i),
-        r ? r.m + " m · " + shortDate(r.t) : open ? tr("cu_noRun") : tr("cu_locked"),
-        r ? String(r.s) : "–",
-        null,
-        workshopData.lastRun && r && r.t === workshopData.lastRun.t,
-      ),
-    );
+    list.append(bestRow(tr("zn" + i), r, open ? tr("cu_noRun") : tr("cu_locked")));
   });
-  renderDifficultyRecords(list, row);
-}
-// continued in recRender: one line per difficulty
-function renderDifficultyRecords(list, row) {
   list.append(makeEl("h3", "", tr("cu_byDiff")));
   for (const d of ["easy", "normal", "roman"]) {
     const r = workshopData.records.diff[d];
-    list.append(
-      row(
-        "",
-        tr("df_" + d),
-        r ? r.m + " m · " + shortDate(r.t) : tr("cu_noRun"),
-        r ? String(r.s) : "–",
-        null,
-        workshopData.lastRun && r && r.t === workshopData.lastRun.t,
-      ),
-    );
+    list.append(bestRow(tr("df_" + d), r, tr("cu_noRun")));
   }
 }
 function openRecords(src) {

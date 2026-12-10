@@ -1,11 +1,11 @@
-// The sounds of the street extras (Coatto mode, Er Vigile, the nasone, the cousin's bet), made like every other
+// The sounds of the extras (Coatto mode, Er Vigile, the nasone, the cousin's bet), made like every other
 // effect from the building blocks in synth.js: tone(from Hz, to Hz, seconds, wave, volume, delay), noise and honk.
 // The whistle and the fine duck the music for a moment; the bet's outcome gets a cue in time if music is playing.
 import { music } from "./music.js";
 import { duckMusic, honk, noise, tone } from "./synth.js";
 import { rnd } from "../core/util.js";
 
-export const sfxA = {
+export const sfxExtras = {
   // Coatto mode starts: a sub drop and a bass "wub" from a car stereo turned all the way up
   coatto: () => {
     tone(160, 38, 0.5, "sine", 0.3);

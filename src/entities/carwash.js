@@ -5,7 +5,7 @@ import * as POOF from "../../third_party/pixelfx/src/fx/spawn/poof.js";
 import * as SPARK from "../../third_party/pixelfx/src/fx/impacts/hit-spark.js";
 import * as SPLASH from "../../third_party/pixelfx/src/fx/water/splash.js";
 import { sfx } from "../audio/sfx.js";
-import { random } from "../core/util.js";
+import { randomSeed } from "../core/util.js";
 import { COL, PAL } from "../data/palettes.js";
 import { Y, laneBase, playerLane } from "../game/layout.js";
 import { progress } from "../game/progress-setup.js";
@@ -33,14 +33,14 @@ export function updateWash(o) {
       t: 1.5,
       c: n ? COL.glassL : COL.gold,
     });
-    addFx(POOF, { x: Math.round(player.x), y: Y.carTop + 6, palette: PAL.soap, seed: (random() * 99) | 0 });
+    addFx(POOF, { x: Math.round(player.x), y: Y.carTop + 6, palette: PAL.soap, seed: randomSeed() });
     for (const dx of [-14, 14])
       addFx(SPLASH, {
         x: Math.round(player.x + dx),
         y: Math.round(laneBase(o.lane)),
         palette: PAL.bubble,
         stone: false,
-        seed: (random() * 999) | 0,
+        seed: randomSeed(999),
       });
     sfx.wash();
     progress.ev(n ? "wash" : "polish");
@@ -49,7 +49,7 @@ export function updateWash(o) {
     o.hit = 2;
     run.shineT = 2.4;
     addFx(BURST, { x: Math.round(player.x), y: Y.carTop + 4, palette: PAL.bubble, seed: 11 });
-    addFx(SPARK, { x: Math.round(player.x + 6), y: Y.carTop + 2, palette: PAL.wax, seed: (random() * 99) | 0 });
+    addFx(SPARK, { x: Math.round(player.x + 6), y: Y.carTop + 2, palette: PAL.wax, seed: randomSeed() });
     world.popups.push({ x: player.x, y: Y.carTop - 30, s: tr("washShine"), t: 1.4, c: COL.gold });
     sfx.shine();
   }

@@ -26,6 +26,11 @@ import { playerCar } from "../vehicles/vehicles.js";
  * wrap a character and lights the stock pixelfx hero's outline from inside, which drew a human silhouette in
  * the bubble round our vehicles; dropping the actor leaves just the bubble.
  */
+/** Opens the umbrella from the shop round the car: a bubble that takes the next three droppings. */
+export function openUmbrella() {
+  umbrella.hits = 3;
+  umbrella.fx = bubbleFx({ palette: PAL.bubble, seed: 4 });
+}
 export function bubbleFx(options) {
   const fx = createFx(SHIELD, options);
   fx.options.actor = null;

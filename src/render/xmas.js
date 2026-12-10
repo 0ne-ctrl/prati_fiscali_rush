@@ -7,32 +7,31 @@ import { W, emissive, fill, painter, view } from "../core/screen.js";
 import { COL } from "../data/palettes.js";
 import { settings } from "../data/settings.js";
 import { game, sky } from "../game/state.js";
+import { hexColours } from "../core/color.js";
 
 /** True while the Christmas version is switched on. */
 export const isXmas = () => settings.xmas;
 
-const XC = Object.fromEntries(
-  Object.entries({
-    snow: "#f6f8ff",
-    snowS: "#c8d4e8",
-    fir: "#1f5a32",
-    firL: "#2f7a42",
-    firD: "#163f24",
-    trunk: "#5a3a22",
-    star: "#ffe066",
-    starL: "#fff8c0",
-    hat: "#d8202a",
-    hatD: "#9a1420",
-    antler: "#8a5a32",
-    antlerL: "#b07a48",
-    nose: "#ff2a2a",
-    wire: "#2a2420",
-    pan: "#e0a040",
-    panD: "#b87424",
-    panL: "#f4c870",
-    ribbon: "#c8202a",
-  }).map(([k, v]) => [k, hex(v)]),
-);
+const XC = hexColours({
+  snow: "#f6f8ff",
+  snowS: "#c8d4e8",
+  fir: "#1f5a32",
+  firL: "#2f7a42",
+  firD: "#163f24",
+  trunk: "#5a3a22",
+  star: "#ffe066",
+  starL: "#fff8c0",
+  hat: "#d8202a",
+  hatD: "#9a1420",
+  antler: "#8a5a32",
+  antlerL: "#b07a48",
+  nose: "#ff2a2a",
+  wire: "#2a2420",
+  pan: "#e0a040",
+  panD: "#b87424",
+  panL: "#f4c870",
+  ribbon: "#c8202a",
+});
 const BULBS = ["#ff3a3a", "#ffd23a", "#3ae06a", "#4aa8ff", "#ff8ad8", "#fff4d0"].map(hex);
 
 // one bulb: a 1x1 dot by day (some off, in turn), a bright 2x2 that lights the dark at night

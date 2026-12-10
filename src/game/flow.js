@@ -3,15 +3,15 @@ import { recordRun } from "../workshop/records.js";
 import { KEYS, writeText } from "../core/storage.js";
 import * as CONFETTI from "../../third_party/pixelfx/src/fx/ui/confetti.js";
 import * as COUNT from "../../third_party/pixelfx/src/fx/ui/countdown.js";
-import { bubbleFx } from "../powerups/car-powers.js";
+import { openUmbrella } from "../powerups/car-powers.js";
 import { resetHorn } from "../powerups/horn.js";
 import { turboSound } from "../audio/ambience.js";
 import { music } from "../audio/music.js";
 import { sfx } from "../audio/sfx.js";
 import { audio, initAudio } from "../audio/synth.js";
-import { $ } from "../core/dom.js";
+import { $, hide, focusOn } from "../core/dom.js";
 import { W, view } from "../core/screen.js";
-import { pick, random, rnd } from "../core/util.js";
+import { pick, rnd, randomSeed } from "../core/util.js";
 import { PAL } from "../data/palettes.js";
 import { save, storeSave } from "../data/save.js";
 import { settings } from "../data/settings.js";
@@ -25,8 +25,9 @@ import { dropHint, resetRunHints } from "./hints.js";
 import { showTutorialStep, startTutorial } from "./tutorial.js";
 import { tr } from "../i18n/index.js";
 import { resetNearMiss } from "./near-miss.js";
-import { clearExtrasA, resetExtrasA, settleBet } from "./extras-a.js";
-import { clearExtrasB, extrasCoinTermsB, resetExtrasB, showExtrasOverB } from "./extras-b.js";
+import { clearExtras, resetExtras, showExtrasOver } from "./extras.js";
+import { dareCoinTerms } from "./dares.js";
+import { settleBet } from "../progress/bet.js";
 import { paxOver, paxReset } from "../passengers/passengers.js";
 import { applyLang, showWallet } from "../ui/screens.js";
 import { playerCar } from "../vehicles/vehicles.js";
@@ -41,13 +42,32 @@ let overOpenedAt = -1e9;
 export const overJustOpened = () => performance.now() - overOpenedAt < 400;
 
 // game flow
-export function resetRun() {
+// the road as it is before anything has happened on it, and the car back in the middle of the near lane
+// (the obstacles go a little later in resetRun, as they always have: the order of a reset is part of its result)
+function clearRoad() {
   world.birds = [];
   world.droppings = [];
   world.decals = [];
   world.items = [];
-  world.effects = [];
   world.popups = [];
+  player.splats = [];
+}
+function centreCar() {
+  player.x = player.tx = W / 2;
+  player.ftx = null;
+  player.lane = 0;
+  player.lf = 0;
+  player.hop = 0;
+}
+function goToStartZone() {
+  zone.offset = zoneStart(startZone());
+  zone.current = zoneIndexAt(0);
+  rebuildScenery();
+}
+
+export function resetRun() {
+  clearRoad();
+  world.effects = [];
   // (at least one: a two-wheeler on romano vero starts with a single windscreen)
   run.maxLives = Math.max(1, 3 + save.up.glass + playerCar().lives + difficulty().lives);
   sky.dayStart = pick([0, 0, 0.3, 0.52]);
@@ -67,12 +87,7 @@ export function resetRun() {
   run.maritozzi = 0;
   run.splatFx = null;
   run.coins = 0;
-  player.splats = [];
-  player.x = player.tx = W / 2;
-  player.ftx = null;
-  player.lane = 0;
-  player.lf = 0;
-  player.hop = 0;
+  centreCar();
   resetNearMiss();
   world.obstacles = [];
   spawn.obstacleT = 5;
@@ -81,9 +96,7 @@ export function resetRun() {
   spawn.flockAt = 400;
   run.street = "";
   spawn.coinT = 3.5;
-  zone.offset = zoneStart(startZone());
-  zone.current = zoneIndexAt(0);
-  rebuildScenery();
+  goToStartZone();
   run.wiperT = WIPE[save.up.wipers];
   umbrella.hits = 0;
   umbrella.fx = null;
@@ -97,8 +110,7 @@ export function resetRun() {
   spawn.turboAt = rnd(550, 850);
   paxReset();
   resetEncounters();
-  resetExtrasA();
-  resetExtrasB();
+  resetExtras();
   resetRunHints();
   umbrella.unpaid = false;
   progress.runStart();
@@ -121,13 +133,10 @@ export function startRun() {
   // an umbrella from the shop opens for this run. It is taken from the stock when the countdown ends (payForUmbrella),
   // so leaving during the 3-2-1 does not waste it; the guided first drive (tutorial.js) never opens one.
   if (save.umb > 0) {
-    umbrella.hits = 3;
-    umbrella.fx = bubbleFx({ palette: PAL.bubble, seed: 4 });
+    openUmbrella();
     umbrella.unpaid = true;
   }
-  $("title").hidden = true;
-  $("over").hidden = true;
-  $("shop").hidden = true;
+  hide("title", "over", "shop");
   game.screen = "count";
   run.countdownT = wait + COUNT_BEATS * BEAT;
   countdown.next = 0;
@@ -197,15 +206,9 @@ export function goToTitle() {
   game.screen = "title";
   tutorial.step = -1;
   showTutorialStep();
-  world.birds = [];
-  world.droppings = [];
-  world.decals = [];
-  world.items = [];
+  clearRoad();
   world.obstacles = [];
-  world.popups = [];
-  player.splats = [];
-  clearExtrasA();
-  clearExtrasB();
+  clearExtras();
   run.meters = 0;
   turbo.t = 0;
   shield.t = 0;
@@ -214,19 +217,13 @@ export function goToTitle() {
   umbrella.hits = 0;
   umbrella.fx = null;
   umbrella.unpaid = false;
-  player.x = player.tx = W / 2;
-  player.ftx = null;
-  player.lane = 0;
-  player.lf = 0;
-  player.hop = 0;
-  zone.offset = zoneStart(startZone());
-  zone.current = zoneIndexAt(0);
-  rebuildScenery();
+  centreCar();
+  goToStartZone();
   for (let i = 0; i < 3; i++) spawnBird(false);
-  for (const id of ["over", "shop", "opts"]) $(id).hidden = true;
+  hide("over", "shop", "opts");
   $("title").hidden = false;
   applyLang();
-  $("go").focus({ preventScroll: true });
+  focusOn("go");
 }
 // "Menu" on the pause screen: the run ends where it is (coins, records, missions and stats count as at a
 // normal game over, without the fanfare) and the home screen comes back
@@ -269,7 +266,7 @@ export function gameOver({ quiet = false } = {}) {
     piggyLevel: save.up.piggy,
     vehicleBonus: playerCar().coins,
     difficultyBonus: difficulty().coins,
-    bonuses: extrasCoinTermsB(), // the dares (game/dares.js)
+    bonuses: dareCoinTerms(), // the dares (game/dares.js)
   });
   save.coins += earned;
   storeSave();
@@ -281,7 +278,7 @@ export function gameOver({ quiet = false } = {}) {
   if (fresh.includes("festivals")) refreshFestival();
   showCityNews(fresh);
   $("o-coins").textContent = "+" + earned;
-  showExtrasOverB();
+  showExtrasOver();
   $("o-wallet").textContent = save.coins;
   showWallet();
   game.newBest = isBest;
@@ -295,9 +292,9 @@ export function gameOver({ quiet = false } = {}) {
     px: taxi.delivered,
   });
   $("over").hidden = false;
-  $("again").focus({ preventScroll: true });
+  focusOn("again");
   if (quiet) return;
   // a new best: the record fanfare, in time after the knock-out phrase (or the old sound effect, music off)
   if (isBest && !music.stinger("record")) sfx.fanfare();
-  if (isBest) addFx(CONFETTI, { x: W / 2, y: Math.round(view.H * 0.62), palette: PAL.roma, seed: (random() * 99) | 0 });
+  if (isBest) addFx(CONFETTI, { x: W / 2, y: Math.round(view.H * 0.62), palette: PAL.roma, seed: randomSeed() });
 }

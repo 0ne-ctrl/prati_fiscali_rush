@@ -120,8 +120,8 @@ src/
   i18n/        strings (every IT and EN text), xmas-strings (Christmas texts), index (tr, format)
 
   game/        the run itself: state (all state), loop, update, flow, input, layout, damage,
-               difficulty, economy, near-miss (close-call combo), tutorial, hints,
-               zone-progress, progress-setup
+               difficulty, economy, near-miss (close-call combo), tutorial, hints, alerts, dares,
+               zone-progress, progress-setup, extras (the later features, hooked into the run from one place)
   world/       zone-map, zones, scenery, weather, daylight
   entities/    birds, droppings, obstacles, pickups, carwash
   powerups/    car-powers (shield, turbo), road-powerups, horn, coffee-break
@@ -131,7 +131,7 @@ src/
 
   render/      drawing only: frame, backdrop, road, landmarks, trees, props, traffic, player,
                droppings, pickups, powerups, carwash, hud, outline (black contour), xmas
-  audio/       synth, sfx, music, music-layers, instruments, tunes, menu-music, ambience, engine, gearbox, engine-setup
+  audio/       synth, sfx, sfx-extras, music, music-layers, instruments, tunes, menu-music, ambience, engine, gearbox, engine-setup
   ui/          screens (home, game over, options), shop, guide-card, horn-button, prep-sheet ("Before you start"),
                city-news ("New in town")
   progress/    daily missions, trophies, medals, stats, unlocks (the city wakes up)
@@ -152,6 +152,17 @@ How it fits together:
 - **Text.** Every string exists in Italian and English (`i18n/strings.js`, `progress/strings.js`); a test checks that both languages have the same keys. Rome street and place names stay Italian in both.
 - **Graphics.** Everything is drawn into a pixelfx frame 240 pixels wide; effects (birds, explosions, confetti...) come from pixelfx. Characters and important objects get a one-pixel black outline (`render/outline.js`).
 - **Sound.** Effects, chiptune music and engines are made with Web Audio, with no audio files.
+- **Shared helpers.** Small things that many modules need are written once; look here before writing another:
+  - `core/util.js`: `rnd`, `pick`, `randomSeed` (an effect's seed), `randomLane`, `clamp`, `lerp`, `keepIf`.
+  - `core/dom.js`: `$`, `makeEl`, `hide`, `focusOn`, `choiceButton` (one option of a choice).
+  - `core/screen.js`: `fill`, `painter`, and for the menus' pictures `drawInNewFrame`, `frameImage`, `imageCanvas`.
+  - `core/color.js`: `hexColours` (a table of `"#rrggbb"` strings as frame colours), `mixColor`.
+  - `i18n/index.js`: `tr`, `format`, `locale`, `formatNumber`, `formatDistance`.
+  - `game/state.js`: `driving()` (on the road or in the 3-2-1), `addFx`.
+  - `entities/pickups.js`: `placeItem`, `placeCoinRow`; `entities/obstacles.js`: `makeObstacle`, `makeTrafficLight`, `makeCarWash`, `clearLightsAndWashes`.
+  - `audio/synth.js`: `tone`, `noise`, `honk`, and `noiseVoice`, the one way a burst of noise is built.
+  - `render/player.js`: `drawCarTimerBar`; `render/hud.js`: `drawHudTimerBar`; `game/near-miss.js`: `showBigCounter`.
+  - `debug/debug-menu.js`: `debugInRun(fn)` for a debug button that forces something on the road.
 
 ## Saves
 

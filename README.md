@@ -120,8 +120,8 @@ src/
   i18n/        strings (tutti i testi IT ed EN), xmas-strings (testi di Natale), index (tr, format)
 
   game/        la partita: state (tutto lo stato), loop, update, flow, input, layout, damage,
-               difficulty, economy, near-miss (combo da brivido), tutorial, hints,
-               zone-progress, progress-setup
+               difficulty, economy, near-miss (combo da brivido), tutorial, hints, alerts, dares,
+               zone-progress, progress-setup, extras (le funzioni più recenti, agganciate alla partita da un solo posto)
   world/       zone-map, zones, scenery, weather, daylight
   entities/    birds, droppings, obstacles, pickups, carwash
   powerups/    car-powers (scudo, turbo), road-powerups, horn (clacson), coffee-break
@@ -131,7 +131,7 @@ src/
 
   render/      solo disegno: frame, backdrop, road, landmarks, trees, props, traffic, player,
                droppings, pickups, powerups, carwash, hud, outline (contorno nero), xmas
-  audio/       synth, sfx, music, music-layers, instruments, tunes, menu-music, ambience, engine, gearbox, engine-setup
+  audio/       synth, sfx, sfx-extras, music, music-layers, instruments, tunes, menu-music, ambience, engine, gearbox, engine-setup
   ui/          screens (home, fine corsa, opzioni), shop, guide-card, horn-button, prep-sheet ("Prima di partire"),
                city-news ("Novità in città")
   progress/    missioni giornaliere, trofei, medaglie, statistiche, unlocks (la città si sveglia)
@@ -152,6 +152,17 @@ Come è organizzato:
 - **Testi.** Ogni frase esiste in italiano e in inglese (`i18n/strings.js`, `progress/strings.js`); un test controlla che le due lingue abbiano le stesse chiavi. I nomi di strade e luoghi di Roma restano in italiano in tutte e due.
 - **Grafica.** Tutto è disegnato in un fotogramma pixelfx largo 240 pixel; gli effetti (uccelli, esplosioni, coriandoli...) vengono da pixelfx. I personaggi e gli oggetti importanti hanno un contorno nero di un pixel (`render/outline.js`).
 - **Suoni.** Effetti, musica chiptune e motori sono generati con Web Audio, senza file audio.
+- **Funzioni condivise.** Le piccole cose che servono a tanti moduli sono scritte una volta sola; prima di scriverne un'altra, guarda qui:
+  - `core/util.js`: `rnd`, `pick`, `randomSeed` (il seme di un effetto), `randomLane`, `clamp`, `lerp`, `keepIf`.
+  - `core/dom.js`: `$`, `makeEl`, `hide`, `focusOn`, `choiceButton` (una voce di una scelta).
+  - `core/screen.js`: `fill`, `painter`, e per le figure dei menu `drawInNewFrame`, `frameImage`, `imageCanvas`.
+  - `core/color.js`: `hexColours` (una tabella di stringhe `"#rrggbb"` come colori del fotogramma), `mixColor`.
+  - `i18n/index.js`: `tr`, `format`, `locale`, `formatNumber`, `formatDistance`.
+  - `game/state.js`: `driving()` (in strada o nel 3-2-1), `addFx`.
+  - `entities/pickups.js`: `placeItem`, `placeCoinRow`; `entities/obstacles.js`: `makeObstacle`, `makeTrafficLight`, `makeCarWash`, `clearLightsAndWashes`.
+  - `audio/synth.js`: `tone`, `noise`, `honk`, e `noiseVoice`, l'unico modo in cui si costruisce un colpo di rumore.
+  - `render/player.js`: `drawCarTimerBar`; `render/hud.js`: `drawHudTimerBar`; `game/near-miss.js`: `showBigCounter`.
+  - `debug/debug-menu.js`: `debugInRun(fn)` per un pulsante di debug che provoca qualcosa sulla strada.
 
 ## Salvataggi
 

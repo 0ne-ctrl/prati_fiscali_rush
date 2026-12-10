@@ -12,6 +12,19 @@ import { playerCar } from "../vehicles/vehicles.js";
 import { drawPlayer } from "../workshop/look.js";
 import { outlined } from "./outline.js";
 
+// The timer bars over the car (shield, turbo, road power-ups): 30 pixels wide, draining to the left.
+const ENDING = hex("#ff8a2a");
+/** A bar's colour: its own, blinking with orange in the last 2 seconds so the end is no surprise. */
+export const timerBarColour = (colour, secondsLeft) =>
+  secondsLeft > 2 || Math.floor(game.time * 8) % 2 ? colour : ENDING;
+/** Draws a timer bar centred on cx with its top at y, `left` (0-1) of it full; returns the x of its left end. */
+export function drawCarTimerBar(cx, y, left, colour) {
+  const bw = 30,
+    bx = cx - bw / 2;
+  fill(bx - 1, y - 1, bw + 2, 4, COL.ink);
+  fill(bx, y, Math.ceil(bw * clamp(left, 0, 1)), 2, colour);
+  return bx;
+}
 export function drawCar() {
   if (run.invulnT > 0 && Math.floor(game.time * 20) % 2 && game.screen !== "dying") return;
   const p = painter(),
@@ -77,12 +90,7 @@ export function drawCar() {
       shield.fx.options.y = Y.car + 4;
       shield.fx.draw(view.frame);
     }
-    const bw = 30,
-      bx = cx - bw / 2,
-      bt = Y.car - 58,
-      f = clamp(shield.t / SHIELD_TIME, 0, 1);
-    fill(bx - 1, bt - 1, bw + 2, 4, COL.ink);
-    fill(bx, bt, Math.ceil(bw * f), 2, shield.t > 2 ? COL.gold : hex("#ff8a2a"));
+    drawCarTimerBar(cx, Y.car - 58, shield.t / SHIELD_TIME, shield.t > 2 ? COL.gold : ENDING);
   } else if (umbrella.fx) {
     umbrella.fx.options.x = cx;
     umbrella.fx.options.y = Y.car + 4;
@@ -90,12 +98,8 @@ export function drawCar() {
   }
   if (turbo.t > 0) {
     // the turbo's bar, under the shield's when both are on, with a little bolt so the two can't be mixed up
-    const bw = 30,
-      bx = cx - bw / 2,
-      bt = shield.t > 0 ? Y.car - 53 : by - playerCar().h - 9,
-      f = clamp(turbo.t / TURBO_TIME, 0, 1);
-    fill(bx - 1, bt - 1, bw + 2, 4, COL.ink);
-    fill(bx, bt, Math.ceil(bw * f), 2, turbo.t > 2 || Math.floor(game.time * 8) % 2 ? hex("#5eb0ff") : hex("#ff8a2a"));
+    const bt = shield.t > 0 ? Y.car - 53 : by - playerCar().h - 9,
+      bx = drawCarTimerBar(cx, bt, turbo.t / TURBO_TIME, timerBarColour(hex("#5eb0ff"), turbo.t));
     fill(bx - 5, bt - 2, 2, 2, hex("#ffe066"));
     fill(bx - 6, bt, 3, 1, hex("#ffe066"));
     fill(bx - 5, bt + 1, 1, 2, hex("#ffe066"));

@@ -19,15 +19,11 @@ export const KEYS = {
   hints: "piccioni-hints", // first-time hints already shown, and whether hints are off (data/hints.js)
   xmas: "piccioni-xmas", // "1" while the Christmas version is switched on (home screen switch, xmas/)
   motion: "piccioni-motion", // "1" reduce motion (no screen shake, flashes or confetti), "0" full motion; unset = follow the phone
-  /* feature group B */
   fest: "piccioni-fest", // the festival switch for the festival in season, and the debug menu's forced one (world/festivals.js)
   dares: "piccioni-dares", // the dares (sfizi) chosen for the next runs (game/dares.js)
   album: "piccioni-album", // the Rome stickers album: stickers found and how many of each (progress/stickers.js)
-  /* progression */
   unlocks: "piccioni-unlocks", // the city's unlock ladder: veteran or not, what has been announced (progress/unlocks.js)
-  /* red-light gesture hint */
   redHand: "piccioni-redhand", // how many red lights have shown the animated swipe hand (3 and it stops; encounters/red-run.js)
-  /* event alerts */
   alerts: "piccioni-alerts", // "0" when the event alerts (the small pills under the HUD, game/alerts.js) are off
 };
 

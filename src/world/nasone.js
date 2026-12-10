@@ -5,9 +5,9 @@
 import * as POOF from "../../third_party/pixelfx/src/fx/spawn/poof.js";
 import * as SPLASH from "../../third_party/pixelfx/src/fx/water/splash.js";
 import { hex } from "../../third_party/pixelfx/src/core/index.js";
-import { sfxA } from "../audio/sfx-a.js";
+import { sfxExtras } from "../audio/sfx-extras.js";
 import { W, fill, painter, view } from "../core/screen.js";
-import { clamp, random, rnd } from "../core/util.js";
+import { clamp, rnd, randomSeed } from "../core/util.js";
 import { COL, PAL } from "../data/palettes.js";
 import { buzz } from "../device/device.js";
 import { Y, laneBase, playerLane } from "../game/layout.js";
@@ -52,9 +52,9 @@ function rinse() {
     y: Math.round(laneBase(0)),
     palette: PAL.bubble,
     stone: false,
-    seed: (random() * 999) | 0,
+    seed: randomSeed(999),
   });
-  sfxA.nasone();
+  sfxExtras.nasone();
   // the last dropping on the glass (a crack does not wash off)
   let i = player.splats.length - 1;
   while (i >= 0 && player.splats[i].crack) i--;
@@ -70,7 +70,7 @@ function rinse() {
   }
   player.splats.splice(i, 1);
   run.lives = Math.min(run.maxLives, run.lives + 1);
-  addFx(POOF, { x: Math.round(player.x), y: Y.carTop + 6, palette: PAL.soap, seed: (random() * 99) | 0 });
+  addFx(POOF, { x: Math.round(player.x), y: Y.carTop + 6, palette: PAL.soap, seed: randomSeed() });
   world.popups.push({ x: clamp(player.x, 40, W - 40), y: Y.carTop - 34, s: tr("ns_rinse"), t: 1.3, c: COL.glassL });
   buzz("pick");
   progress.ev("nasone");

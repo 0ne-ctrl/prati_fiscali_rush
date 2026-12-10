@@ -9,6 +9,12 @@ export const rnd = (a, b) => a + random() * (b - a);
 /** A random element of the array. */
 export const pick = (a) => a[(random() * a.length) | 0];
 
+/** A whole number from 0 to max - 1: the seed of a pixelfx effect, so no two of them look alike. */
+export const randomSeed = (max = 99) => (random() * max) | 0;
+
+/** One of the two lanes, 0 (near) or 1 (far), at random. */
+export const randomLane = () => (random() < 0.5 ? 0 : 1);
+
 export const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
 
 /** Linear interpolation: a at k = 0, b at k = 1. */

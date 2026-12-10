@@ -1,10 +1,10 @@
 // The workshop screen: a preview of the vehicle and chips to try, buy and pick paints,
 // stickers and helmets.
-import { composite, createFrame, hex } from "../../third_party/pixelfx/src/core/index.js";
+import { hex } from "../../third_party/pixelfx/src/core/index.js";
 import { sfx } from "../audio/sfx.js";
 import { initAudio } from "../audio/synth.js";
 import { $, makeEl } from "../core/dom.js";
-import { fill, view } from "../core/screen.js";
+import { fill, frameImage, drawInNewFrame } from "../core/screen.js";
 import { save, storeSave } from "../data/save.js";
 import { format, tr } from "../i18n/index.js";
 import { CARS } from "../vehicles/vehicles.js";
@@ -55,15 +55,11 @@ function swatch(kind, id) {
     }
   } else {
     // a sticker on a plain grey panel
-    const keep = view.frame,
-      f = createFrame(13, 7);
-    view.frame = f;
-    fill(0, 0, 13, 7, hex("#8a8e96"));
-    drawSticker("_sw", { sticker: id, paint: "silver" }, 0, 0);
-    const img = new ImageData(13, 7);
-    composite(f, img.data, null);
-    view.frame = keep;
-    x.putImageData(img, 0, 0);
+    const f = drawInNewFrame(13, 7, () => {
+      fill(0, 0, 13, 7, hex("#8a8e96"));
+      drawSticker("_sw", { sticker: id, paint: "silver" }, 0, 0);
+    });
+    x.putImageData(frameImage(f), 0, 0);
   }
   return c;
 }

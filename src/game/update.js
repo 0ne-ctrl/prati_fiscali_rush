@@ -16,8 +16,7 @@ import { progress } from "./progress-setup.js";
 import { game, player, run, sky, turbo, tutorial, world } from "./state.js";
 import { checkHints } from "./hints.js";
 import { updateEventAlerts } from "./alert-watch.js";
-import { updateExtrasA } from "./extras-a.js";
-import { updateExtrasB } from "./extras-b.js";
+import { updateExtrasAfterPickups, updateExtrasBeforeBirds } from "./extras.js";
 import { updateNearMiss } from "./near-miss.js";
 import { updateTutorial } from "./tutorial.js";
 import { updateStreetAndZone } from "./zone-progress.js";
@@ -47,7 +46,7 @@ export function update(dt) {
   updateStreetAndZone(playing);
 
   updateEncounters(dt);
-  updateExtrasB(dt, playing); // the thieving gull, sticker packets, dares and festivals (game/extras-b.js)
+  updateExtrasBeforeBirds(dt, playing); // the thieving gull, sticker packets, dares and festivals
   updateHorn(dt, playing);
   spawnBirds(dt, playing);
 
@@ -59,7 +58,7 @@ export function update(dt) {
   updateShieldAndTurbo(dt, playing);
   paxUpdate(dt, playing);
   updatePickups(dt, playing);
-  updateExtrasA(dt, playing);
+  updateExtrasAfterPickups(dt, playing); // Coatto mode, Er Vigile, the nasone, the cousin's bet
 
   updateEffects(dt);
   progress.tick(dt);

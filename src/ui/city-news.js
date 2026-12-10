@@ -7,8 +7,7 @@ import { W } from "../core/screen.js";
 import { $ } from "../core/dom.js";
 import { COL } from "../data/palettes.js";
 import { world } from "../game/state.js";
-import { format, tr } from "../i18n/index.js";
-import { settings } from "../data/settings.js";
+import { format, tr, formatDistance, formatNumber } from "../i18n/index.js";
 import { FEATURE_IDS, cityGoal, takeNews } from "../progress/unlocks.js";
 
 /** The features' names, in the player's language ("the shield and the moka turbo", "the horn"...). */
@@ -21,14 +20,11 @@ const lines = (names) =>
     .join("<br>");
 
 // a number of the challenge, as the player reads it (metres as km from 1 km up)
-const loc = () => (settings.lang === "it" ? "it-IT" : "en-GB");
-function goalNum(v, fmt) {
-  if (fmt !== "m") return Math.floor(v).toLocaleString(loc());
-  return v >= 1000 ? (Math.floor(v / 100) / 10).toLocaleString(loc()) + " km" : Math.floor(v) + " m";
-}
+const goalNum = (v, fmt) => (fmt === "m" ? formatDistance(v) : formatNumber(v));
 /** The challenge's words ("schiva 20 cacche in una corsa"), from cityGoal(). */
 export const goalText = (g) => format("g_" + g.key, { n: goalNum(g.n, g.fmt) });
-const capital = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+/** The same words with a capital first letter, for a line of their own. */
+export const capital = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 
 /**
  * The game-over card (game/flow.js): the features that have just opened and the next challenge, or, when nothing
@@ -58,7 +54,7 @@ export function showCityNews(ids) {
       "</i>";
 }
 
-/** As a run gets going (game/extras-b.js): what has joined the game since the last one, once. */
+/** As a run gets going (game/extras.js): what has joined the game since the last one, once. */
 export function cityNewsBanner() {
   const ids = takeNews();
   if (!ids.length) return;

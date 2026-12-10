@@ -8,11 +8,11 @@ import * as BURST from "../../third_party/pixelfx/src/fx/pickups/collect-burst.j
 import { music } from "../audio/music.js";
 import { sfx } from "../audio/sfx.js";
 import { initAudio } from "../audio/synth.js";
-import { $ } from "../core/dom.js";
+import { hide } from "../core/dom.js";
 import { W } from "../core/screen.js";
 import { LESSONS, LESSON_END } from "../data/hints.js";
 import { PAL } from "../data/palettes.js";
-import { spawnBird } from "../entities/birds.js";
+import { spawnAimedBird } from "../entities/birds.js";
 import { tr } from "../i18n/index.js";
 import {
   flashGuideCard,
@@ -26,6 +26,7 @@ import { resetRun, startRun } from "./flow.js";
 import { itemOnScreen, lessonText, markTaught, nowhere, obstacleOnScreen, onCar } from "./hints.js";
 import { landY } from "./layout.js";
 import { addFx, game, hint, player, run, sky, tutorial, world } from "./state.js";
+import { placeCoinRow } from "../entities/pickups.js";
 
 const LAST = LESSONS.length; // the step of the closing card
 const DODGES = 3; // birds to dodge in the "birds" lesson
@@ -94,7 +95,7 @@ function goToTutorialStep(n) {
   if (n === 4) {
     const ln = player.lane,
       x0 = game.scroll + W + 20;
-    for (let i = 0; i < 5; i++) world.items.push({ x: x0 + i * 16, k: "coin", ph: i, lane: ln });
+    placeCoinRow(5, ln, x0);
     world.items.push({ x: x0 + 150, k: "sponge", ph: 0, lane: 1 - ln });
     tutorial.mark = run.coins;
   }
@@ -113,10 +114,7 @@ export function startTutorial() {
   music.stop(0.05);
   resetRun();
   sky.dayStart = 0;
-  $("opts").hidden = true;
-  $("title").hidden = true;
-  $("over").hidden = true;
-  $("shop").hidden = true;
+  hide("opts", "title", "over", "shop");
   game.screen = "play";
   game.speed = 60;
   music.start();
@@ -144,10 +142,7 @@ export function updateTutorial(dt) {
   } else if (tutorial.step === 3) {
     tutorial.acc -= dt;
     if (tutorial.acc <= 0 && world.birds.filter((b) => b.aim).length < 2) {
-      spawnBird(false);
-      const b = world.birds[world.birds.length - 1];
-      b.aim = true;
-      b.dropT = 0.8;
+      spawnAimedBird(0.8);
       tutorial.acc = 2.4;
     }
     if (run.dodged - tutorial.mark >= DODGES) goToTutorialStep(4);

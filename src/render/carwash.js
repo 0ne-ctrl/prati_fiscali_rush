@@ -1,6 +1,5 @@
 // Pixel art for the car wash, in two layers so the car drives through it: the back wall and far
 // brush behind the car, the roof, sign and near brush in front.
-import { hex } from "../../third_party/pixelfx/src/core/index.js";
 import { W, emissive, fill, painter } from "../core/screen.js";
 import { COL } from "../data/palettes.js";
 import { WASH_HALF_LENGTH } from "../entities/carwash.js";
@@ -8,29 +7,28 @@ import { Y, laneBase } from "../game/layout.js";
 import { game, player, sky, world } from "../game/state.js";
 import { tr } from "../i18n/index.js";
 import { playerCar } from "../vehicles/vehicles.js";
+import { hexColours } from "../core/color.js";
 
 // the car wash, seen side-on: the back wall, far brush and top roller go behind the car; the roof, sign,
 // pillars, a see-through near brush, the water and the foam go in front of it
-const WASH_COL = Object.fromEntries(
-  Object.entries({
-    wall: "#8a98a6",
-    wallL: "#a4b2be",
-    floor: "#3a4652",
-    roof: "#2a62a8",
-    roofL: "#5a92d8",
-    roofD: "#183e70",
-    pil: "#dfe5ea",
-    pilD: "#98a4ae",
-    sign: "#ffd040",
-    signD: "#b8901c",
-    signT: "#173a6a",
-    b1: "#2a8ae0",
-    b2: "#e8508e",
-    b3: "#9ad8ff",
-    water: "#c8ecff",
-    lamp: "#4ab0ff",
-  }).map(([k, v]) => [k, hex(v)]),
-);
+const WASH_COL = hexColours({
+  wall: "#8a98a6",
+  wallL: "#a4b2be",
+  floor: "#3a4652",
+  roof: "#2a62a8",
+  roofL: "#5a92d8",
+  roofD: "#183e70",
+  pil: "#dfe5ea",
+  pilD: "#98a4ae",
+  sign: "#ffd040",
+  signD: "#b8901c",
+  signT: "#173a6a",
+  b1: "#2a8ae0",
+  b2: "#e8508e",
+  b3: "#9ad8ff",
+  water: "#c8ecff",
+  lamp: "#4ab0ff",
+});
 function brush(p, x0, y0, w, hh, a) {
   const ph = Math.floor(game.time * 16);
   for (let i = 0; i < w; i++) {
