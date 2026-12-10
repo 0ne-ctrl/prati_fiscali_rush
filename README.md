@@ -39,6 +39,8 @@ Il gioco si spiega da solo con un'unica **guida**, fatta di schede tutte uguali 
 
 Le lezioni e i suggerimenti sono elencati in `src/data/hints.js`, con i testi `l_*` e `h_*` in `src/i18n/strings.js`. Ogni lezione completata segna come già visti i suggerimenti che rende inutili (`teaches`), quindi chi salta il giro di prova a metà riceve il resto come suggerimenti. Nelle Opzioni, sezione Guida: "Ricomincia la guida" (dimentica tutto e riparte dal giro di prova), suggerimenti SÌ/NO e quante schede sono state scoperte. Si salvano in `piccioni-tut` e `piccioni-hints`.
 
+**Avvisi eventi** (`src/game/alerts.js`, `src/game/alert-watch.js`, elenco in `src/data/alerts.js`): dopo la prima scheda, ogni volta che arriva qualcosa una piccola pillola sotto le righe dell'HUD lo annuncia (icona + 1-3 parole: "LAVORI TRA 40 M", "BOSS: ...", "ER VIGILE AVANTI", "SCUDO", "PIOGGIA!"...). Al massimo due alla volta, per priorità; non si sovrappongono ai banner grandi. Tacciono finché la scheda della stessa cosa deve ancora uscire. Ogni pillola mostrata manda l'evento `pfr:alert` (per un suono). Opzioni → Guida: "Avvisi eventi" SÌ/NO (`piccioni-alerts`); spenti, tornano i vecchi banner.
+
 ### La città si sveglia
 
 Chi comincia non trova tutto subito: nelle prime corse ci sono solo le basi (piccioni e cacche, monete, spugne, maritozzo, traffico, buche, semafori), poi a ogni corsa arriva al massimo un gradino nuovo, con una o due novità. Ogni gradino scatta dopo un certo numero di corse oppure di chilometri in tutto (quello che arriva prima), così in una quindicina di corse la città è tutta sveglia:
@@ -80,7 +82,7 @@ Lo switch **Natale** nella schermata iniziale accende la versione natalizia (ric
 - **Sfizi** (`src/game/dares.js`): handicap facoltativi prima della corsa (sempre notte, pioggia, clacson rotto, senza tergicristalli, senza ombre) che aumentano le monete.
 - **Figurine di Roma** (`src/progress/stickers.js`, `src/ui/album.js`): 16 figurine da trovare sulla strada; i doppioni diventano monete.
 - **Feste** (`src/world/festivals.js`): Carnevale (frappe), Natale di Roma (21 aprile) e Ferragosto (grattachecca) si accendono da sole in base alla data, con lo switch nella schermata iniziale.
-- **Musica**: loop nella schermata iniziale che si aggancia alla musica della corsa sul 3-2-1, tema leggero per negozio e officina, strati extra durante i boss e le combo (`src/audio/music.js`, `src/audio/tunes.js`). Il loop parte al primo tocco ovunque, anche sullo sfondo vuoto, o subito all'apertura se il browser lo permette, e riparte quando torni nell'app (`src/audio/synth.js`, `src/audio/menu-music.js`).
+- **Musica**: loop nella schermata iniziale che si aggancia alla musica della corsa sul 3-2-1, tema leggero per negozio e officina, strati extra durante i boss e le combo (`src/audio/music.js`, `src/audio/tunes.js`). La musica della corsa è adattiva (`src/audio/music-layers.js`, strumenti in `src/audio/instruments.js`): con tanti piccioni e cacche vicine entra uno shaker e il basso spinge (con isteresi, niente sfarfallio); all'ultimo parabrezza batte un cuore e il suono si chiude un po'; ogni zona veste la melodia a modo suo (eco sul Lungotevere, tamburello a Piazza Venezia, ottoni e tamburo di marcia ai Fori), di notte la melodia ha l'eco, con la pioggia un pad morbido e un filtro, col turbo un'ottava sopra, col passeggero un "pa" in levare; il mercato ha la fisarmonica, i lavori incudine e martello pneumatico, la domenica ecologica gli uccellini, il derby i battimani. Brevi frasi nella tonalità del momento rispondono sul tempo (al prossimo ottavo, battito o battuta) a raccolte, sfiorate, power-up, nuova zona, boss battuto, evento superato, figurina, corsa pagata, avvisi. La musica si abbassa un attimo (ducking) sotto colpi, clacson, multa e fischietto; gli effetti ripetuti variano un po' di intonazione, le monete salgono di nota se prese di fila, i suoni del veicolo vengono da dove sta sullo schermo (mai tutto da un lato) e un limitatore tiene basso il numero di voci (`src/audio/synth.js`, `src/audio/sfx.js`). Il loop parte al primo tocco ovunque, anche sullo sfondo vuoto, o subito all'apertura se il browser lo permette, e riparte quando torni nell'app (`src/audio/synth.js`, `src/audio/menu-music.js`).
 - Tasto indietro di Android gestito (`src/device/session.js`), schermo sempre acceso in corsa, opzione "Riduci movimento", pulsante "Installa" nelle Opzioni.
 
 ### Menu di debug
@@ -128,7 +130,7 @@ src/
 
   render/      solo disegno: frame, backdrop, road, landmarks, trees, props, traffic, player,
                droppings, pickups, powerups, carwash, hud, outline (contorno nero), xmas
-  audio/       synth, sfx, music, tunes, menu-music, ambience, engine, gearbox, engine-setup
+  audio/       synth, sfx, music, music-layers, instruments, tunes, menu-music, ambience, engine, gearbox, engine-setup
   ui/          screens (home, fine corsa, opzioni), shop, guide-card, horn-button, prep-sheet ("Prima di partire"),
                city-news ("Novità in città")
   progress/    missioni giornaliere, trofei, medaglie, statistiche, unlocks (la città si sveglia)

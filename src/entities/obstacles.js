@@ -15,6 +15,7 @@ import { playerLane } from "../game/layout.js";
 import { obstacleWentBy } from "../game/near-miss.js";
 import { game, player, run, spawn, turbo, world } from "../game/state.js";
 import { tr } from "../i18n/index.js";
+import { announce } from "../game/alerts.js";
 import { paxLane } from "../passengers/passengers.js";
 import { playerCar } from "../vehicles/vehicles.js";
 import { zoneId } from "../world/zones.js";
@@ -77,7 +78,9 @@ export function updateObs(dt, playing) {
         const lane = pick(free);
         world.obstacles.push({ k: "wash", lane, lf: lane, x, hw: WASH_HALF_LENGTH, hit: 0 });
         spawn.washAt = run.meters + rnd(900, 1300);
-        world.popups.push({ x: W / 2, y: 80, s: tr("washPop"), t: 1.8, c: hex("#a8dcf4"), big: 1 });
+        // (an event alert, game/alerts.js; the old banner with alerts off)
+        if (!announce("wash"))
+          world.popups.push({ x: W / 2, y: 80, s: tr("washPop"), t: 1.8, c: hex("#a8dcf4"), big: 1 });
         sfx.ding();
       } else spawn.washAt = run.meters + 20;
     }

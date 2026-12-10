@@ -236,6 +236,8 @@ export function checkHints() {
 // ---- options and debug ----
 
 export const hintsOn = () => !store.off;
+/** Whether hint `id`'s card has still to come up for this player (the event alerts, game/alerts.js, wait for it). */
+export const hintPending = (id) => !store.off && !seen.has(id) && HINT_IDS.includes(id);
 export function setHintsOn(on) {
   store.off = !on;
   save();

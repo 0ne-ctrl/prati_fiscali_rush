@@ -695,6 +695,14 @@ export const STRINGS = {
     pr_soon: "Arriva in città entro {n} corse.",
     pr_soon1: "Arriva in città dopo la prossima corsa.",
     pr_afterTut: "Arriva dopo il giro di prova.",
+    /* vehicle section of the sheet */
+    pr_veh: "Mezzo",
+    pr_vCoins: "monete",
+    pr_vGlass: "vetro",
+    pr_vSteer: "sterzo",
+    pr_vJump: "salta le buche",
+    pr_vPlain: "equilibrata, la solita",
+    pr_vShop: "Compra altri mezzi nel negozio",
     ul_title: "Novità in città!",
     ul_more: "altre {n} novità",
     ul_next: "Prossima novità entro {n} corse.",
@@ -732,6 +740,18 @@ export const STRINGS = {
     rr_go: "ROSSO BRUCIATO!",
     vg_whyRed: "PASSATO COL ROSSO!",
     /* end of red-light running */
+    /* event alerts (game/alerts.js, data/alerts.js): the small pills under the HUD; "TRA 60 M" after an event's name */
+    al_opt: "Avvisi eventi: ",
+    al_in: "TRA",
+    al_boss: "BOSS:",
+    al_vigile: "ER VIGILE AVANTI",
+    al_paxInfl: "INFLUENCER!",
+    al_paxPol: "ONOREVOLE!",
+    al_paxPil: "PELLEGRINO!",
+    al_redRun: "PASSI COL ROSSO?",
+    al_nasone: "NASONE AVANTI",
+    al_sticker: "FIGURINA!",
+    /* end of event alerts */
   },
   en: {
     aria: "Game screen: a red car on a Roman street, pigeons overhead",
@@ -1425,6 +1445,14 @@ export const STRINGS = {
     pr_soon: "Comes to town within {n} runs.",
     pr_soon1: "Comes to town after your next run.",
     pr_afterTut: "Comes after the practice drive.",
+    /* vehicle section of the sheet */
+    pr_veh: "Vehicle",
+    pr_vCoins: "coins",
+    pr_vGlass: "windscreen",
+    pr_vSteer: "steering",
+    pr_vJump: "jumps potholes",
+    pr_vPlain: "balanced, the usual one",
+    pr_vShop: "Buy more vehicles in the shop",
     ul_title: "New in town!",
     ul_more: "{n} more new things",
     ul_next: "Next surprise within {n} runs.",
@@ -1462,5 +1490,17 @@ export const STRINGS = {
     rr_go: "RAN THE RED!",
     vg_whyRed: "RAN A RED LIGHT!",
     /* end of red-light running */
+    /* event alerts (game/alerts.js, data/alerts.js): the small pills under the HUD; "IN 60 M" after an event's name */
+    al_opt: "Event alerts: ",
+    al_in: "IN",
+    al_boss: "BOSS:",
+    al_vigile: "ER VIGILE AHEAD",
+    al_paxInfl: "INFLUENCER!",
+    al_paxPol: "POLITICIAN!",
+    al_paxPil: "PILGRIM!",
+    al_redRun: "RUN THE RED?",
+    al_nasone: "NASONE AHEAD",
+    al_sticker: "STICKER!",
+    /* end of event alerts */
   },
 };

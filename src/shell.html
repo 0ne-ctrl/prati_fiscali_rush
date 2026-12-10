@@ -245,6 +245,12 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .prdiff{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 .prdiff .zbtn{padding:6px 4px;line-height:1.2}
 .prdiff .zbtn.hard.sel{background:#ff8a6a;color:#3a1408}
+.prveh{min-height:96px;display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch}
+.vcard{flex:0 0 88px;min-height:44px;display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 2px;scroll-snap-align:center;font:400 10px/1.2 Silkscreen,ui-monospace,monospace;background:rgba(255,244,220,.07);color:var(--ink);border:2px solid #8a5a2a;cursor:pointer}
+.vcard canvas{width:70px;height:46px;image-rendering:pixelated}
+.vcard span{display:block;min-height:24px;overflow-wrap:anywhere;text-align:center}
+.vcard.sel{border-color:var(--gold);background:rgba(255,216,96,.22)}
+.prshop{min-height:44px;font-size:11px;padding:6px 8px}
 .prsub{margin:2px 0 0;font-size:11px;color:var(--ink);text-align:left}
 .betstakes{grid-template-columns:repeat(4,minmax(0,1fr))}
 .prstate{margin:0;font-size:11px;line-height:1.45;color:#ffe6b0;text-align:left}
@@ -352,6 +358,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
         <div class="row orow" id="o-app" hidden><button class="mute tutb" id="instbtn" type="button"></button></div>
         <h3 data-t="o_help"></h3>
         <div class="row orow"><button class="mute tutb" id="guidebtn" data-t="guideAgain"></button><button class="mute tutb" id="hintbtn"></button></div>
+        <div class="row orow"><button class="mute tutb" id="alertbtn" role="switch"></button></div>
         <p class="dhint"><span data-t="o_helpHint"></span> <span id="guidecount"></span></p>
         <p class="dhint"><span data-t="fx"></span> <a href="https://github.com/patch-gg/pixelfx">pixelfx</a> (MIT License, &copy; 2026 Patch)</p>
       </div>

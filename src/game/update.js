@@ -15,6 +15,7 @@ import { countdownCues, gameOver, payForUmbrella } from "./flow.js";
 import { progress } from "./progress-setup.js";
 import { game, player, run, sky, turbo, tutorial, world } from "./state.js";
 import { checkHints } from "./hints.js";
+import { updateEventAlerts } from "./alert-watch.js";
 import { updateExtrasA } from "./extras-a.js";
 import { updateExtrasB } from "./extras-b.js";
 import { updateNearMiss } from "./near-miss.js";
@@ -62,6 +63,7 @@ export function update(dt) {
 
   updateEffects(dt);
   progress.tick(dt);
+  updateEventAlerts(dt); // the event alerts' pills (game/alert-watch.js, game/alerts.js)
   if (playing) checkHints();
 }
 function updateSpeed(dt, playing) {

@@ -10,6 +10,7 @@ export const settings = {
   difficulty: "normal", // a key of DIFFICULTIES (game/difficulty.js)
   xmas: false, // the Christmas version: snow, lights, the tree in Piazza Venezia, pandoro, carols (xmas/)
   reduceMotion: false, // no screen shake, no strong flashes, no confetti: the phone's setting until the player picks
+  alerts: true, // the event alerts, the small pills under the HUD saying what is coming (game/alerts.js)
   fest: null, // the festival on now ("carnevale", "nataleRoma", "ferragosto") or null: set by world/festivals.js
 };
 
@@ -41,4 +42,11 @@ export function setReduceMotion(on) {
   settings.reduceMotion = !!on;
   writeText(KEYS.motion, on ? "1" : "0");
   paintMotion();
+}
+
+// the event alerts: on unless turned off in the Options
+settings.alerts = readText(KEYS.alerts) !== "0";
+export function setAlertsOn(on) {
+  settings.alerts = !!on;
+  writeText(KEYS.alerts, on ? "1" : "0");
 }

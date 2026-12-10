@@ -9,6 +9,7 @@ import { save, storeSave } from "../data/save.js";
 import { UMB_COST, UMB_MAX, UPGRADES } from "../game/economy.js";
 import { tr } from "../i18n/index.js";
 import { outlined } from "../render/outline.js";
+import { showPrepButton } from "./prep-sheet.js";
 import { showWallet } from "./screens.js";
 import { CARS } from "../vehicles/vehicles.js";
 import { drawLook } from "../workshop/look.js";
@@ -42,6 +43,13 @@ function shopRow(name, desc, extra, btnText, can, onBuy, pic) {
   tx.append(b);
   it.append(tx);
   return it;
+}
+/** Drives vehicle `id` (owned): the one place the choice is saved, from the shop's garage and the "Before you start" sheet. */
+export function chooseCar(id) {
+  save.car = id;
+  storeSave();
+  initAudio();
+  engine.rev(id);
 }
 export function renderShop() {
   const list = $("s-list"),
@@ -110,10 +118,7 @@ export function renderShop() {
             save.coins -= c.cost;
             save.cars.push(id);
           }
-          save.car = id;
-          storeSave();
-          initAudio();
-          engine.rev(id);
+          chooseCar(id);
           renderShop();
         },
         carPreview(id),
@@ -138,4 +143,5 @@ export function closeShop() {
   $(shopFrom).hidden = false;
   if (shopFrom === "over") $("o-wallet").textContent = save.coins;
   showWallet();
+  showPrepButton(); // (it names the vehicle)
 }

@@ -1,6 +1,8 @@
 // The sounds of the street extras (Coatto mode, Er Vigile, the nasone, the cousin's bet), made like every other
 // effect from the building blocks in synth.js: tone(from Hz, to Hz, seconds, wave, volume, delay), noise and honk.
-import { honk, noise, tone } from "./synth.js";
+// The whistle and the fine duck the music for a moment; the bet's outcome gets a cue in time if music is playing.
+import { music } from "./music.js";
+import { duckMusic, honk, noise, tone } from "./synth.js";
 import { rnd } from "../core/util.js";
 
 export const sfxA = {
@@ -19,6 +21,7 @@ export const sfxA = {
   },
   // Er Vigile's whistle: two sharp trills with a pea rattling inside
   vigile: () => {
+    duckMusic(0.55, 0.7);
     for (let i = 0; i < 2; i++) {
       const at = i * 0.32,
         len = i ? 0.42 : 0.2;
@@ -28,6 +31,7 @@ export const sfxA = {
   },
   // the fine: a stamp on the ticket and coins leaving
   fine: () => {
+    duckMusic(0.5, 0.35, 0.75);
     noise(0.08, 0.3, 500, 0.75);
     tone(140, 70, 0.12, "square", 0.06, 0.75);
     [880, 740, 587].forEach((f, i) => tone(f, f * 0.98, 0.1, "square", 0.035, 0.9 + i * 0.09));
@@ -50,10 +54,12 @@ export const sfxA = {
     noise(0.1, 0.06, 6000, 0.05, "highpass");
   },
   betWon: () => {
+    music.cue("won");
     [659, 784, 988, 1319].forEach((f, i) => tone(f, f, 0.1, "square", 0.04, i * 0.08));
     for (let i = 0; i < 6; i++) tone(988 + i * 110, 1319 + i * 110, 0.05, "square", 0.025, 0.4 + i * 0.05);
   },
   betLost: () => {
+    music.cue("lost");
     [392, 330, 262].forEach((f, i) => tone(f, f * 0.97, i === 2 ? 0.4 : 0.14, "triangle", 0.05, i * 0.16));
   },
 };

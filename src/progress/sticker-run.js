@@ -4,6 +4,7 @@
 // screen. (The packet is drawn in sticker-art.js.)
 import * as BURST from "../../third_party/pixelfx/src/fx/pickups/collect-burst.js";
 import { hex } from "../../third_party/pixelfx/src/core/index.js";
+import { music } from "../audio/music.js";
 import { audio, tone } from "../audio/synth.js";
 import { W } from "../core/screen.js";
 import { random, rnd } from "../core/util.js";
@@ -39,6 +40,7 @@ function openSound(dup) {
   if (!audio.ctx) return;
   const notes = dup ? [784, 659] : [659, 880, 1175, 1568];
   notes.forEach((f, i) => tone(f, f, 0.09, "triangle", 0.05, i * 0.07));
+  if (!dup) music.cue("sticker"); // (and the music answers, in time)
 }
 
 /** Driving over a packet: the sticker inside goes in the album, or pays out as a duplicate. */

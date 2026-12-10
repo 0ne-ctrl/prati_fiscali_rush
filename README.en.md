@@ -39,6 +39,8 @@ The game explains itself through one **guide**, made of identical cards (title, 
 
 Lessons and hints are listed in `src/data/hints.js`, with the `l_*` and `h_*` texts in `src/i18n/strings.js`. Each lesson done marks the hints it makes unnecessary (`teaches`) as seen, so a practice drive skipped halfway leaves the rest to the hints. In the Options, Guide section: "Restart the guide" (forgets everything and starts again from the practice drive), hints ON/OFF, and how many cards have come up. They are saved in `piccioni-tut` and `piccioni-hints`.
 
+**Event alerts** (`src/game/alerts.js`, `src/game/alert-watch.js`, listed in `src/data/alerts.js`): after the first card, every time something is coming a small pill under the HUD lines announces it (icon + 1-3 words: "ROADWORKS IN 40 M", "BOSS: ...", "ER VIGILE AHEAD", "SHIELD", "RAIN!"...). At most two at a time, by priority; they never overlap the big banners. They keep quiet while the card for the same thing has still to come. Every pill shown sends the `pfr:alert` event (for a sound). Options → Guide: "Event alerts" ON/OFF (`piccioni-alerts`); with them off, the old banners come back.
+
 ### The city wakes up
 
 A new player does not meet everything at once: the first runs have only the basics (pigeons and droppings, coins, sponges, the maritozzo, traffic, potholes, traffic lights), then each run brings at most one new step, with one or two new things. Each step is due after a number of runs or of kilometres in all (whichever comes first), so the whole city is awake in about fifteen runs:
@@ -80,7 +82,7 @@ The **Xmas** switch on the home screen turns on the Christmas version (remembere
 - **Dares** (`src/game/dares.js`): optional pre-run handicaps (always night, rain, broken horn, no wipers, no shadows) that raise the coins.
 - **Rome stickers** (`src/progress/stickers.js`, `src/ui/album.js`): 16 stickers to find on the road; duplicates turn into coins.
 - **Festivals** (`src/world/festivals.js`): Carnevale (frappe), Natale di Roma (21 April) and Ferragosto (grattachecca) switch on by date, with a switch on the home screen.
-- **Music**: a home-screen loop that hands over to the run's tune on the 3-2-1, a light theme for the shop and workshop, extra layers during bosses and combos (`src/audio/music.js`, `src/audio/tunes.js`). The loop starts with the first touch anywhere, the empty background included, or straight away at load where the browser allows it, and comes back when you return to the app (`src/audio/synth.js`, `src/audio/menu-music.js`).
+- **Music**: a home-screen loop that hands over to the run's tune on the 3-2-1, a light theme for the shop and workshop, extra layers during bosses and combos (`src/audio/music.js`, `src/audio/tunes.js`). The run's music is adaptive (`src/audio/music-layers.js`, instruments in `src/audio/instruments.js`): with a crowd of birds and droppings falling close a shaker comes in and the bass drives (with hysteresis, so nothing flickers); on the last windscreen a heart beats and the sound closes in a little; each zone dresses the lead its own way (an echo on the Lungotevere, a tambourine in Piazza Venezia, brass and a marching drum at the Fori), at night the lead echoes, rain brings a soft pad and a filter, the turbo an octave up, a passenger an off-beat "pa"; the market has an accordion, the roadworks an anvil and a jackhammer, the car-free Sunday birdsong, the derby handclaps. Short phrases in the current chord answer on the beat (next eighth, beat or bar) to pickups, close calls, power-ups, a new zone, a boss beaten, an event cleared, a sticker, a fare paid, alerts. The music ducks for a moment under hits, horns, fines and the whistle; repeated effects vary slightly in pitch, coins climb a scale when picked up in a row, the vehicle's sounds come from where it is on screen (never hard to one side) and a limiter caps the number of voices (`src/audio/synth.js`, `src/audio/sfx.js`). The loop starts with the first touch anywhere, the empty background included, or straight away at load where the browser allows it, and comes back when you return to the app (`src/audio/synth.js`, `src/audio/menu-music.js`).
 - Android back button handled (`src/device/session.js`), screen kept on during runs, "Reduce motion" option, "Install" button in Options.
 
 ### Debug menu
@@ -128,7 +130,7 @@ src/
 
   render/      drawing only: frame, backdrop, road, landmarks, trees, props, traffic, player,
                droppings, pickups, powerups, carwash, hud, outline (black contour), xmas
-  audio/       synth, sfx, music, tunes, menu-music, ambience, engine, gearbox, engine-setup
+  audio/       synth, sfx, music, music-layers, instruments, tunes, menu-music, ambience, engine, gearbox, engine-setup
   ui/          screens (home, game over, options), shop, guide-card, horn-button, prep-sheet ("Before you start"),
                city-news ("New in town")
   progress/    daily missions, trophies, medals, stats, unlocks (the city wakes up)

@@ -1,7 +1,22 @@
 // The sound effects, by name: sfx.coin(), sfx.splat()... Each is a few tones and noise bursts from
 // synth.js, written out like a tiny score: tone(from Hz, to Hz, seconds, wave, volume, delay).
-import { audio, honk, noise, squelch, tone } from "./synth.js";
-import { random, rnd } from "../core/util.js";
+// The ones heard over and over change a little each time (pitch varied by a few per cent, so the ear does not tire
+// of them); the coins climb a scale when picked up in a quick row; what the player's vehicle does sounds from where
+// it is on the screen; the music ducks under the sounds that matter (a hit, a crash, the horn); and the same effect
+// asked for twice within a few milliseconds plays once. Some also ask the music for a cue in time (music.cue).
+import { music } from "./music.js";
+import { audio, duckMusic, honk, noise, panned, squelch, tone } from "./synth.js";
+import { W } from "../core/screen.js";
+import { clamp, random, rnd } from "../core/util.js";
+import { player } from "../game/state.js";
+
+const vary = () => rnd(0.95, 1.05); // about a semitone's worth either way
+const playerPan = () => clamp((player.x - W / 2) / (W / 2), -1, 1);
+const atPlayer = (fn) => panned(playerPan(), fn);
+// the coins: each one picked up soon after the last climbs a step of the scale (up to an octave), then it starts over
+const COIN_STEPS = [1, 1.122, 1.26, 1.335, 1.498, 1.682, 2];
+let coinStep = 0,
+  lastCoin = -1;
 
 export const sfx = {
   // a dropping on the windscreen / helmet: a loud wet "SPLAT", different every time. The old one was mostly below
@@ -10,6 +25,7 @@ export const sfx = {
   splat: (big) => {
     const k = big ? 1.25 : 1,
       p = rnd(0.85, 1.18); // pitch of this splat
+    duckMusic(0.45, 0.25);
     squelch(0.2 * k, 0.7, 2600 * p, 420 * p, 1.1); // the hit
     squelch(0.12 * k, 0.35, 5200 * p, 1800 * p, 2.5, 0.004); // the wet spray
     tone(820 * p, 190 * p, 0.13 * k, "triangle", 0.11, 0.01); // the squish
@@ -36,23 +52,35 @@ export const sfx = {
     tone(560 * p, 200 * p, 0.05, "triangle", v * 0.18, 0.004);
   },
   // a splat being washed off the windscreen by the rain
-  plop: () => noise(0.1, 0.1, 1400),
+  plop: () => noise(0.1, 0.1, 1400 * vary()),
   horn: (when = 0) => {
     honk(392, 0.14, 0.05, when);
     honk(392, 0.22, 0.05, 0.18 + when);
   },
   coin: () => {
-    tone(988, 988, 0.06, "square", 0.035);
-    tone(1319, 1319, 0.16, "square", 0.035, 0.06);
+    const now = audio.ctx?.currentTime ?? 0;
+    coinStep = now - lastCoin < 0.7 ? Math.min(coinStep + 1, COIN_STEPS.length - 1) : 0;
+    lastCoin = now;
+    const k = COIN_STEPS[coinStep];
+    atPlayer(() => {
+      tone(988 * k, 988 * k, 0.06, "square", 0.035);
+      tone(1319 * k, 1319 * k, 0.16, "square", 0.035, 0.06);
+    });
   },
   pick: () => {
-    tone(660, 990, 0.09, "square", 0.05);
-    tone(990, 1320, 0.12, "square", 0.05, 0.08);
+    atPlayer(() => {
+      tone(660, 990, 0.09, "square", 0.05);
+      tone(990, 1320, 0.12, "square", 0.05, 0.08);
+    });
+    music.cue("pick");
   },
   sponge: () => {
-    tone(900, 1700, 0.07, "sine", 0.07);
-    tone(1100, 2000, 0.08, "sine", 0.06, 0.09);
-    noise(0.15, 0.08, 3000, 0.02, "highpass");
+    atPlayer(() => {
+      tone(900, 1700, 0.07, "sine", 0.07);
+      tone(1100, 2000, 0.08, "sine", 0.06, 0.09);
+      noise(0.15, 0.08, 3000, 0.02, "highpass");
+    });
+    music.cue("pick");
   },
   cornetto: () => {
     [523, 659, 784, 1047].forEach((f, i) => tone(f, f, 0.1, "square", 0.045, i * 0.07));
@@ -64,13 +92,17 @@ export const sfx = {
   },
   // a close call: a swish past the car and a blip that climbs with the combo (level 1-5)
   near: (level = 1) => {
-    noise(0.12, 0.09, 2600, 0, "bandpass");
-    const f = 620 * Math.pow(1.122, level - 1);
-    tone(f, f * 1.5, 0.07, "triangle", 0.05);
-    if (level >= 3) tone(f * 1.5, f * 2, 0.08, "square", 0.03, 0.06);
+    atPlayer(() => {
+      noise(0.12, 0.09, 2600 * vary(), 0, "bandpass");
+      const f = 620 * Math.pow(1.122, level - 1);
+      tone(f, f * 1.5, 0.07, "triangle", 0.05);
+      if (level >= 3) tone(f * 1.5, f * 2, 0.08, "square", 0.03, 0.06);
+    });
+    if (level >= 2) music.cue("near", level);
   },
   beep: (hi, when = 0) => tone(hi ? 880 : 440, hi ? 880 : 440, hi ? 0.3 : 0.12, "square", 0.05, when),
   crash: () => {
+    duckMusic(0.5, 0.2);
     noise(0.35, 0.45, 320);
     noise(0.12, 0.2, 4000, 0.03, "highpass");
     tone(140, 50, 0.3, "square", 0.06);
@@ -80,7 +112,10 @@ export const sfx = {
     noise(0.18, 0.3, 250);
     tone(300, 200, 0.06, "square", 0.03, 0.12);
   },
-  lane: () => tone(300, 600, 0.08, "triangle", 0.04),
+  lane: () => {
+    const v = vary();
+    atPlayer(() => tone(300 * v, 600 * v, 0.08, "triangle", 0.04));
+  },
   coo: () => {
     for (let i = 0; i < 3; i++) {
       tone(430, 330, 0.18, "sine", 0.06, i * 0.24);
@@ -143,13 +178,19 @@ export const sfx = {
     noise(0.5, 0.06, 6000, 0.1, "highpass");
   },
   ting: () => {
-    tone(2400, 1800, 0.18, "triangle", 0.05);
-    tone(3200, 2600, 0.1, "sine", 0.03, 0.02);
+    const v = vary();
+    atPlayer(() => {
+      tone(2400 * v, 1800 * v, 0.18, "triangle", 0.05);
+      tone(3200 * v, 2600 * v, 0.1, "sine", 0.03, 0.02);
+    });
   },
   bonk: () => {
-    tone(1600, 900, 0.15, "triangle", 0.06);
-    noise(0.18, 0.18, 900);
-    tone(200, 120, 0.15, "square", 0.04);
+    const v = vary();
+    atPlayer(() => {
+      tone(1600 * v, 900 * v, 0.15, "triangle", 0.06);
+      noise(0.18, 0.18, 900);
+      tone(200, 120, 0.15, "square", 0.04);
+    });
   },
   scudoTick: () => tone(1760, 1760, 0.04, "triangle", 0.035),
   turbo: () => {
@@ -163,7 +204,7 @@ export const sfx = {
     tone(700, 140, 0.45, "sawtooth", 0.03);
     noise(0.3, 0.08, 1200, 0, "bandpass");
   },
-  whoosh: () => noise(0.18, 0.1, 1800, 0, "bandpass"),
+  whoosh: () => atPlayer(() => noise(0.18, 0.1, 1800 * vary(), 0, "bandpass")),
   scudoEnd: () => {
     [1047, 784, 523].forEach((f, i) => tone(f, f * 0.98, 0.12, "triangle", 0.05, i * 0.08));
   },
@@ -182,6 +223,7 @@ export const sfx = {
     [900, 700, 1100].forEach((f, i) => tone(f, f * 0.8, 0.05, "square", 0.03, i * 0.05));
   },
   bossIn: () => {
+    duckMusic(0.55, 0.7);
     [196, 185, 175, 147].forEach((f, i) =>
       tone(f, f * (i === 3 ? 0.7 : 1), i === 3 ? 0.6 : 0.18, "square", 0.05, i * 0.2),
     );
@@ -193,8 +235,10 @@ export const sfx = {
   },
   // the horn button: each vehicle has its own voice (see HORN_VOICES below)
   playerHorn: (car) => {
-    const v = HORN_VOICES[car] || HORN_VOICES.red;
-    v.beeps.forEach(([at, len]) => honk(v.f, len, v.vol, at, v.ratio, v.bright));
+    const v = HORN_VOICES[car] || HORN_VOICES.red,
+      last = v.beeps[v.beeps.length - 1];
+    duckMusic(0.55, last[0] + last[1]);
+    atPlayer(() => v.beeps.forEach(([at, len]) => honk(v.f, len, v.vol, at, v.ratio, v.bright)));
   },
   // pressed while still recharging: a dry click, so the finger knows it was heard
   hornEmpty: () => tone(180, 120, 0.05, "square", 0.025),
@@ -204,6 +248,7 @@ export const sfx = {
     tone(1480, 1480, 0.09, "triangle", 0.025, 0.05);
   },
   bigHorn: () => {
+    duckMusic(0.5, 0.6);
     honk(330, 0.22, 0.07);
     honk(440, 0.4, 0.07, 0.25);
   },
@@ -213,8 +258,11 @@ export const sfx = {
     tone(1200, 1200, 0.06, "square", 0.03, 0.14);
   },
   thump: () => {
-    tone(260, 160, 0.09, "triangle", 0.07);
-    noise(0.06, 0.1, 1200);
+    const v = vary();
+    atPlayer(() => {
+      tone(260 * v, 160 * v, 0.09, "triangle", 0.07);
+      noise(0.06, 0.1, 1200);
+    });
   },
   magnet: () => {
     tone(200, 1200, 0.45, "sine", 0.05);
@@ -242,6 +290,7 @@ export const sfx = {
     [659, 784, 988].forEach((f, i) => tone(f, f, 0.08, "triangle", 0.05, 0.08 + i * 0.07));
   },
   paxPay: () => {
+    music.cue("fare");
     [784, 988, 1175, 1568].forEach((f, i) => tone(f, f, 0.09, "square", 0.04, i * 0.07));
     [1319, 1760].forEach((f, i) => tone(f, f, 0.12, "triangle", 0.035, 0.32 + i * 0.08));
   },
@@ -257,6 +306,23 @@ export const sfx = {
 };
 
 let lastRoadSplat = -1;
+
+// The same effect asked for again within RETRIGGER seconds plays once (two coins of a magnet in the same frame,
+// two hits at once): stacked copies of one sound only come out louder and phasey. The effects given a delay
+// (the countdown's beeps, the horn) are scheduled ahead on purpose and are left alone.
+const RETRIGGER = 0.035,
+  SCHEDULED = new Set(["beep", "horn", "roadSplat"]);
+for (const name of Object.keys(sfx)) {
+  if (SCHEDULED.has(name)) continue;
+  const play = sfx[name];
+  let last = -1;
+  sfx[name] = (...args) => {
+    const now = audio.ctx?.currentTime;
+    if (now !== undefined && now - last < RETRIGGER && now > 0) return;
+    last = now ?? -1;
+    return play(...args);
+  };
+}
 
 // The horn of each vehicle: pitch (Hz), the two-tone interval, how bright, how loud, and the beeps as
 // [start, length] in seconds. Big and low for the 4x4, a quick nasal "meep meep" for the small ones, a thin

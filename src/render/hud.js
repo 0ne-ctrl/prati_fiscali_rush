@@ -12,6 +12,7 @@ import { drawPaxHud } from "../passengers/draw.js";
 import { playerCar } from "../vehicles/vehicles.js";
 import { streetOf } from "../world/zones.js";
 import { drawDareIcons } from "../game/dares.js";
+import { drawAlerts } from "../game/alerts.js";
 
 // a life on two wheels: a clean helmet, or one with a dropping on it
 function hudHelmet(p, x, ok) {
@@ -82,7 +83,7 @@ export function drawHud() {
   fill(x0, py + 1, w, 9, COL.plaque);
   p.text(name, W / 2, py + 3, COL.plaqueT, { align: "center" });
   // the lines under the plaque, one under the other: the boss or road event (encounters/index.js), the streak, the
-  // close-call combo, then Coatto mode's timer (powerups/coatto.js, at hudLineY)
+  // close-call combo, then Coatto mode's timer (powerups/coatto.js, at hudLineY), then the event alerts
   let y = bossFight.boss && bossFight.boss.ph !== "out" ? 56 : roadEvent.current ? 50 : 40;
   if (run.streak >= 3 && game.screen === "play") {
     p.text(tr("streak") + " " + run.streak, W / 2, y, COL.cream, { align: "center", shadow: COL.ink });
@@ -90,6 +91,7 @@ export function drawHud() {
   }
   if (drawNearCombo(p, y)) y += 14;
   lineY = y;
+  drawAlerts(p, y); // the event alerts' pills, under all of those (game/alerts.js)
   drawPaxHud(p);
   if (debug.on && debug.info) drawDebugInfo(p);
   for (const q of world.popups) {
