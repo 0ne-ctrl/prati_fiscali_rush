@@ -1,64 +1,35 @@
-// The dares sheet (game/dares.js has the rules): a "Sfizi" button among the run options on the home screen opens
-// it. Each dare is a switch with what it does and what it pays; the total bonus is shown on the button too, so the
-// home screen says at a glance that the next run is a dared one.
+// The dares' section of the home screen's "Before you start" sheet (ui/prep-sheet.js; game/dares.js has the rules).
+// Each dare is a switch with what it does and what it pays; the total bonus is shown under them and in the summary on
+// the sheet's button, so the home screen says at a glance that the next run is a dared one.
 import { sfx } from "../audio/sfx.js";
-import { initAudio } from "../audio/synth.js";
-import { $, makeEl } from "../core/dom.js";
-import { DARES, darePercent, daresChosen, toggleDare } from "../game/dares.js";
+import { makeEl } from "../core/dom.js";
+import { DARES, dareOpen, darePercent, daresChosen, toggleDare } from "../game/dares.js";
 import { format, tr } from "../i18n/index.js";
 
-export function initDaresSheet() {
-  $("daresbtn").addEventListener("click", () => {
-    initAudio();
-    sfx.click();
-    $("title").hidden = true;
-    $("dares").hidden = false;
-    renderDares();
-    $("dr-back").focus({ preventScroll: true });
-  });
-  $("dr-back").addEventListener("click", () => {
-    sfx.click();
-    $("dares").hidden = true;
-    $("title").hidden = false;
-    showDaresButton();
-  });
-  $("dares").addEventListener("pointerdown", (e) => e.stopPropagation());
-  showDaresButton();
-}
-
-function renderDares() {
-  const list = $("dr-list"),
-    on = daresChosen();
-  list.textContent = "";
+/** Writes the dares (those that can be picked) into `list`; rerender() draws the sheet again after a change. */
+export function daresSection(list, rerender) {
+  const on = daresChosen();
   list.append(makeEl("p", "phint", tr("dr_hint")));
   for (const d of DARES) {
+    if (!dareOpen(d.id)) continue;
     const active = on.includes(d.id),
       card = makeEl("div", "item dare" + (active ? " on" : "")),
-      tx = makeEl("div", "tx");
-    tx.append(makeEl("b", "", tr("dr_" + d.id)), makeEl("p", "", tr("drd_" + d.id)));
-    tx.append(makeEl("p", "lv", "+" + Math.round(d.bonus * 100) + "% " + tr("dr_coins")));
+      tx = makeEl("div", "tx"),
+      name = makeEl("b", "", tr("dr_" + d.id) + " ");
+    name.append(makeEl("span", "drpc", "+" + Math.round(d.bonus * 100) + "%"));
+    tx.append(name, makeEl("p", "", tr("drd_" + d.id)));
     const b = makeEl("button", "buy", tr(active ? "dr_on" : "dr_off"));
     b.setAttribute("role", "switch");
     b.setAttribute("aria-checked", String(active));
-    b.setAttribute("aria-label", tr("dr_" + d.id));
+    b.setAttribute("aria-label", tr("dr_" + d.id) + " +" + Math.round(d.bonus * 100) + "% " + tr("dr_coins"));
     b.addEventListener("click", () => {
       toggleDare(d.id);
       sfx[daresChosen().includes(d.id) ? "warn" : "click"]();
-      renderDares();
+      rerender();
     });
     card.append(tx, b);
     list.append(card);
   }
   const n = darePercent(on);
   list.append(makeEl("p", "phint dr-total", n ? format("dr_total", { n }) : tr("dr_none")));
-}
-
-/** The home screen's button: "Sfizi", with the bonus when some are on. */
-export function showDaresButton() {
-  const b = $("daresbtn");
-  if (!b) return;
-  const n = darePercent(daresChosen());
-  b.textContent = tr("dr_btn") + (n ? " +" + n + "%" : "");
-  b.classList.toggle("on", n > 0);
-  if (!$("dares").hidden) renderDares();
 }

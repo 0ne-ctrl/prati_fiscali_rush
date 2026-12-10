@@ -1,9 +1,11 @@
-// Controls: drag left and right to steer, swipe up or down to change lane; arrow keys or WASD on a
+// Controls: drag left and right to steer, swipe up or down to change lane, a firm swipe forward while waiting at a
+// red light runs it (right arrow twice on a keyboard, encounters/red-run.js); arrow keys or WASD on a
 // keyboard, P or Escape to pause (on a phone: the pause button under the HUD, wired in ui/screens.js), H for the
 // horn (on a phone: the horn button on the right, ui/horn-button.js).
 import { sfx } from "../audio/sfx.js";
 import { W, cab } from "../core/screen.js";
 import { clamp } from "../core/util.js";
+import { redRunDrag, redRunKey } from "../encounters/red-run.js";
 import { honkHorn } from "../powerups/horn.js";
 import { setPause } from "./loop.js";
 import { game, hint, player } from "./state.js";
@@ -20,7 +22,7 @@ const fingers = new Map();
 export function initInput() {
   cab.addEventListener("pointerdown", (e) => {
     if (game.screen !== "play" && game.screen !== "count") return;
-    fingers.set(e.pointerId, { lx: e.clientX, sx0: e.clientX, sy0: e.clientY });
+    fingers.set(e.pointerId, { lx: e.clientX, ly: e.clientY, sx0: e.clientX, sy0: e.clientY });
     try {
       cab.setPointerCapture(e.pointerId);
     } catch {}
@@ -33,12 +35,16 @@ export function initInput() {
     if (hint.id || game.paused) {
       player.ftx = null;
       f.lx = f.sx0 = e.clientX;
-      f.sy0 = e.clientY;
+      f.ly = f.sy0 = e.clientY;
       return;
     }
     // the finger moves a target; the car heads for it at keyboard speed (see updateSteering)
+    const move = (((e.clientX - f.lx) * W) / cab.clientWidth) * 1.5;
+    // a firm push forward at a red runs it (encounters/red-run.js); the up and down part tells it from a lane swipe
+    redRunDrag(f, move, (((e.clientY - f.ly) * W) / cab.clientWidth) * 1.5, e.timeStamp);
+    f.ly = e.clientY;
     if (player.ftx === null) player.ftx = player.tx;
-    player.ftx = clamp(player.ftx + (((e.clientX - f.lx) * W) / cab.clientWidth) * 1.5, 24, W - 24);
+    player.ftx = clamp(player.ftx + move, 24, W - 24);
     f.lx = e.clientX;
     const dy = e.clientY - f.sy0,
       dx = e.clientX - f.sx0;
@@ -57,6 +63,7 @@ export function initInput() {
       e.preventDefault();
     }
     if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") {
+      if (!e.repeat) redRunKey(e.timeStamp); // twice quickly at a red runs it
       game.steerKey = 1;
       e.preventDefault();
     }

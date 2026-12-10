@@ -31,6 +31,9 @@ import { paxOver, paxReset } from "../passengers/passengers.js";
 import { applyLang, showWallet } from "../ui/screens.js";
 import { playerCar } from "../vehicles/vehicles.js";
 import { rebuildScenery } from "../world/scenery.js";
+import { refreshUnlocks } from "../progress/unlocks.js";
+import { showCityNews } from "../ui/city-news.js";
+import { refreshFestival } from "../world/festivals.js";
 import { startZone, zoneIndexAt, zoneStart } from "../world/zones.js";
 
 // when the game-over panel opened: its buttons ignore taps for a moment (a thumb still steering would hit one)
@@ -271,6 +274,11 @@ export function gameOver({ quiet = false } = {}) {
   storeSave();
   settleBet(); // the cousin's bet (progress/bet.js): paid into the wallet before it is shown
   progress.runEnd({ score, earned });
+  // the city's ladder (progress/unlocks.js): what this run has opened, on the screen now and at the next start
+  // (not on a run left from the pause menu: the ladder climbs at a real game over, where its card can be read)
+  const fresh = quiet ? [] : refreshUnlocks();
+  if (fresh.includes("festivals")) refreshFestival();
+  showCityNews(fresh);
   $("o-coins").textContent = "+" + earned;
   showExtrasOverB();
   $("o-wallet").textContent = save.coins;

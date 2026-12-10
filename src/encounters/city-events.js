@@ -22,6 +22,7 @@ import { tr } from "../i18n/index.js";
 import { outlined } from "../render/outline.js";
 import { SHIRT, SKIN } from "../render/props.js";
 import { playerCar } from "../vehicles/vehicles.js";
+import { unlocked } from "../progress/unlocks.js";
 
 export const CITY_EVENTS = ["works", "carfree"];
 export const isCityEvent = (k) => k === "works" || k === "carfree";
@@ -57,10 +58,13 @@ const K = Object.fromEntries(
   }).map(([k, v]) => [k, hex(v)]),
 );
 
-/** Which event comes next: any of the five (the roadworks never while a passenger needs the far lane's stops). */
+/** Which event comes next: any of the five (the roadworks never while a passenger needs the far lane's stops; these
+ *  two only once they have joined the game on the city's ladder, progress/unlocks.js). */
 export function pickEventKind() {
-  const kinds = ["derby", "strike", "market", "carfree"];
-  if (taxi.pax.st === "none") kinds.push("works");
+  const kinds = ["derby", "strike", "market"],
+    city = unlocked("cityEvents");
+  if (city) kinds.push("carfree");
+  if (city && taxi.pax.st === "none") kinds.push("works");
   return pick(kinds);
 }
 

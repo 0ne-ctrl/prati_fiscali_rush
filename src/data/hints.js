@@ -12,8 +12,9 @@ export const HINT_IDS = [
   "bossL",
   "bossC",
   "boss",
-  // traffic lights and the road events
+  // traffic lights (and running a red on purpose, encounters/red-run.js) and the road events
   "light",
+  "redRun",
   "derby",
   "strike",
   "market",

@@ -1,11 +1,13 @@
 // "Er Vigile", the traffic warden on duty. At some traffic lights a vigile stands on the far pavement just past the
-// stop line, under a "no horn" sign, from the moment the light comes into view. While he can see you (from when
-// he is on screen until you have driven past him) honking the horn is a fine, and so is driving past him in turbo.
-// The fine ("multa") comes out of the coins of this run, never below zero. With a passenger on board you get away
-// with it: "È un'emergenza!", and he waves you through. One fine per vigile at most.
+// stop line, under a "no horn" sign, from the moment the light comes into view. Running his red light on purpose
+// (encounters/red-run.js) is his big fine. While he can see you (from when he is on screen until you have driven
+// past him) honking the horn is a small one, and driving past him in turbo a middling one. The fine ("multa")
+// comes out of the coins of this run, never below zero. With a passenger on board you get away with it: "È
+// un'emergenza!", and he waves you through. One fine per vigile, except that running his red is always fined.
 //
-// (Running a red is not possible in this game: the car always brakes to the stop line by itself. The horn is the
-// temptation instead: the car waits at the red under the birds, and the horn is what sends them away.)
+// (The red is the temptation: the car waits at it under the birds, and running it or honking them away are the
+// ways out. The horn's fine is the lighter one, since the horn is a power you charge up, and is what new players
+// reach for: a nudge, not a punishment. Running the red is a choice you make in front of him, so it costs most.)
 import { hex } from "../../third_party/pixelfx/src/core/index.js";
 import { sfxA } from "../audio/sfx-a.js";
 import { W, fill, painter } from "../core/screen.js";
@@ -18,9 +20,11 @@ import { game, player, run, taxi, turbo, tutorial, world } from "../game/state.j
 import { tr } from "../i18n/index.js";
 import { outlined } from "../render/outline.js";
 import { SKIN } from "../render/props.js";
+import { unlocked } from "../progress/unlocks.js";
 
-/** Coins a fine costs (at most what the run has collected). */
-export const FINE = 20;
+/** Coins each fine costs (at most what the run has collected): running his red, turbo past him, the horn. */
+export const FINES = { red: 30, speed: 20, horn: 10 };
+const WHY = { red: "vg_whyRed", speed: "vg_whySpeed", horn: "vg_whyHorn" };
 /** Chance that a traffic light has a vigile, once the run is past VIGILE_FROM metres. */
 const VIGILE_CHANCE = 0.4;
 const VIGILE_FROM = 450;
@@ -53,8 +57,9 @@ export function updateVigile(dt, playing) {
     // a new traffic light: is a vigile on duty at this one?
     for (const o of world.obstacles) {
       if (o.k !== "light" || o.vg !== undefined) continue;
-      o.vg = !vigile.cur && run.meters > VIGILE_FROM && random() < VIGILE_CHANCE ? 1 : 0;
-      if (o.vg) vigile.cur = { x: o.x + OFFSET, done: false, pose: "idle", poseT: 0, shown: false };
+      // (once he has joined the game on the city's ladder, progress/unlocks.js)
+      o.vg = !vigile.cur && unlocked("vigile") && run.meters > VIGILE_FROM && random() < VIGILE_CHANCE ? 1 : 0;
+      if (o.vg) vigile.cur = { x: o.x + OFFSET, done: false, pose: "idle", poseT: 0, shown: false, light: o };
     }
   }
   const v = vigile.cur;
@@ -81,6 +86,14 @@ export function vigileHeardHorn() {
   if (vigileWatching() && game.screen === "play") caught("horn");
 }
 
+/** The red light `light` has just been run on purpose (encounters/red-run.js): his own, he fines it. */
+export function vigileSawRed(light) {
+  const v = vigile.cur;
+  if (!v || v.light !== light || v.red || v.x < player.x - 6 || game.screen !== "play") return;
+  v.red = true;
+  caught("red");
+}
+
 function caught(why) {
   const v = vigile.cur;
   v.done = true;
@@ -99,11 +112,11 @@ function caught(why) {
     return;
   }
   v.pose = "fine";
-  const n = Math.min(FINE, Math.max(0, run.coins));
+  const n = Math.min(FINES[why], Math.max(0, run.coins));
   run.coins -= n;
   world.popups.push(
     { x: W / 2, y: 80, s: tr("vg_fine"), t: 1.8, c: hex("#ff5a4a"), big: 1 },
-    { x: W / 2, y: 98, s: tr(why === "horn" ? "vg_whyHorn" : "vg_whySpeed"), t: 1.8, c: COL.cream },
+    { x: W / 2, y: 98, s: tr(WHY[why]), t: 1.8, c: COL.cream },
     { x, y: Y.road - 40, s: n ? "-" + n : tr("vg_broke"), t: 1.6, c: n ? hex("#ff8a6a") : COL.cream },
   );
   sfxA.vigile();

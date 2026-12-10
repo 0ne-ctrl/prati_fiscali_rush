@@ -14,6 +14,7 @@ import { progress } from "../game/progress-setup.js";
 import { addFx, game, player, run, tutorial, world } from "../game/state.js";
 import { tr } from "../i18n/index.js";
 import { addSticker, album, drawSticker, stickerRarity, storeAlbum } from "./stickers.js";
+import { unlocked } from "./unlocks.js";
 
 const packets = { at: 0, found: [], dups: 0, dupCoins: 0 };
 /** What this run found: new stickers (ids), and duplicates with the coins they paid. */
@@ -28,7 +29,7 @@ export function resetStickerRun() {
 
 /** Every step of a run: lays a packet on the road now and then. */
 export function spawnStickerPacket(playing) {
-  if (!playing || tutorial.step >= 0 || run.meters < packets.at) return;
+  if (!playing || tutorial.step >= 0 || run.meters < packets.at || !unlocked("stickers")) return;
   packets.at = run.meters + rnd(850, 1450);
   world.items.push({ x: game.scroll + W + 20, k: "sticker", ph: rnd(0, 6), lane: random() < 0.5 ? 0 : 1 });
 }

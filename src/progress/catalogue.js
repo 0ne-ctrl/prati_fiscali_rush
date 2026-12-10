@@ -2,6 +2,7 @@
 // missions: three a day (one easy, one medium, one hard), the same for everyone on the same date.
 // scope "run" = in a single run (the best run of the day counts), "day" = added up over the day's runs.
 // key: what is measured (see runVal / the day counters). fmt "m" shows metres / km.
+// need: the feature of the city's ladder (progress/unlocks.js) it needs; not offered while that is still closed.
 export const MISSIONS = [
   { id: "dodge", scope: "day", key: "dodged", n: [40, 100, 200] },
   { id: "dodgeR", scope: "run", key: "dodged", n: [25, 50, 90] },
@@ -13,8 +14,8 @@ export const MISSIONS = [
   { id: "zones", scope: "run", key: "zone", n: [1, 2, 3] },
   { id: "streak", scope: "run", key: "streakMax", n: [15, 30, 50] },
   { id: "corn", scope: "day", key: "corn", n: [2, 4, 7] },
-  { id: "wash", scope: "day", key: "wash", n: [1, 2, 4] },
-  { id: "power", scope: "day", key: "power", n: [1, 3, 5] },
+  { id: "wash", scope: "day", key: "wash", n: [1, 2, 4], need: "wash" },
+  { id: "power", scope: "day", key: "power", n: [1, 3, 5], need: "powers" },
   { id: "red", scope: "day", key: "red", n: [2, 4, 7] },
   { id: "rain", scope: "day", key: "rainM", n: [250, 600, 1200], fmt: "m" },
   { id: "night", scope: "day", key: "nightM", n: [300, 800, 1500], fmt: "m" },
@@ -22,18 +23,18 @@ export const MISSIONS = [
   { id: "sponge", scope: "day", key: "sponge", n: [2, 4, 7] },
   // drive in a zone you have already reached (only offered once it is unlocked as a start)
   { id: "zoneM", scope: "day", key: "z", n: [300, 700, 1200], fmt: "m", zone: true },
-  { id: "pax", scope: "day", key: "pax", n: [1, 3, 5] },
-  { id: "boss", scope: "day", key: "boss", n: [1, 2, 4] },
-  { id: "bossR", scope: "run", key: "bossRun", n: [1, 2, 3] },
-  { id: "event", scope: "day", key: "events", n: [1, 2, 3] },
-  { id: "near", scope: "day", key: "near", n: [10, 25, 50] },
-  { id: "nearC", scope: "run", key: "nearMax", n: [3, 4, 6] },
+  { id: "pax", scope: "day", key: "pax", n: [1, 3, 5], need: "pax" },
+  { id: "boss", scope: "day", key: "boss", n: [1, 2, 4], need: "boss" },
+  { id: "bossR", scope: "run", key: "bossRun", n: [1, 2, 3], need: "boss" },
+  { id: "event", scope: "day", key: "events", n: [1, 2, 3], need: "events" },
+  { id: "near", scope: "day", key: "near", n: [10, 25, 50], need: "combo" },
+  { id: "nearC", scope: "run", key: "nearMax", n: [3, 4, 6], need: "combo" },
   /* feature group A */
-  { id: "coatto", scope: "day", key: "coatto", n: [1, 2, 4] },
+  { id: "coatto", scope: "day", key: "coatto", n: [1, 2, 4], need: "coatto" },
   /* feature group B: thieving gulls scared off, stickers found, distance driven with dares */
-  { id: "gull", scope: "day", key: "gullScare", n: [1, 2, 4] },
-  { id: "sticker", scope: "day", key: "sticker", n: [1, 2, 3] },
-  { id: "dare", scope: "day", key: "dareM", n: [500, 1500, 3000], fmt: "m" },
+  { id: "gull", scope: "day", key: "gullScare", n: [1, 2, 4], need: "gull" },
+  { id: "sticker", scope: "day", key: "sticker", n: [1, 2, 3], need: "stickers" },
+  { id: "dare", scope: "day", key: "dareM", n: [500, 1500, 3000], fmt: "m", need: "dares" },
 ];
 // rewards: rebalanced with the rest of the economy (a normal 1 km run earns about 60-80 coins). These are the base
 // amounts: they grow with the longest run so far, up to three times at 8 km (200 a day up to 600), so the missions
@@ -43,23 +44,24 @@ export const M_REWARD = [20, 40, 80],
 /** A mission reward: base (from M_REWARD or M_ALL) scaled by the longest run so far, in metres; steps of 5 coins. */
 export const missionReward = (base, bestM) => Math.round((base * (1 + Math.min(2, (bestM || 0) / 4000))) / 5) * 5;
 
-// trophies: tiers (bronze, silver, gold) or one special medal. val(): the number it measures.
+// trophies: tiers (bronze, silver, gold) or one special medal. val(): the number it measures. need: as for the
+// missions; while it is closed the Progress screen says when it comes instead of showing a bar that cannot move.
 export const TROPHIES = [
   { id: "dodge", n: [100, 1000, 5000], val: (P) => P.s.dodged },
   { id: "km", n: [5000, 25000, 100000], fmt: "m", val: (P) => P.s.m },
   { id: "run", n: [1000, 2500, 5000], fmt: "m", val: (P) => P.s.bestM },
   { id: "score", n: [2000, 5000, 10000], val: (P) => P.s.best },
   { id: "streak", n: [25, 50, 100], val: (P) => P.s.streak },
-  { id: "near", n: [50, 500, 2500], val: (P) => P.s.near },
+  { id: "near", n: [50, 500, 2500], val: (P) => P.s.near, need: "combo" },
   { id: "coins", n: [300, 1500, 6000], val: (P) => P.s.coins },
   { id: "corn", n: [10, 50, 200], val: (P) => P.s.corn },
   { id: "runs", n: [10, 50, 200], val: (P) => P.s.runs },
   { id: "clean", n: [500, 1000, 2000], fmt: "m", val: (P) => P.s.bestClean },
-  { id: "wash", n: [3, 15, 50], val: (P) => P.s.wash + P.s.polish },
-  { id: "power", n: [5, 30, 100], val: (P) => P.s.power },
-  { id: "pax", n: [5, 25, 100], val: (P) => P.s.pax },
-  { id: "boss", n: [1, 10, 40], val: (P) => P.s.boss },
-  { id: "events", n: [3, 15, 50], val: (P) => P.s.events },
+  { id: "wash", n: [3, 15, 50], val: (P) => P.s.wash + P.s.polish, need: "wash" },
+  { id: "power", n: [5, 30, 100], val: (P) => P.s.power, need: "powers" },
+  { id: "pax", n: [5, 25, 100], val: (P) => P.s.pax, need: "pax" },
+  { id: "boss", n: [1, 10, 40], val: (P) => P.s.boss, need: "boss" },
+  { id: "events", n: [3, 15, 50], val: (P) => P.s.events, need: "events" },
   { id: "red", n: [10, 50, 150], val: (P) => P.s.red },
   { id: "jump", n: [10, 50, 200], val: (P) => P.s.jump },
   { id: "night", n: [1000, 5000, 20000], fmt: "m", val: (P) => P.s.nightM },
@@ -70,23 +72,24 @@ export const TROPHIES = [
   { id: "garage", n: [1], val: (P, A) => (A.allCars() ? 1 : 0), special: 1 },
   { id: "maxup", n: [1], val: (P, A) => (A.allUpgrades() ? 1 : 0), special: 1 },
   { id: "lastglass", n: [500], fmt: "m", val: (P) => P.s.bestLast, special: 1 },
-  { id: "polish", n: [5], val: (P) => P.s.polish, special: 1 },
-  { id: "bossP", n: [1], val: (P) => P.s.bossP, special: 1 },
-  { id: "emperor", n: [4], val: (P) => Object.keys(P.s.bossIds || {}).length, special: 1 },
+  { id: "polish", n: [5], val: (P) => P.s.polish, special: 1, need: "wash" },
+  { id: "bossP", n: [1], val: (P) => P.s.bossP, special: 1, need: "boss" },
+  { id: "emperor", n: [4], val: (P) => Object.keys(P.s.bossIds || {}).length, special: 1, need: "boss" },
   { id: "roman", n: [1500], fmt: "m", val: (P) => P.s.bestRoman, special: 1 },
   /* feature group A */
-  { id: "coatto", n: [1, 10, 50], val: (P) => P.s.coatto },
-  { id: "nasone", n: [1, 10, 40], val: (P) => P.s.nasone },
-  { id: "cugino", n: [1, 5, 20], val: (P) => P.s.betWin },
-  { id: "emerg", n: [1], val: (P) => P.s.emerg, special: 1 },
-  { id: "polOk", n: [1], val: (P) => P.s.polOk, special: 1 },
+  { id: "coatto", n: [1, 10, 50], val: (P) => P.s.coatto, need: "coatto" },
+  { id: "nasone", n: [1, 10, 40], val: (P) => P.s.nasone, need: "nasone" },
+  { id: "cugino", n: [1, 5, 20], val: (P) => P.s.betWin, need: "bet" },
+  { id: "emerg", n: [1], val: (P) => P.s.emerg, special: 1, need: "vigile" },
+  { id: "polOk", n: [1], val: (P) => P.s.polOk, special: 1, need: "quirky" },
   /* feature group B */
-  { id: "gull", n: [5, 25, 100], val: (P) => P.s.gullScare },
-  { id: "album", n: [4, 10, 16], val: (P, A) => (A.album ? A.album() : 0) },
-  { id: "dare", n: [2000, 10000, 40000], fmt: "m", val: (P) => P.s.dareM },
+  { id: "gull", n: [5, 25, 100], val: (P) => P.s.gullScare, need: "gull" },
+  { id: "album", n: [4, 10, 16], val: (P, A) => (A.album ? A.album() : 0), need: "stickers" },
+  { id: "dare", n: [2000, 10000, 40000], fmt: "m", val: (P) => P.s.dareM, need: "dares" },
   // drive at least 500 m during each of the three festivals
   {
     id: "feste",
+    need: "festivals",
     n: [3],
     val: (P) => ["carnevale", "nataleRoma", "ferragosto"].filter((id) => (P.s["fm_" + id] || 0) >= 500).length,
     special: 1,

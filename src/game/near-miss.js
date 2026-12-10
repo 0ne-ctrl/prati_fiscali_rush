@@ -22,6 +22,7 @@ import { extrasCloseCall } from "./extras-a.js";
 import { Y, playerLane } from "./layout.js";
 import { progress } from "./progress-setup.js";
 import { addFx, game, nearMiss, player, run, shield, tutorial, world } from "./state.js";
+import { unlocked } from "../progress/unlocks.js";
 
 /** A dropping landing this many pixels or less outside the car's hit box is a close call. */
 export const NEAR_PX = 10;
@@ -37,7 +38,8 @@ const DODGE_SECONDS = 0.45; // obstacles: time until they would have touched the
 const DODGE_MIN_GAP = 14; // ... but never less than this many pixels, for slow traffic
 const DROP_ABOVE = 34; // droppings: this many pixels or less above the roof, and over the car
 
-const counts = () => game.screen === "play" && tutorial.step < 0 && shield.t <= 0;
+// (and once the combo has joined the game on the city's ladder, progress/unlocks.js)
+const counts = () => game.screen === "play" && tutorial.step < 0 && shield.t <= 0 && unlocked("combo");
 const obstacleLane = (o) => Math.round(o.lf ?? o.lane);
 // pixels between the car and an obstacle before they touch (the same box obstacles.js collides with)
 const gapTo = (o) => Math.abs(o.x - player.x) - (playerCar().hw + o.hw - 4);
@@ -78,6 +80,11 @@ export function obstacleWentBy(o) {
   if (!o.near || o.hit || gapTo(o) < 0 || o.x > player.x) return;
   o.near = 0;
   if (counts()) closeCall(player.x - playerCar().hw, Y.car - 10);
+}
+
+/** A crossing car at a red light run on purpose has gone by within a hair (encounters/red-run.js). */
+export function crossCloseCall(x, y) {
+  if (counts()) closeCall(x, y);
 }
 
 /** A hit (or a new run) breaks the combo. */

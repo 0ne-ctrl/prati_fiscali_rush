@@ -512,7 +512,7 @@ export const STRINGS = {
     px_like: "CHE VIDEO!",
     h_vigileT: "Er Vigile",
     h_vigile:
-      "Qui c'è il vigile, sotto il cartello <b>niente clacson</b>. Finché ti vede, se suoni o gli passi davanti col <b>turbo</b> è <b>multa</b>: perdi monete. Con un passeggero a bordo te la cavi: è un'emergenza!",
+      "Qui c'è il vigile, sotto il cartello <b>niente clacson</b>. Se gli <b>bruci il rosso</b> è una <b>multa salata</b>; se suoni o gli passi davanti col <b>turbo</b>, una più piccola. Con un passeggero a bordo te la cavi: è un'emergenza!",
     h_nasoneT: "Er nasone",
     h_nasone:
       "La fontanella romana sul marciapiede vicino. Passaci accanto nella <b>corsia vicina</b>: l'acqua ti sciacqua via <b>una cacca</b> dal vetro.",
@@ -531,8 +531,6 @@ export const STRINGS = {
     h_betT: "La scommessa",
     h_bet:
       "Hai scommesso col cugino: raggiungi l'obiettivo in questa corsa e ti paga il <b>doppio</b>. Se esci dalla corsa prima, la posta è persa.",
-    bt_btn: "Scommessa",
-    bt_btnOn: "Scommessa: {n}",
     bt_title: "La scommessa col cugino",
     bt_goal: "Che scommettiamo?",
     bt_stake: "Quanto ci metti?",
@@ -540,12 +538,9 @@ export const STRINGS = {
     bt_gZone: "Arriva a {z}",
     bt_gClean: "1 km di fila senza danni",
     bt_gNear: "{n} brividi in una corsa",
-    bt_ok: "Scommetti {n}!",
-    bt_none: "Lascia stare",
     bt_rule:
       "Se vinci il cugino ti dà il doppio, se perdi si tiene la posta (massimo {n}). La posta parte quando parte la corsa: se esci durante il 3-2-1 non perdi niente, dopo sì.",
     bt_poor: "Er cugino co' gli spiccioli nun ce gioca: servono almeno 10 monete.",
-    bt_poorBtn: "Servono 10 monete",
     bt_live: "SCOMMESSA:",
     bt_wonPop: "SCOMMESSA VINTA!",
     bt_czWinS1: "AH CUGI', MANNAGGIA A TE!",
@@ -587,7 +582,6 @@ export const STRINGS = {
     worksHit: "BIRILLI!",
     jogHit: "OCCHIO AR PODISTA!",
     carfreeEnd: "TORNANO LE MACCHINE",
-    dr_btn: "Sfizi",
     dr_title: "Sfizi",
     dr_hint:
       "Un handicap a scelta per le prossime corse: più è dura, più monete a fine corsa. Restano finché non li spegni.",
@@ -688,6 +682,56 @@ export const STRINGS = {
     /* review fixes */
     bt_off: "SCOMMESSA ANNULLATA: POCHE MONETE",
     /* end of review fixes */
+    /* progression: the city's unlock ladder (progress/unlocks.js, ui/city-news.js) and the "Before you start" sheet (ui/prep-sheet.js) */
+    pr_btn: "Prima di partire",
+    pr_diff: "Difficoltà",
+    pr_d_easy: "Meno piccioni e meno traffico, un vetro in più. Monete x0,7.",
+    pr_d_normal: "La Roma di tutti i giorni. Monete x1.",
+    pr_d_roman: "Più veloce, più piccioni, un vetro in meno. Monete x1,3.",
+    pr_sumBet: "scommessa {n}",
+    pr_betNone: "Niente",
+    pr_betOn: "Scommessa fatta: {n} monete su «{g}».",
+    pr_betOff: "Nessuna scommessa per la prossima corsa.",
+    pr_soon: "Arriva in città entro {n} corse.",
+    pr_soon1: "Arriva in città dopo la prossima corsa.",
+    pr_afterTut: "Arriva dopo il giro di prova.",
+    ul_title: "Novità in città!",
+    ul_more: "altre {n} novità",
+    ul_next: "Prossima novità entro {n} corse.",
+    ul_next1: "Prossima novità dopo la prossima corsa.",
+    ul_all: "Ora Roma è sveglia tutta quanta!",
+    ul_powers: "lo scudo e la moka turbo",
+    ul_horn: "il clacson",
+    ul_combo: "la combo da brivido",
+    ul_wash: "l'autolavaggio",
+    ul_pax: "i passeggeri",
+    ul_powerups: "Supertromba, tettuccio e super calamita",
+    ul_nasone: "er nasone",
+    ul_stickers: "le figurine di Roma",
+    ul_events: "derby, sciopero e mercato",
+    ul_festivals: "le feste di Roma",
+    ul_boss: "i boss di fine zona",
+    ul_coatto: "la modalità Coatto",
+    ul_bet: "la scommessa col cugino",
+    ul_gull: "il gabbiano ladro",
+    ul_quirky: "i passeggeri con carattere",
+    ul_vigile: "Er Vigile",
+    ul_cityEvents: "lavori Acea e domenica ecologica",
+    ul_dares: "gli sfizi",
+    dgCity: "La città si sveglia",
+    dgCityHint:
+      "Le novità arrivano una alla volta nelle prime corse. Tutto: sblocca tutto (come un giocatore esperto). Da capo: ricomincia la scala da zero corse. +1 gradino: la prossima novità, annunciata alla fine della corsa.",
+    dbu_all: "Tutto",
+    dbu_reset: "Da capo",
+    dbu_step: "+1 gradino",
+    /* end of progression */
+    /* red-light running (encounters/red-run.js, Er Vigile's red fine) */
+    h_redRunT: "Bruciare il rosso",
+    h_redRun:
+      "Fretta, o piovono cacche? Uno <b>swipe deciso in avanti</b> e passi col rosso (da tastiera: <b>→ due volte</b>). Occhio a chi <b>incrocia</b>: parti appena è passata una macchina. E se c'è il vigile, è multa.",
+    rr_go: "ROSSO BRUCIATO!",
+    vg_whyRed: "PASSATO COL ROSSO!",
+    /* end of red-light running */
   },
   en: {
     aria: "Game screen: a red car on a Roman street, pigeons overhead",
@@ -1198,7 +1242,7 @@ export const STRINGS = {
     px_like: "CONTENT!",
     h_vigileT: "Er Vigile",
     h_vigile:
-      "A traffic warden, under the <b>no horn</b> sign. While he can see you, honking or driving past him in <b>turbo</b> gets you a <b>fine</b>: you lose coins. With a passenger on board you get away with it: it's an emergency!",
+      "A traffic warden, under the <b>no horn</b> sign. <b>Run his red</b> and it's a <b>hefty fine</b>; honk or drive past him in <b>turbo</b> and it's a smaller one. With a passenger on board you get away with it: it's an emergency!",
     h_nasoneT: "Er nasone",
     h_nasone:
       "Rome's little drinking fountain, on the near pavement. Drive past it in the <b>near lane</b>: its water rinses <b>one dropping</b> off your windscreen.",
@@ -1217,8 +1261,6 @@ export const STRINGS = {
     h_betT: "The bet",
     h_bet:
       "You bet your cousin: reach the goal in this run and he pays you <b>double</b>. Leave the run early and the stake is gone.",
-    bt_btn: "Bet",
-    bt_btnOn: "Bet: {n}",
     bt_title: "Your cousin's bet",
     bt_goal: "What's the bet?",
     bt_stake: "How much?",
@@ -1226,12 +1268,9 @@ export const STRINGS = {
     bt_gZone: "Reach {z}",
     bt_gClean: "1 km in a row without damage",
     bt_gNear: "{n} close calls in one run",
-    bt_ok: "Bet {n}!",
-    bt_none: "Forget it",
     bt_rule:
       "Win and your cousin pays double, lose and he keeps the stake (at most {n}). The stake is taken when the run starts: leave during the 3-2-1 and you lose nothing, after that you do.",
     bt_poor: "Your cousin doesn't play for pocket change: you need at least 10 coins.",
-    bt_poorBtn: "You need 10 coins",
     bt_live: "BET:",
     bt_wonPop: "BET WON!",
     bt_czWinS1: "OH COME ON, COUSIN!",
@@ -1273,7 +1312,6 @@ export const STRINGS = {
     worksHit: "CONES!",
     jogHit: "MIND THE JOGGER!",
     carfreeEnd: "THE CARS ARE BACK",
-    dr_btn: "Dares",
     dr_title: "Dares",
     dr_hint:
       "Pick a handicap for your next runs: the harder it gets, the more coins at the end. They stay on until you turn them off.",
@@ -1374,5 +1412,55 @@ export const STRINGS = {
     /* review fixes */
     bt_off: "BET OFF: NOT ENOUGH COINS",
     /* end of review fixes */
+    /* progression: the city's unlock ladder (progress/unlocks.js, ui/city-news.js) and the "Before you start" sheet (ui/prep-sheet.js) */
+    pr_btn: "Before you start",
+    pr_diff: "Difficulty",
+    pr_d_easy: "Fewer birds and less traffic, one more windscreen. Coins x0.7.",
+    pr_d_normal: "Rome as it is every day. Coins x1.",
+    pr_d_roman: "Faster, more birds, one windscreen fewer. Coins x1.3.",
+    pr_sumBet: "bet {n}",
+    pr_betNone: "None",
+    pr_betOn: "Bet placed: {n} coins on “{g}”.",
+    pr_betOff: "No bet on the next run.",
+    pr_soon: "Comes to town within {n} runs.",
+    pr_soon1: "Comes to town after your next run.",
+    pr_afterTut: "Comes after the practice drive.",
+    ul_title: "New in town!",
+    ul_more: "{n} more new things",
+    ul_next: "Next surprise within {n} runs.",
+    ul_next1: "Next surprise after your next run.",
+    ul_all: "Now the whole of Rome is awake!",
+    ul_powers: "the shield and the moka turbo",
+    ul_horn: "the horn",
+    ul_combo: "the close-call combo",
+    ul_wash: "the car wash",
+    ul_pax: "passengers",
+    ul_powerups: "the air horn, pop-up roof and super magnet",
+    ul_nasone: "the nasone fountain",
+    ul_stickers: "Rome stickers",
+    ul_events: "derby, strike and market days",
+    ul_festivals: "Rome's festivals",
+    ul_boss: "the zone bosses",
+    ul_coatto: "Coatto mode",
+    ul_bet: "the cousin's bet",
+    ul_gull: "the thieving gull",
+    ul_quirky: "passengers with character",
+    ul_vigile: "Er Vigile, the traffic warden",
+    ul_cityEvents: "roadworks and car-free Sunday",
+    ul_dares: "dares",
+    dgCity: "The city wakes up",
+    dgCityHint:
+      "New things come one at a time over the first runs. All: everything open (as for a seasoned player). Restart: the ladder from zero runs. +1 step: the next new thing, announced at the end of the run.",
+    dbu_all: "All",
+    dbu_reset: "Restart",
+    dbu_step: "+1 step",
+    /* end of progression */
+    /* red-light running (encounters/red-run.js, Er Vigile's red fine) */
+    h_redRunT: "Running the red",
+    h_redRun:
+      "In a hurry, or raining droppings? A <b>firm swipe forward</b> takes you through on red (keyboard: <b>→ twice</b>). Mind the <b>cross traffic</b>: go just after a car has passed. And if the warden is there, it's a fine.",
+    rr_go: "RAN THE RED!",
+    vg_whyRed: "RAN A RED LIGHT!",
+    /* end of red-light running */
   },
 };

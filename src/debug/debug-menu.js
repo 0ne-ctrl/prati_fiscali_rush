@@ -54,6 +54,15 @@ import { DAY_LENGTH } from "../world/daylight.js";
 import { rebuildScenery } from "../world/scenery.js";
 import { OUTLINE_STYLES, outlineStyle } from "../render/outline.js";
 import { ZONES, ZONE_CYCLE, streetOf, zoneAt, zoneStart } from "../world/zones.js";
+import {
+  allUnlocked,
+  debugNextStep,
+  debugResetUnlocks,
+  debugUnlockAll,
+  forgetUnlocks,
+  unlockDebugLine,
+} from "../progress/unlocks.js";
+import { refreshFestival } from "../world/festivals.js";
 
 // debug: force a passenger, jump to the destination, and switch the difficulty
 function debugPassenger(type) {
@@ -339,6 +348,7 @@ function debugSaveAction(k) {
     game.best = 0;
     tutorial.seen = false;
     progress.reset();
+    forgetUnlocks();
     wipeWorkshop();
     forgetHints();
     forget(KEYS.save, KEYS.best, KEYS.tutorial);
@@ -560,6 +570,24 @@ export function renderDebugMenu() {
     ],
   ]);
   progress.dbg(grid);
+  // the city's ladder (progress/unlocks.js): everything open, back to the start, or one step up
+  const city = (fn) => () => {
+    fn();
+    refreshFestival();
+    applyLang();
+    sfx.click();
+    renderDebugMenu();
+  };
+  grid(
+    tr("dgCity") + " · " + unlockDebugLine(),
+    [
+      [tr("dbu_all"), city(() => debugUnlockAll(!allUnlocked())), allUnlocked()],
+      [tr("dbu_reset"), city(debugResetUnlocks)],
+      [tr("dbu_step"), city(debugNextStep)],
+    ],
+    tr("dgCityHint"),
+    3,
+  );
   workshopDebugGrid(grid);
   grid("", [
     [

@@ -7,6 +7,7 @@ import { COL } from "../data/palettes.js";
 import { settings } from "../data/settings.js";
 import { drawEncounterHud, drawEncounterRoad, drawEncounterSky } from "../encounters/index.js";
 import { drawEventLane } from "../encounters/road-events-draw.js";
+import { drawRedRun } from "../encounters/red-run.js";
 import { drawExtrasBack, drawExtrasFront, drawExtrasHud, drawUnderglow } from "../game/extras-a.js";
 import { drawAirB, drawFlyingB, drawSkyB, drawStreetB } from "../game/extras-b.js";
 import { Y, playerLane } from "../game/layout.js";
@@ -48,12 +49,14 @@ export function draw() {
   drawPaxStop();
   for (const f of world.effects) if (f.layer === "world") f.fx.draw(view.frame);
   for (const o of world.obstacles) if (o.k === "light") drawLight(o);
+  drawRedRun("street");
   drawMarkers();
   drawTurboLines();
   drawEncounterRoad();
   for (const l of [1, 0]) {
     drawItems(l);
     drawObs(l);
+    drawRedRun(l);
     drawEventLane(l);
     if (playerLane() === l) {
       drawUnderglow();
@@ -62,6 +65,7 @@ export function draw() {
     }
     drawWashFront(l);
   }
+  drawRedRun(-1);
   for (const b of world.birds) outlined(() => b.fx.draw(view.frame));
   drawEncounterSky();
   drawFlyingB();

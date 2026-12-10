@@ -11,6 +11,7 @@ import { KEYS, readJson, readText, writeJson } from "../core/storage.js";
 import { random } from "../core/util.js";
 import { settings } from "../data/settings.js";
 import { FESTIVAL_IDS, festivalOn, occurrence } from "./festival-dates.js";
+import { unlocked } from "../progress/unlocks.js";
 
 /**
  * season  the festival whose days these are (or the one forced by the debug menu), null out of season
@@ -33,7 +34,9 @@ export function normaliseFestStore(raw) {
 /** Works out the season for today (or the forced one) and switches the festival on or off to match. */
 export function refreshFestival(now = new Date()) {
   const forced = stored.force;
-  festival.season = forced === "none" ? null : forced || festivalOn(now);
+  // (out of the calendar until the festivals have joined the game on the city's ladder, progress/unlocks.js; the
+  // debug menu's forced one comes anyway)
+  festival.season = forced === "none" ? null : forced || (unlocked("festivals") ? festivalOn(now) : null);
   festival.occ = festival.season ? (forced ? "force-" : "") + occurrence(festival.season, now) : "";
   // on unless the player switched this very occurrence off
   const on = !!festival.season && !(stored.occ === festival.occ && stored.on === false);

@@ -17,12 +17,15 @@ import { brokenHorn, dareOn } from "../game/dares.js";
 import { Y } from "../game/layout.js";
 import { game, hint, horn, player, powerUps, run, spawn, tutorial, world } from "../game/state.js";
 import { tr } from "../i18n/index.js";
+import { unlocked } from "../progress/unlocks.js";
 
 // seconds in which the birds keep away after a honk
 export const HORN_SCARE = 2;
 
-/** Whether the horn can be used at all right now (on the road, the run going, not in the guided first drive). */
-export const hornUsable = () => game.screen === "play" && !game.paused && !hint.id && tutorial.step < 0;
+/** Whether the horn can be used at all right now (on the road, the run going, not in the guided first drive, and
+ *  once it has joined the game on the city's ladder, progress/unlocks.js). */
+export const hornUsable = () =>
+  game.screen === "play" && !game.paused && !hint.id && tutorial.step < 0 && unlocked("horn");
 
 /** Sends a bird off: much faster the way it was going, climbing out of the picture (see updateHorn). */
 export function scareBird(b) {

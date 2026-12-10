@@ -21,6 +21,7 @@ import { powerUpT } from "../powerups/road-powerups.js";
 import { outlined } from "../render/outline.js";
 import { drawSpecialItem } from "../render/powerups.js";
 import { playerCar } from "../vehicles/vehicles.js";
+import { unlocked } from "../progress/unlocks.js";
 
 // how long the dive takes, in seconds; it starts when the target is this many seconds from the car
 const DIVE = 0.55,
@@ -157,7 +158,9 @@ function snatch() {
 export function updateGullThief(dt, playing) {
   if (thief.ph === "off") {
     // (not with a boss about, nor in the roadworks, where one lane is closed)
-    if (!playing || tutorial.step >= 0 || bossFight.boss || roadEvent.current?.k === "works") return;
+    // (and only once it has joined the game on the city's ladder, progress/unlocks.js)
+    if (!playing || tutorial.step >= 0 || bossFight.boss || roadEvent.current?.k === "works" || !unlocked("gull"))
+      return;
     if (run.meters < thief.nextAt - 400) return;
     // a maritozzo just coming on to the road is the best target of all; otherwise, when due, coins
     const treat = world.items.find((it) => it.k === "cornetto" && !it.dead && itemX(it) > W);

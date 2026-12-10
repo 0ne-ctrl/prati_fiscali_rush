@@ -5,13 +5,14 @@
 //
 // Fair play: the stake is taken when the countdown ends and the run really begins (leaving during the 3-2-1 costs
 // nothing, like the umbrella); from then on leaving the run, closing the page or crashing loses it. The guided
-// first drive never takes a bet (the button only shows once it has been driven, and the bet waits for a real
+// first drive never takes a bet (the sheet offers it only once it has been driven, and the bet waits for a real
 // countdown). The stake is capped (BET_STAKES) and never more than the wallet. The bet is for one run only, and is
-// settled on the game-over screen (game/flow.js calls settleBet).
+// settled on the game-over screen (game/flow.js calls settleBet). It is placed on the home screen's "Before you
+// start" sheet (ui/prep-sheet.js), once it has joined the game on the city's ladder (progress/unlocks.js).
 import { sfxA } from "../audio/sfx-a.js";
 import { sfx } from "../audio/sfx.js";
 import { initAudio } from "../audio/synth.js";
-import { $ } from "../core/dom.js";
+import { $, makeEl } from "../core/dom.js";
 import { W } from "../core/screen.js";
 import { pick } from "../core/util.js";
 import { COL } from "../data/palettes.js";
@@ -20,6 +21,7 @@ import { buzz } from "../device/device.js";
 import { progress } from "../game/progress-setup.js";
 import { game, nearMiss, run, tutorial, world } from "../game/state.js";
 import { format, tr } from "../i18n/index.js";
+import { showPrepButton } from "../ui/prep-sheet.js";
 import { showWallet } from "../ui/screens.js";
 import { ZONES, startZone } from "../world/zones.js";
 
@@ -87,7 +89,7 @@ function takeStake() {
     // (the wallet emptied since the bet was placed, in the shop or the workshop): no bet, and the cousin says so
     bet.goal = null;
     bet.stake = 0;
-    showBet();
+    showPrepButton();
     world.popups.push({ x: W / 2, y: 122, s: tr("bt_off"), t: 2.2, c: COL.cream, queue: "bet" });
     return;
   }
@@ -134,7 +136,7 @@ export function settleBet() {
   }
   bet.goal = null;
   bet.stake = 0;
-  showBet();
+  showPrepButton();
   if (line) {
     line.className = "obet " + (won ? "won" : "lost");
     line.textContent = format(won ? "bt_oWon" : "bt_oLost", { n }) + " " + tr(pick(won ? CZ_WIN : CZ_LOSE));
@@ -147,106 +149,73 @@ const CZ_TEASE = ["bt_czTease1", "bt_czTease2", "bt_czTease3"],
   CZ_WIN = ["bt_czWin1", "bt_czWin2", "bt_czWin3"],
   CZ_LOSE = ["bt_czLose1", "bt_czLose2", "bt_czLose3"];
 
-// ---- the home screen's button and the bet sheet ----
+// ---- the bet's section of the "Before you start" sheet (ui/prep-sheet.js) ----
 
-/** The home screen's bet button: only once the guided first drive is done; gold while a bet is placed. */
-export function showBet() {
-  const b = $("betbtn");
-  if (!b) return;
-  b.hidden = !tutorial.seen;
-  b.textContent = bet.goal ? format("bt_btnOn", { n: bet.stake }) : tr("bt_btn");
-  b.classList.toggle("on", !!bet.goal);
-}
-
-// what is picked on the sheet before "Bet!" confirms it
+// the goal picked before a stake places the bet, and the cousin's line for this visit to the sheet
 let pickGoal = "zone",
-  pickStake = BET_STAKES[0],
   tease = CZ_TEASE[0];
+/** The sheet has just been opened: the cousin says something new. */
+export const newBetTease = () => (tease = pick(CZ_TEASE));
 
-function renderSheet() {
-  $("bet-cz").textContent = tr(tease);
-  const goals = $("bet-goals"),
-    stakes = $("bet-stakes");
-  goals.textContent = "";
-  stakes.textContent = "";
+/**
+ * Writes the bet's section into `list`. Everything takes effect at once (the sheet has no "confirm"): a stake places
+ * the bet on the goal picked, a goal changes a bet already placed, "No bet" calls it off. Closing the sheet keeps it.
+ * rerender(): draws the sheet again after a change.
+ */
+export function betSection(list, rerender) {
+  list.append(makeEl("p", "betcz", tr(tease)));
+  if (bet.goal) pickGoal = bet.goal;
+  list.append(makeEl("p", "prsub", tr("bt_goal")));
+  const goals = makeEl("div", "betgoals");
   for (const g of BET_GOALS) {
-    const b = document.createElement("button");
-    b.className = "zbtn" + (g === pickGoal ? " sel" : "");
-    b.textContent = goalText(g);
+    const b = makeEl("button", "zbtn" + (g === pickGoal ? " sel" : ""), goalText(g));
     b.setAttribute("aria-pressed", String(g === pickGoal));
     b.addEventListener("click", () => {
       pickGoal = g;
+      if (bet.goal) bet.goal = g;
       sfx.click();
-      renderSheet();
+      rerender();
     });
     goals.append(b);
   }
-  const poor = save.coins < BET_STAKES[0];
-  if (pickStake > save.coins) pickStake = [...BET_STAKES].reverse().find((s) => s <= save.coins) || BET_STAKES[0];
-  for (const s of BET_STAKES) {
-    const b = document.createElement("button");
-    b.className = "zbtn" + (s === pickStake ? " sel" : "");
-    b.textContent = s + " " + tr("bt_coins");
-    b.disabled = s > save.coins;
-    b.setAttribute("aria-pressed", String(s === pickStake));
-    b.addEventListener("click", () => {
-      pickStake = s;
-      sfx.click();
-      renderSheet();
-    });
-    stakes.append(b);
-  }
-  $("bet-hint").textContent = poor ? tr("bt_poor") : format("bt_rule", { n: BET_STAKES[BET_STAKES.length - 1] });
-  const ok = $("bet-ok");
-  ok.disabled = poor;
-  ok.textContent = poor ? tr("bt_poorBtn") : format("bt_ok", { n: pickStake });
-}
-
-function openSheet() {
-  initAudio();
-  sfx.click();
-  if (bet.goal) {
-    pickGoal = bet.goal;
-    pickStake = bet.stake;
-  }
-  tease = pick(CZ_TEASE);
-  renderSheet();
-  $("title").hidden = true;
-  $("bet").hidden = false;
-  $("bet-ok").focus({ preventScroll: true });
-}
-function closeSheet() {
-  if ($("bet").hidden) return;
-  $("bet").hidden = true;
-  $("title").hidden = false;
-  showBet();
-  $("go").focus({ preventScroll: true });
-}
-
-/** Closes the bet sheet leaving the bet as it was (the Android back button, device/session.js). */
-export function closeBetSheet() {
-  sfx.click();
-  closeSheet();
-}
-
-export function initBet() {
-  if (!$("betbtn")) return;
-  $("betbtn").addEventListener("click", openSheet);
-  $("bet").addEventListener("pointerdown", (e) => e.stopPropagation());
-  $("bet-ok").addEventListener("click", () => {
-    if (save.coins < BET_STAKES[0]) return;
-    bet.goal = pickGoal;
-    bet.stake = Math.min(pickStake, save.coins);
-    sfxA.bet();
-    closeSheet();
-  });
-  $("bet-no").addEventListener("click", () => {
+  list.append(goals);
+  list.append(makeEl("p", "prsub", tr("bt_stake")));
+  const poor = save.coins < BET_STAKES[0],
+    stakes = makeEl("div", "betstakes");
+  const none = makeEl("button", "zbtn" + (bet.goal ? "" : " sel"), tr("pr_betNone"));
+  none.setAttribute("aria-pressed", String(!bet.goal));
+  none.addEventListener("click", () => {
     bet.goal = null;
     bet.stake = 0;
     sfx.click();
-    closeSheet();
+    rerender();
   });
-  showBet();
+  stakes.append(none);
+  for (const n of BET_STAKES) {
+    const on = !!bet.goal && bet.stake === n,
+      b = makeEl("button", "zbtn" + (on ? " sel" : ""), String(n));
+    b.disabled = n > save.coins;
+    b.setAttribute("aria-pressed", String(on));
+    b.setAttribute("aria-label", n + " " + tr("bt_coins"));
+    b.addEventListener("click", () => {
+      if (save.coins < n) return;
+      bet.goal = pickGoal;
+      bet.stake = n;
+      initAudio();
+      sfxA.bet();
+      rerender();
+    });
+    stakes.append(b);
+  }
+  list.append(stakes);
+  list.append(
+    makeEl(
+      "p",
+      "prstate" + (bet.goal ? " on" : ""),
+      bet.goal ? format("pr_betOn", { n: bet.stake, g: goalText(bet.goal) }) : tr("pr_betOff"),
+    ),
+  );
+  list.append(makeEl("p", "dhint", poor ? tr("bt_poor") : format("bt_rule", { n: BET_STAKES[BET_STAKES.length - 1] })));
 }
 
 /** Debug: the bet in one line. */

@@ -5,6 +5,7 @@ import { clamp, keepIf } from "../core/util.js";
 
 import { updateEncounters } from "../encounters/index.js";
 import { eventSpeedFactor } from "../encounters/road-events.js";
+import { redRunLaunch } from "../encounters/red-run.js";
 import { spawnBirds, updateBirds } from "../entities/birds.js";
 import { updateDroppings } from "../entities/droppings.js";
 import { closingSpeed, redLight, updateObs } from "../entities/obstacles.js";
@@ -72,7 +73,8 @@ function updateSpeed(dt, playing) {
     let target = cruiseSpeed(run.meters) * (turbo.t > 0 ? TURBO_SPEED : 1) * difficulty().speed * eventSpeedFactor();
     const rl = redLight();
     if (rl) {
-      // brake to the stop line; once stopped the car stays put until green, so you can drive back and dodge freely
+      // brake to the stop line; once stopped the car stays put until green (or until you run the red on purpose,
+      // encounters/red-run.js), so you can drive back and dodge freely
       if (rl.stopped) target = 0;
       else {
         const d = rl.x - (player.x + playerCar().hw + 12);
@@ -83,7 +85,8 @@ function updateSpeed(dt, playing) {
         }
       }
     }
-    game.speed += (target - game.speed) * Math.min(1, dt * 3);
+    // (harder off the line after running a red on purpose, encounters/red-run.js)
+    game.speed += (target - game.speed) * Math.min(1, dt * (redRunLaunch() ? 5 : 3));
   } else if (game.screen === "dying") {
     game.speed = Math.max(0, game.speed - 110 * dt);
     run.dyingT -= dt;

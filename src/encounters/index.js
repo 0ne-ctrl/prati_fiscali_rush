@@ -1,6 +1,6 @@
 // Encounters: the zone bosses and the special road events (derby, strike, market). This module
 // decides when one starts and runs whichever is on; boss.js and road-events.js hold their rules, the *-draw.js
-// files their pictures.
+// files their pictures. It also runs the side street's traffic at red lights (red-run.js).
 import { hex } from "../../third_party/pixelfx/src/core/index.js";
 import { initAudio } from "../audio/synth.js";
 import { W, fill, painter } from "../core/screen.js";
@@ -11,6 +11,7 @@ import { drawBoss, drawBossWarn } from "./boss-draw.js";
 import { BOSS_LEAD_IN, bossComesInZone, startBoss, updateBoss } from "./boss.js";
 import { pickEventKind } from "./city-events.js";
 import { drawPickets } from "./road-events-draw.js";
+import { resetRedRun, updateRedRun } from "./red-run.js";
 import { EVENT_LENGTH, endEvent, startEvent, updateEvent } from "./road-events.js";
 import { setPause } from "../game/loop.js";
 import { bossFight, game, player, powerUps, roadEvent, run, spawn, tutorial, world, zone } from "../game/state.js";
@@ -19,6 +20,7 @@ import { POWER_UPS, powerUpT, spawnRoadPowerUp, updateRoadPowerUps } from "../po
 import { refillHorn } from "../powerups/horn.js";
 import { drawCaffe } from "../render/powerups.js";
 import { ZONES, ZONE_CYCLE, zoneAt } from "../world/zones.js";
+import { unlocked } from "../progress/unlocks.js";
 
 export function resetEncounters() {
   bossFight.boss = null;
@@ -29,6 +31,7 @@ export function resetEncounters() {
   for (const k in powerUpT) powerUpT[k] = 0;
   powerUps.hornRing = 0;
   powerUps.coffeeT = 0;
+  resetRedRun();
 }
 export function updateEncounters(dt) {
   const playing = game.screen === "play";
@@ -39,8 +42,10 @@ export function updateEncounters(dt) {
     }
     for (const k in powerUpT) powerUpT[k] = 0;
     powerUps.coffeeT = 0;
+    resetRedRun();
     return;
   }
+  updateRedRun(dt, playing); // the side street's traffic at a red light, and running the red (red-run.js)
   if (playing && tutorial.step < 0) {
     scheduleEncounters();
     spawnRoadPowerUp();
@@ -54,7 +59,7 @@ function scheduleEncounters() {
   const [zi, r] = zoneAt(run.meters),
     len = ZONES[zi].len,
     key = zi + ":" + Math.floor((run.meters + zone.offset) / ZONE_CYCLE),
-    bossHere = bossComesInZone(zi);
+    bossHere = bossComesInZone(zi) && unlocked("boss"); // (once on the city's ladder, progress/unlocks.js)
   if (
     bossHere &&
     !bossFight.boss &&
@@ -67,7 +72,7 @@ function scheduleEncounters() {
     startBoss(ZONES[zi].id);
   }
   // events now and then, never with a boss about
-  if (!roadEvent.current && !bossFight.boss && run.meters >= spawn.eventAt) {
+  if (!roadEvent.current && !bossFight.boss && run.meters >= spawn.eventAt && unlocked("events")) {
     const toBoss = bossHere ? len - BOSS_LEAD_IN - r : Infinity;
     if (toBoss > 0 && toBoss < EVENT_LENGTH + 60) spawn.eventAt = run.meters + toBoss + BOSS_LEAD_IN + 60;
     else if ((toBoss <= 0 && key !== bossFight.visit) || world.obstacles.some((o) => o.k === "light" || o.k === "wash"))

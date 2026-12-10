@@ -26,6 +26,10 @@ Brushing past trouble without getting hurt pays bonus points: a dropping landing
 
 During a run the button on the right, above the pavement (or **H** on a keyboard), sounds your vehicle's horn: the birds on screen flee, and for 2 seconds none come and none drop (droppings already falling still land). Then it recharges: 14 s on Relaxed, 18 s on Normal, 24 s on Real Roman. It gives no points. The Air horn pickup on the road recharges it at once. Rules in `src/powerups/horn.js`, button in `src/ui/horn-button.js`, horn voices in `src/audio/sfx.js`.
 
+### Running a red light
+
+At a red light the car brakes to the stop line by itself and waits for the green. Standing at the line (two yellow arrows in front of it), a **firm swipe forward** (on a keyboard, **→ twice**, quickly) takes it through on red: a way out from under the birds. Meanwhile the cars that have the green come out of the side street just past the light and cut across both lanes towards you (the far one first, then the near one): hitting one is a crash, brushing past is a close call. No new one comes out once you have gone, nor in the last moments before your green, so going right after one passes in front of you is the trick. If **Er Vigile** stands at that light it is his biggest fine (30 coins; the horn costs 10, turbo 20), unless a passenger on board makes it an emergency. It is there from the first run (it comes with the traffic lights); the first time a guide card explains it, at a different light from the red-light hint. Code in `src/encounters/red-run.js`.
+
 ### Guide
 
 The game explains itself through one **guide**, made of identical cards (title, short text, gold arrow pointing at the thing): `src/ui/guide-card.js`.
@@ -35,6 +39,31 @@ The game explains itself through one **guide**, made of identical cards (title, 
 
 Lessons and hints are listed in `src/data/hints.js`, with the `l_*` and `h_*` texts in `src/i18n/strings.js`. Each lesson done marks the hints it makes unnecessary (`teaches`) as seen, so a practice drive skipped halfway leaves the rest to the hints. In the Options, Guide section: "Restart the guide" (forgets everything and starts again from the practice drive), hints ON/OFF, and how many cards have come up. They are saved in `piccioni-tut` and `piccioni-hints`.
 
+### The city wakes up
+
+A new player does not meet everything at once: the first runs have only the basics (pigeons and droppings, coins, sponges, the maritozzo, traffic, potholes, traffic lights), then each run brings at most one new step, with one or two new things. Each step is due after a number of runs or of kilometres in all (whichever comes first), so the whole city is awake in about fifteen runs:
+
+| Step | Runs (or km) | New in town |
+| --- | --- | --- |
+| 1 | 1 (1 km) | shield and moka turbo |
+| 2 | 2 (2 km) | horn |
+| 3 | 3 (3 km) | close-call combo, car wash |
+| 4 | 4 (4.5 km) | passengers |
+| 5 | 5 (6 km) | air horn, pop-up roof, super magnet |
+| 6 | 6 (7.5 km) | nasone, Rome stickers |
+| 7 | 7 (9 km) | derby, strike and market; festivals |
+| 8 | 8 (10.5 km) | zone bosses |
+| 9 | 9 (12 km) | Coatto mode, cousin's bet |
+| 10 | 11 (14 km) | thieving gull, passengers with character |
+| 11 | 13 (16.5 km) | Er Vigile, roadworks and car-free Sunday |
+| 12 | 15 (19 km) | dares |
+
+What opens is announced with a "New in town" card on the game-over screen and a line at the start of the next run; the first time it is met, the guide's hint explains it. Daily missions never ask for something still closed, and the trophies about it say when it comes. Players from before the ladder (a few runs, trophies, zones reached, things bought) get everything open at once. Rules and ladder in `src/progress/unlocks.js` (key `piccioni-unlocks`), announcements in `src/ui/city-news.js`; in the debug menu "The city wakes up" opens everything, restarts the ladder or climbs one step.
+
+### Before you start
+
+On the home screen one button, **Before you start**, with a summary of the next run (for example "Normal · +20% · bet 20"), opens one sheet with three sections: difficulty, dares and the cousin's bet. Everything takes effect as you tap it, so Back (Android's too) closes it without calling off a bet. Dares and the bet, while still closed, say within how many runs they come. Code in `src/ui/prep-sheet.js`.
+
 ### Christmas
 
 The **Xmas** switch on the home screen turns on the Christmas version (remembered like the other settings, key `piccioni-xmas`): snow instead of rain, lights between the street lamps and along the shops, snow on the roofs, little firs on the pavements, the big tree in Piazza Venezia, pandoro instead of maritozzo, reindeer antlers on the cars, a Santa hat on helmets, and Jingle Bells in chiptune with sleigh bells. Drawing is in `src/render/xmas.js`, the re-worded strings in `src/i18n/xmas-strings.js` (and `TXP_XMAS` in `src/progress/strings.js`).
@@ -43,15 +72,15 @@ The **Xmas** switch on the home screen turns on the Christmas version (remembere
 
 - **Coatto mode** (`src/powerups/coatto.js`): a x5 close-call combo starts 5 seconds of booming stereo, neon lights and double coins.
 - **Passengers with character** (`src/passengers/quirks.js`): the influencer pays for close calls, the politician heading to Montecitorio pays only if you're on time, the pilgrim heading to San Pietro hates the horn.
-- **Traffic warden** (`src/encounters/vigile.js`): stands under a "no horn" sign at some traffic lights; honking or using turbo in front of him costs a fine, unless a passenger on board makes it an emergency.
+- **Traffic warden** (`src/encounters/vigile.js`): stands under a "no horn" sign at some traffic lights; running his red costs the biggest fine, honking or using turbo in front of him a lighter one, unless a passenger on board makes it an emergency.
 - **Nasone** (`src/world/nasone.js`): driving past the Roman fountain in the near lane rinses one dropping off the glass.
-- **Cousin's bet** (`src/progress/bet.js`): before a run, stake 10, 20 or 50 coins on a goal; win double.
+- **Cousin's bet** (`src/progress/bet.js`): before a run (the "Before you start" sheet), stake 10, 20 or 50 coins on a goal; win double.
 - **Thieving gull** (`src/encounters/gull-thief.js`): goes for the maritozzo or the coins; honk or change lane to scare it off.
 - **Road events** (`src/encounters/city-events.js`): Lavori Acea roadworks (a closed lane that switches sides) and Domenica ecologica car-free Sunday (no cars, more birds and joggers).
 - **Dares** (`src/game/dares.js`): optional pre-run handicaps (always night, rain, broken horn, no wipers, no shadows) that raise the coins.
 - **Rome stickers** (`src/progress/stickers.js`, `src/ui/album.js`): 16 stickers to find on the road; duplicates turn into coins.
 - **Festivals** (`src/world/festivals.js`): Carnevale (frappe), Natale di Roma (21 April) and Ferragosto (grattachecca) switch on by date, with a switch on the home screen.
-- **Music**: a home-screen loop that hands over to the run's tune on the 3-2-1, a light theme for the shop and workshop, extra layers during bosses and combos (`src/audio/music.js`, `src/audio/tunes.js`).
+- **Music**: a home-screen loop that hands over to the run's tune on the 3-2-1, a light theme for the shop and workshop, extra layers during bosses and combos (`src/audio/music.js`, `src/audio/tunes.js`). The loop starts with the first touch anywhere, the empty background included, or straight away at load where the browser allows it, and comes back when you return to the app (`src/audio/synth.js`, `src/audio/menu-music.js`).
 - Android back button handled (`src/device/session.js`), screen kept on during runs, "Reduce motion" option, "Install" button in Options.
 
 ### Debug menu
@@ -93,15 +122,16 @@ src/
   world/       zone-map, zones, scenery, weather, daylight
   entities/    birds, droppings, obstacles, pickups, carwash
   powerups/    car-powers (shield, turbo), road-powerups, horn, coffee-break
-  encounters/  boss, road-events (derby, strike, market) and their drawing
+  encounters/  boss, road-events (derby, strike, market) and their drawing, red-run (running a red light)
   passengers/  passengers and their drawing
   vehicles/    vehicles (catalogue), cars, bikes (pixel art)
 
   render/      drawing only: frame, backdrop, road, landmarks, trees, props, traffic, player,
                droppings, pickups, powerups, carwash, hud, outline (black contour), xmas
   audio/       synth, sfx, music, tunes, menu-music, ambience, engine, gearbox, engine-setup
-  ui/          screens (home, game over, options), shop, guide-card, horn-button
-  progress/    daily missions, trophies, medals, stats
+  ui/          screens (home, game over, options), shop, guide-card, horn-button, prep-sheet ("Before you start"),
+               city-news ("New in town")
+  progress/    daily missions, trophies, medals, stats, unlocks (the city wakes up)
   workshop/    workshop, records, sharing
   device/      install, vibration, back button and screen wake lock (session.js)
   debug/       debug menu

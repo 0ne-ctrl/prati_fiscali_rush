@@ -22,6 +22,7 @@ import { tr } from "../i18n/index.js";
 import { Y } from "./layout.js";
 import { setPause } from "./loop.js";
 import { game, nearMiss, player, run, taxi, turbo, world } from "./state.js";
+import { unlocked } from "../progress/unlocks.js";
 
 export { drawUnderglow } from "../powerups/coatto.js";
 export { settleBet } from "../progress/bet.js";
@@ -49,7 +50,7 @@ const LIKE_COL = hex("#ff9ad8");
 
 /** A close call (game/near-miss.js): Coatto mode on every fifth in a row, a like for the influencer. */
 export function extrasCloseCall() {
-  coattoCloseCall(nearMiss.combo);
+  if (unlocked("coatto")) coattoCloseCall(nearMiss.combo); // (once on the city's ladder, progress/unlocks.js)
   const T = taxi.pax.st === "ride" && PASSENGER_TYPES[taxi.pax.type];
   if (T && T.like) {
     taxi.pax.likes = (taxi.pax.likes || 0) + 1;
