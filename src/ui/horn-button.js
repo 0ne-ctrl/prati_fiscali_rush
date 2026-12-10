@@ -10,7 +10,7 @@ import { dropHint, hintClosable } from "../game/hints.js";
 import { game, hint, tutorial } from "../game/state.js";
 import { hornCharge, honkHorn } from "../powerups/horn.js";
 import { dareOn } from "../game/dares.js";
-import { unlocked } from "../progress/unlocks.js";
+import { hornOwned } from "../data/save.js";
 
 const btn = $("hornbtn");
 let shownCharge = -1;
@@ -37,9 +37,9 @@ export function initHornButton() {
   btn.addEventListener("contextmenu", (e) => e.preventDefault());
 }
 
-/** Called every frame: shown during a run on the road (and while its own hint card points at it). */
+/** Called every frame: shown during a run on the road once bought (and while its own hint card points at it). */
 export function showHornButton() {
-  const onRoad = game.screen === "play" && tutorial.step < 0 && !game.paused && unlocked("horn");
+  const onRoad = game.screen === "play" && tutorial.step < 0 && !game.paused && hornOwned(); // (bought in the shop)
   const hide = !onRoad || (!!hint.id && hint.id !== "hornBtn");
   if (btn.hidden !== hide) btn.hidden = hide;
   if (hide) return;

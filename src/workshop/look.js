@@ -1,8 +1,8 @@
 // Draws a vehicle in its workshop look. Paint works by swapping colours as the vehicle's normal
 // art is drawn (the body's three colours for the paint's), stickers are drawn on top, and the rider's helmet is
 // swapped in.
-import { composite, createFrame, hex, painterFor } from "../../third_party/pixelfx/src/core/index.js";
-import { fill, view } from "../core/screen.js";
+import { hex } from "../../third_party/pixelfx/src/core/index.js";
+import { fill, view, frameImage, imageCanvas, drawInNewFrame, painter } from "../core/screen.js";
 import { save } from "../data/save.js";
 import { outlined } from "../render/outline.js";
 import { CARS } from "../vehicles/vehicles.js";
@@ -138,22 +138,13 @@ export function drawSticker(id, look, cx, by) {
   }
 }
 export function lookPreview(id, look, hm, w = 70, hh = 46, road = true) {
-  const keep = view.frame,
-    c = document.createElement("canvas"),
-    f = createFrame(w, hh);
-  view.frame = f;
-  const p = painterFor(f).place(0, 0);
-  if (road) {
-    fill(0, hh - 6, w, 6, hex("#55525a"));
-    fill(0, hh - 6, w, 1, hex("#625f68"));
-    for (let x = 2; x < w; x += 12) fill(x, hh - 3, 6, 1, hex("#efe9da"));
-  }
-  outlined(() => drawLook(id, p, Math.round(w / 2) + 1, hh - 5, 0.6, look, hm));
-  const img = new ImageData(w, hh);
-  composite(f, img.data, null);
-  view.frame = keep;
-  c.width = w;
-  c.height = hh;
-  c.getContext("2d").putImageData(img, 0, 0);
-  return c;
+  const f = drawInNewFrame(w, hh, () => {
+    if (road) {
+      fill(0, hh - 6, w, 6, hex("#55525a"));
+      fill(0, hh - 6, w, 1, hex("#625f68"));
+      for (let x = 2; x < w; x += 12) fill(x, hh - 3, 6, 1, hex("#efe9da"));
+    }
+    outlined(() => drawLook(id, painter(), Math.round(w / 2) + 1, hh - 5, 0.6, look, hm));
+  });
+  return imageCanvas(frameImage(f));
 }

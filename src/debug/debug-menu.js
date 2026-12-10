@@ -5,23 +5,22 @@ import { workshopDebugGrid } from "../workshop/debug.js";
 import { unlockWorkshop, wipeWorkshop } from "../workshop/store.js";
 import { KEYS, forget, readJson, writeJson, writeText } from "../core/storage.js";
 import { hex } from "../../third_party/pixelfx/src/core/index.js";
-import { bubbleFx } from "../powerups/car-powers.js";
+import { openUmbrella } from "../powerups/car-powers.js";
 import { engine } from "../audio/engine-setup.js";
 import { music } from "../audio/music.js";
 import { sfx } from "../audio/sfx.js";
 import { initAudio } from "../audio/synth.js";
-import { $, makeEl } from "../core/dom.js";
+import { $, makeEl, hide, focusOn } from "../core/dom.js";
 import { W } from "../core/screen.js";
 import { rnd } from "../core/util.js";
-import { COL, PAL } from "../data/palettes.js";
+import { COL } from "../data/palettes.js";
 import { freshSave, save, storeSave } from "../data/save.js";
 import { settings } from "../data/settings.js";
 import { debugEncounterGrid } from "../encounters/index.js";
-import { extrasDebugGrid } from "../game/extras-a.js";
-import { extrasDebugGridB } from "../game/extras-b.js";
-import { spawnBird } from "../entities/birds.js";
+import { extrasDebugGrid } from "../game/extras.js";
+import { spawnAimedBird } from "../entities/birds.js";
 import { WASH_HALF_LENGTH } from "../entities/carwash.js";
-import { makeObstacle, makeTrafficLight } from "../entities/obstacles.js";
+import { makeObstacle, makeTrafficLight, clearLightsAndWashes, makeCarWash } from "../entities/obstacles.js";
 import { DIFFICULTY_IDS, setDifficulty } from "../game/difficulty.js";
 import { UMB_MAX, UPGRADES } from "../game/economy.js";
 import { resetRun } from "../game/flow.js";
@@ -39,9 +38,9 @@ import {
   taxi,
   turbo,
   tutorial,
-  umbrella,
   world,
   zone,
+  driving,
 } from "../game/state.js";
 import { demoHints, forgetHints, hintCount } from "../game/hints.js";
 import { showTutorialStep, startTutorial } from "../game/tutorial.js";
@@ -63,13 +62,12 @@ import {
   unlockDebugLine,
 } from "../progress/unlocks.js";
 import { refreshFestival } from "../world/festivals.js";
+import { placeItem, placeCoinRow } from "../entities/pickups.js";
+import { splatOnWindscreen } from "../game/damage.js";
 
 // debug: force a passenger, jump to the destination, and switch the difficulty
 function debugPassenger(type) {
-  initAudio();
-  closeDebugMenu();
-  if (game.paused) setPause(false);
-  debugEnsureRun();
+  debugInRun();
   spawn.passengerAt = Math.max(spawn.passengerAt, run.meters + 200);
   if (type === "dest") {
     if (taxi.pax.st === "ride") {
@@ -138,13 +136,13 @@ export function showDebugButton() {
   $("dbg-btn").hidden = !debug.on || !$("dbg").hidden || !!hint.id || hint.live; // (it would sit on the guide card)
 }
 function openDebugMenu() {
-  resumeAfterDebug = (game.screen === "play" || game.screen === "count") && !game.paused;
+  resumeAfterDebug = driving() && !game.paused;
   if (resumeAfterDebug) setPause(true);
   $("pause").hidden = true;
   $("dbg").hidden = false;
   showDebugButton();
   renderDebugMenu();
-  $("dbg-close").focus({ preventScroll: true });
+  focusOn("dbg-close");
 }
 export function closeDebugMenu() {
   $("dbg").hidden = true;
@@ -153,6 +151,15 @@ export function closeDebugMenu() {
     if (resumeAfterDebug) setPause(false);
     else $("pause").hidden = false;
   }
+}
+/** For the buttons that force something on the road: sound on, menu closed, a run going (see debugEnsureRun),
+ *  then `fn` does the forcing. */
+export function debugInRun(fn = () => {}) {
+  initAudio();
+  closeDebugMenu();
+  if (game.paused) setPause(false);
+  debugEnsureRun();
+  fn();
 }
 // forced events need a run: start one straight away (no tutorial, no countdown) if none is going
 export function debugEnsureRun() {
@@ -172,9 +179,7 @@ export function debugEnsureRun() {
   tutorial.step = -1;
   showTutorialStep();
   resetRun();
-  $("title").hidden = true;
-  $("over").hidden = true;
-  $("shop").hidden = true;
+  hide("title", "over", "shop");
   game.screen = "play";
   game.speed = 90;
   music.start();
@@ -182,15 +187,12 @@ export function debugEnsureRun() {
 }
 // jump to the start of a zone: the run keeps its distance (and difficulty), the city around it changes
 function debugGoToZone(i) {
-  initAudio();
-  closeDebugMenu();
-  if (game.paused) setPause(false);
-  debugEnsureRun();
+  debugInRun();
   zone.offset = (((zoneStart(i) - run.meters) % ZONE_CYCLE) + ZONE_CYCLE) % ZONE_CYCLE;
   zone.current = zone.previous = i;
   rebuildScenery();
   run.street = streetOf(run.meters);
-  world.obstacles = world.obstacles.filter((o) => o.k !== "light" && o.k !== "wash");
+  clearLightsAndWashes();
   spawn.flockAt = Math.max(spawn.flockAt, run.meters + 120);
   zoneBanner(i);
 }
@@ -201,32 +203,20 @@ function debugJumpAhead(d) {
   run.meters += d;
   sky.dayStart = (((sky.dayStart - d / DAY_LENGTH) % 1) + 1) % 1;
   spawn.flockAt = Math.max(spawn.flockAt, run.meters + 100);
-  spawn.weatherAt = Math.max(spawn.weatherAt, run.meters + 60);
-  spawn.lightAt = Math.max(spawn.lightAt, run.meters + 60);
-  spawn.washAt = Math.max(spawn.washAt, run.meters + 60);
-  spawn.shieldAt = Math.max(spawn.shieldAt, run.meters + 60);
-  spawn.turboAt = Math.max(spawn.turboAt, run.meters + 60);
-  spawn.passengerAt = Math.max(spawn.passengerAt, run.meters + 60);
-  spawn.powerUpAt = Math.max(spawn.powerUpAt, run.meters + 60);
-  spawn.eventAt = Math.max(spawn.eventAt, run.meters + 60);
+  // nothing that was due inside the jump arrives all at once on landing
+  for (const k of ["weatherAt", "lightAt", "washAt", "shieldAt", "turboAt", "passengerAt", "powerUpAt", "eventAt"])
+    spawn[k] = Math.max(spawn[k], run.meters + 60);
 }
 const DEBUG_EVENTS = {
   wash: () => {
-    world.obstacles = world.obstacles.filter((o) => o.k !== "light" && o.k !== "wash");
-    world.obstacles.push({
-      k: "wash",
-      lane: player.lane,
-      lf: player.lane,
-      x: W + WASH_HALF_LENGTH + 30,
-      hw: WASH_HALF_LENGTH,
-      hit: 0,
-    });
+    clearLightsAndWashes();
+    world.obstacles.push(makeCarWash(player.lane, W + WASH_HALF_LENGTH + 30));
     spawn.washAt = run.meters + rnd(900, 1300);
     world.popups.push({ x: W / 2, y: 80, s: tr("washPop"), t: 1.8, c: hex("#a8dcf4"), big: 1 });
     sfx.ding();
   },
   light: () => {
-    world.obstacles = world.obstacles.filter((o) => o.k !== "light" && o.k !== "wash");
+    clearLightsAndWashes();
     world.obstacles.push(makeTrafficLight());
     spawn.lightAt = run.meters + rnd(650, 1000);
   },
@@ -241,17 +231,11 @@ const DEBUG_EVENTS = {
   flock: () => {
     spawn.flockAt = run.meters;
   },
-  gull: () => {
-    spawnBird(false, true);
-    const b = world.birds[world.birds.length - 1];
-    b.aim = true;
-    b.dropT = 0.7;
-  },
+  gull: () => spawnAimedBird(0.7, true),
   splat: () => {
     if (run.lives <= 1) return;
     run.lives--;
-    const cc = playerCar();
-    player.splats.push({ dx: rnd(-cc.hw * 0.6, cc.hw * 0.3) | 0, dy: -(rnd(cc.h * 0.5, cc.h * 0.85) | 0) });
+    splatOnWindscreen(false);
     sfx.splat();
   },
   // a dropping that lands just beside the car: a close call (game/near-miss.js)
@@ -260,20 +244,13 @@ const DEBUG_EVENTS = {
       x = Math.min(W - 8, player.x + playerCar().hw + 7);
     world.droppings.push({ x, y: Y.carTop - 70, vx: 0, vy: 40, big: false, star: false, lane, gy: landY(lane) });
   },
-  sponge: () => world.items.push({ x: game.scroll + W + 20, k: "sponge", ph: 0, lane: player.lane }),
-  cornetto: () => world.items.push({ x: game.scroll + W + 20, k: "cornetto", ph: 0, lane: player.lane }),
-  coins: () => {
-    for (let i = 0; i < 6; i++)
-      world.items.push({ x: game.scroll + W + 20 + i * 16, k: "coin", ph: i, lane: player.lane });
-  },
-  scudo: () => world.items.push({ x: game.scroll + W + 20, k: "scudo", ph: 0, lane: player.lane }),
-  turbo: () => world.items.push({ x: game.scroll + W + 20, k: "turbo", ph: 0, lane: player.lane }),
+  coins: () => placeCoinRow(6, player.lane),
   umb: () => {
-    umbrella.hits = 3;
-    umbrella.fx = bubbleFx({ palette: PAL.bubble, seed: 4 });
+    openUmbrella();
     sfx.shield();
   },
 };
+for (const k of ["sponge", "cornetto", "scudo", "turbo"]) DEBUG_EVENTS[k] = () => placeItem(k, { lane: player.lane });
 for (const k of ["bus", "car", "moto", "kick", "dp", "hole"])
   DEBUG_EVENTS[k] = () => {
     const o = makeObstacle(k, k === "dp" ? 1 : player.lane);
@@ -486,7 +463,6 @@ export function renderDebugMenu() {
   );
   debugEncounterGrid(grid);
   extrasDebugGrid(grid);
-  extrasDebugGridB(grid);
   const [hintsSeen, hintsAll] = hintCount();
   grid(
     tr("dgHints") + " · " + hintsSeen + "/" + hintsAll,

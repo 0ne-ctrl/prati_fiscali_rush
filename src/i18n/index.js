@@ -14,3 +14,13 @@ export const tr = (key) =>
 
 /** tr(key) with its {x} placeholders filled in from `values`, for example format("cu_recTop", { n: 3 }). */
 export const format = (key, values) => tr(key).replace(/\{(\w)\}/g, (_, name) => values[name]);
+
+/** The locale numbers and dates are written in, for the current language. */
+export const locale = () => (settings.lang === "it" ? "it-IT" : "en-GB");
+
+/** A whole number as the player reads it ("1.250" in Italian, "1,250" in English). */
+export const formatNumber = (n) => Math.floor(n).toLocaleString(locale());
+
+/** A distance in metres as the player reads it: "850 m", and in km (one decimal, rounded down) from 1 km up. */
+export const formatDistance = (m) =>
+  m >= 1000 ? (Math.floor(m / 100) / 10).toLocaleString(locale()) + " km" : Math.floor(m) + " m";

@@ -1,17 +1,25 @@
 // Controls: drag left and right to steer, swipe up or down to change lane, a firm swipe forward while waiting at a
 // red light runs it (right arrow twice on a keyboard, encounters/red-run.js); arrow keys or WASD on a
-// keyboard, P or Escape to pause (on a phone: the pause button under the HUD, wired in ui/screens.js), H for the
-// horn (on a phone: the horn button on the right, ui/horn-button.js).
+// keyboard, P or Escape to pause (on a phone: the pause button under the HUD, wired in ui/screens.js), the space bar
+// or H for the horn once bought (on a phone: the horn button on the right, ui/horn-button.js).
 import { sfx } from "../audio/sfx.js";
 import { W, cab } from "../core/screen.js";
 import { clamp } from "../core/util.js";
 import { redRunDrag, redRunKey } from "../encounters/red-run.js";
 import { honkHorn } from "../powerups/horn.js";
 import { setPause } from "./loop.js";
-import { game, hint, player } from "./state.js";
+import { game, hint, player, driving } from "./state.js";
+
+// the keys that drive: the arrows or WASD (with Caps Lock on too), H for the horn, P or Escape to pause
+const KEYS_LEFT = ["ArrowLeft", "a", "A"],
+  KEYS_RIGHT = ["ArrowRight", "d", "D"],
+  KEYS_FAR_LANE = ["ArrowUp", "w", "W"],
+  KEYS_NEAR_LANE = ["ArrowDown", "s", "S"],
+  KEYS_HORN = ["h", "H"],
+  KEYS_PAUSE = ["p", "P", "Escape"];
 
 function setLane(l) {
-  if (player.lane !== l && !game.paused && (game.screen === "play" || game.screen === "count")) {
+  if (player.lane !== l && !game.paused && driving()) {
     player.lane = l;
     sfx.lane();
   }
@@ -21,7 +29,7 @@ function setLane(l) {
 const fingers = new Map();
 export function initInput() {
   cab.addEventListener("pointerdown", (e) => {
-    if (game.screen !== "play" && game.screen !== "count") return;
+    if (!driving()) return;
     fingers.set(e.pointerId, { lx: e.clientX, ly: e.clientY, sx0: e.clientX, sy0: e.clientY });
     try {
       cab.setPointerCapture(e.pointerId);
@@ -58,37 +66,44 @@ export function initInput() {
   cab.addEventListener("pointerup", endDrag);
   cab.addEventListener("pointercancel", endDrag);
   addEventListener("keydown", (e) => {
-    if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") {
+    if (KEYS_LEFT.includes(e.key)) {
       game.steerKey = -1;
       e.preventDefault();
     }
-    if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") {
+    if (KEYS_RIGHT.includes(e.key)) {
       if (!e.repeat) redRunKey(e.timeStamp); // twice quickly at a red runs it
       game.steerKey = 1;
       e.preventDefault();
     }
-    if (e.key === "ArrowUp" || e.key === "w" || e.key === "W") {
+    if (KEYS_FAR_LANE.includes(e.key)) {
       setLane(1);
       e.preventDefault();
     }
-    if (e.key === "ArrowDown" || e.key === "s" || e.key === "S") {
+    if (KEYS_NEAR_LANE.includes(e.key)) {
       setLane(0);
       e.preventDefault();
     }
-    if ((e.key === "h" || e.key === "H") && !e.repeat) honkHorn();
+    if (KEYS_HORN.includes(e.key) && !e.repeat) honkHorn();
+    // the space bar: the horn on the road. Never the browser's own use of it there (scrolling, or pressing whatever
+    // button has the focus, such as the pause button just used). Space also closes a guide card (ui/guide-card.js):
+    // that press never honks too, whichever listener hears it first (a card up means no horn, hornUsable; a card
+    // closed first has marked the key as used).
+    if (e.key === " " && driving() && !game.paused) {
+      const usedByCard = e.defaultPrevented;
+      e.preventDefault();
+      if (!e.repeat && !usedByCard) honkHorn();
+    }
     // (P with Caps Lock on too, and during the 3-2-1 as well as on the road)
-    if (
-      (e.key === "p" || e.key === "P" || e.key === "Escape") &&
-      (game.screen === "play" || game.screen === "count" || game.paused)
-    )
-      setPause(!game.paused);
+    if (KEYS_PAUSE.includes(e.key) && (driving() || game.paused)) setPause(!game.paused);
   });
   // a key still held when the window loses the keyboard never sends its "key up": let go of the steering for it
   addEventListener("blur", () => {
     game.steerKey = 0;
   });
   addEventListener("keyup", (e) => {
-    if ((e.key === "ArrowLeft" || e.key === "a" || e.key === "A") && game.steerKey < 0) game.steerKey = 0;
-    if ((e.key === "ArrowRight" || e.key === "d" || e.key === "D") && game.steerKey > 0) game.steerKey = 0;
+    // (a button with the focus is pressed when Space comes up: not on the road, where Space is the horn)
+    if (e.key === " " && driving() && !game.paused) e.preventDefault();
+    if (KEYS_LEFT.includes(e.key) && game.steerKey < 0) game.steerKey = 0;
+    if (KEYS_RIGHT.includes(e.key) && game.steerKey > 0) game.steerKey = 0;
   });
 }

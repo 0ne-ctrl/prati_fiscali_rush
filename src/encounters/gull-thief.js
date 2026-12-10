@@ -10,7 +10,7 @@ import { createFx, hex } from "../../third_party/pixelfx/src/core/index.js";
 import { sfx } from "../audio/sfx.js";
 import { audio, tone } from "../audio/synth.js";
 import { W, fill, painter, view } from "../core/screen.js";
-import { clamp, random, rnd } from "../core/util.js";
+import { clamp, rnd, randomSeed } from "../core/util.js";
 import { COL, PAL } from "../data/palettes.js";
 import { buzz } from "../device/device.js";
 import { landY } from "../game/layout.js";
@@ -75,17 +75,22 @@ function squawk() {
 
 const itemX = (it) => it.x - game.scroll;
 const alive = () => thief.items.some((it) => !it.dead);
-// the target's middle on screen (the first live item of a row, the row's middle when all are there)
-function targetX() {
-  let a = Infinity,
-    b = -Infinity;
+// where the target is on screen: the x of its leftmost and rightmost live item
+function targetSpan() {
+  let left = Infinity,
+    right = -Infinity;
   for (const it of thief.items)
     if (!it.dead) {
       const x = itemX(it);
-      if (x < a) a = x;
-      if (x > b) b = x;
+      if (x < left) left = x;
+      if (x > right) right = x;
     }
-  return (a + b) / 2;
+  return [left, right];
+}
+// the target's middle on screen (the first live item of a row, the row's middle when all are there)
+function targetX() {
+  const [left, right] = targetSpan();
+  return (left + right) / 2;
 }
 
 /** Starts the gull on `target` (a maritozzo on the road) or, without one, on a row of coins it lays out itself. */
@@ -136,7 +141,7 @@ function scared(how) {
     t: 1.4,
     c: COL.gold,
   });
-  addFx(SPARK, { x: Math.round(thief.x), y: Math.round(thief.y), palette: PAL.gold, seed: (random() * 99) | 0 });
+  addFx(SPARK, { x: Math.round(thief.x), y: Math.round(thief.y), palette: PAL.gold, seed: randomSeed() });
   squawk();
   sfx.combo();
 }
@@ -286,14 +291,7 @@ function drawBird() {
 // red corner marks blinking round the target
 function drawMarks() {
   if (Math.floor(game.time * 6) % 3 === 2) return;
-  let a = Infinity,
-    b = -Infinity;
-  for (const it of thief.items)
-    if (!it.dead) {
-      const x = itemX(it);
-      if (x < a) a = x;
-      if (x > b) b = x;
-    }
+  const [a, b] = targetSpan();
   if (a > W + 8 || b < -8) return;
   const gy = landY(thief.lane),
     x0 = Math.round(a - 9),

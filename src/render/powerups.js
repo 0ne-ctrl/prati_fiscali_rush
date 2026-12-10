@@ -2,7 +2,6 @@
 // on and around the car while each one lasts (canopy, magnet, horn rings, timer bars, the birds' coffee cups).
 import { hex } from "../../third_party/pixelfx/src/core/index.js";
 import { fill, painter } from "../core/screen.js";
-import { clamp } from "../core/util.js";
 import { COL } from "../data/palettes.js";
 import { Y, landY } from "../game/layout.js";
 import { game, player, powerUps, run, shield, turbo, world } from "../game/state.js";
@@ -12,6 +11,7 @@ import { playerCar } from "../vehicles/vehicles.js";
 import { drawPandoro, isXmas } from "./xmas.js";
 import { drawFestivalTreat } from "./festivals.js";
 import { drawStickerPacket } from "../progress/sticker-art.js";
+import { drawCarTimerBar, timerBarColour } from "./player.js";
 
 const HORN_C = { b: "#2a1414", r: "#6a2a20", y: "#f0b830", d: "#a8701c", w: "#fff0b0" };
 const MAGS = ["..rrrr..", ".rrrrrr.", "rrr..rrr", "rr....rr", "rr....rr", "rr....rr", "ww....ww", "ww....ww"];
@@ -125,11 +125,7 @@ export function drawPowerUpsOnCar() {
       c = k === "caffe" ? "#c8864a" : POWER_UPS[k].c;
     if (left <= 0) continue;
     y -= 5;
-    const bw = 30,
-      bx = cx - bw / 2,
-      f = clamp(left / T, 0, 1);
-    fill(bx - 1, y - 1, bw + 2, 4, COL.ink);
-    fill(bx, y, Math.ceil(bw * f), 2, left > 2 || Math.floor(game.time * 8) % 2 ? hex(c) : hex("#ff8a2a"));
+    const bx = drawCarTimerBar(cx, y, left / T, timerBarColour(hex(c), left));
     fill(bx - 5, y - 1, 3, 3, hex(c));
     fill(bx - 4, y, 1, 1, COL.ink);
   }

@@ -11,7 +11,7 @@ import { hex } from "../../third_party/pixelfx/src/core/index.js";
 import { sfx } from "../audio/sfx.js";
 import { $ } from "../core/dom.js";
 import { W } from "../core/screen.js";
-import { clamp, pick, random, rnd } from "../core/util.js";
+import { clamp, pick, random, rnd, randomSeed } from "../core/util.js";
 import { COL, PAL } from "../data/palettes.js";
 import { save } from "../data/save.js";
 import { settings } from "../data/settings.js";
@@ -137,7 +137,7 @@ function paxBoard() {
     m0: run.meters,
   };
   quirkBoard(taxi.pax, T);
-  addFx(POOF, { x: Math.round(player.x - 6), y: Y.carTop + 4, palette: PAL.splash, seed: (random() * 99) | 0 });
+  addFx(POOF, { x: Math.round(player.x - 6), y: Y.carTop + 4, palette: PAL.splash, seed: randomSeed() });
   world.popups.push(
     { x: W / 2, y: 76, s: tr("px_on_" + taxi.pax.type), t: 2, c: hex("#ffe066"), big: 1 },
     { x: W / 2, y: 98, s: tr("px_to") + taxi.pax.dest, t: 2.2, c: COL.cream },
@@ -146,7 +146,7 @@ function paxBoard() {
 }
 function paxLeave(reason) {
   // reason: "angry" (the fare reached nothing), "missed" (missed the destination twice) or "late" (the politician)
-  addFx(POOF, { x: Math.round(player.x - 6), y: Y.carTop + 2, palette: PAL.splash, seed: (random() * 99) | 0 });
+  addFx(POOF, { x: Math.round(player.x - 6), y: Y.carTop + 2, palette: PAL.splash, seed: randomSeed() });
   world.popups.push({
     x: clamp(player.x, 60, W - 60),
     y: Y.carTop - 44,

@@ -2,7 +2,7 @@
 // "Album" button. Every sticker has its card, in album order; the ones still missing are dark with a question mark,
 // the ones found since the album was last opened are marked "new", and duplicates show how many copies there are.
 import { sfx } from "../audio/sfx.js";
-import { $, makeEl } from "../core/dom.js";
+import { $, makeEl, focusOn } from "../core/dom.js";
 import { format, tr } from "../i18n/index.js";
 import { stickerCanvas } from "../progress/sticker-art.js";
 import { RARITY, STICKERS, album, stickerCount, storeAlbum } from "../progress/stickers.js";
@@ -24,7 +24,7 @@ function openAlbum() {
   album.fresh.length = 0;
   storeAlbum();
   showAlbumButton(fresh);
-  $("al-back").focus({ preventScroll: true });
+  focusOn("al-back");
 }
 function closeAlbum() {
   sfx.click();

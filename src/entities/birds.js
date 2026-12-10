@@ -5,7 +5,7 @@ import * as BIRD from "../../third_party/pixelfx/src/fx/critters/bird.js";
 import { createFx } from "../../third_party/pixelfx/src/core/index.js";
 import { sfx } from "../audio/sfx.js";
 import { W, view } from "../core/screen.js";
-import { keepIf, random, rnd } from "../core/util.js";
+import { keepIf, random, rnd, randomSeed, randomLane } from "../core/util.js";
 import { COL, PAL } from "../data/palettes.js";
 import { eventBirdGap } from "../encounters/road-events.js";
 import { gravity } from "./droppings.js";
@@ -41,12 +41,20 @@ export function spawnBird(fromFlock, forceGull, forceStar) {
       palette: gull ? PAL.gull : star ? PAL.starling : PAL.pigeon,
       breast: gull ? PAL.gullBreast : star ? PAL.starBreast : PAL.pigeonNeck,
       flip: dir < 0,
-      seed: (random() * 999) | 0,
+      seed: randomSeed(999),
     }),
   };
   b.fx.update(rnd(0, 2.4));
   if (fromFlock) b.x = dir > 0 ? rnd(-90, -20) : rnd(W + 20, W + 90);
   world.birds.push(b);
+  return b;
+}
+/** A bird that comes in already aiming at the car and drops after `dropT` seconds (the first drive's practice
+ *  birds, the debug menu's seagull). */
+export function spawnAimedBird(dropT, forceGull) {
+  const b = spawnBird(false, forceGull);
+  b.aim = true;
+  b.dropT = dropT;
 }
 function scheduleNextDrop(b) {
   const playing = game.screen === "play";
@@ -55,7 +63,7 @@ function scheduleNextDrop(b) {
   b.tries = 0;
 }
 function dropFrom(b) {
-  const lane = b.aim ? player.lane : random() < 0.5 ? 0 : 1;
+  const lane = b.aim ? player.lane : randomLane();
   world.droppings.push({
     x: b.x + (b.vx > 0 ? -3 : 3),
     y: b.y + 8,

@@ -4,7 +4,7 @@
 import { hex } from "../../third_party/pixelfx/src/core/index.js";
 import { sfx } from "../audio/sfx.js";
 import { W } from "../core/screen.js";
-import { clamp, keepIf, pick, random, rnd } from "../core/util.js";
+import { clamp, keepIf, pick, random, rnd, randomLane } from "../core/util.js";
 import { PARKED_CAR_COLORS, SCOOTER_COLORS } from "../data/palettes.js";
 import { save } from "../data/save.js";
 import { eventTrafficGap, eventTrafficKind } from "../encounters/road-events.js";
@@ -56,6 +56,22 @@ export const makeTrafficLight = () => ({
 // (a red run on purpose, o.ran, no longer holds the car: encounters/red-run.js)
 export const redLight = () =>
   world.obstacles.find((o) => o.k === "light" && !o.ran && (o.ph === "yellow" || o.ph === "red"));
+/** Takes the traffic lights and car washes off the road (a boss or a jump to another zone needs it clear). */
+export function clearLightsAndWashes() {
+  world.obstacles = world.obstacles.filter((o) => o.k !== "light" && o.k !== "wash");
+}
+// What a roll of the dice `r` (0-1) puts on the road: a pothole up to `holeChance`, then cars and buses, and once
+// the run is `late` enough (the first 250 m are gentler) scooters, double-parked cars and e-scooters too.
+function obstacleKind(r, holeChance, late) {
+  if (r < holeChance) return "hole";
+  if (r < 0.55) return "car";
+  if (r < 0.68) return "bus";
+  if (!late) return "car";
+  if (r < 0.8) return "moto";
+  if (r < 0.9) return "dp";
+  return "kick";
+}
+export const makeCarWash = (lane, x) => ({ k: "wash", lane, lf: lane, x, hw: WASH_HALF_LENGTH, hit: 0 });
 export function updateObs(dt, playing) {
   if (playing && run.meters > 120) {
     // obstacles come per distance driven, not per second: slowing down (or waiting at a light) doesn't bunch them up
@@ -76,7 +92,7 @@ export function updateObs(dt, playing) {
       );
       if (free.length) {
         const lane = pick(free);
-        world.obstacles.push({ k: "wash", lane, lf: lane, x, hw: WASH_HALF_LENGTH, hit: 0 });
+        world.obstacles.push(makeCarWash(lane, x));
         spawn.washAt = run.meters + rnd(900, 1300);
         // (an event alert, game/alerts.js; the old banner with alerts off)
         if (!announce("wash", { live: () => world.obstacles.some((q) => q.k === "wash" && !q.hit) }))
@@ -90,22 +106,8 @@ export function updateObs(dt, playing) {
       const r = random(),
         late = run.meters > 250,
         hp = zoneId() === "fori" ? 0.42 : 0.32;
-      const k = eventTrafficKind(
-        r < hp
-          ? "hole"
-          : r < 0.55
-            ? "car"
-            : r < 0.68
-              ? "bus"
-              : !late
-                ? "car"
-                : r < 0.8
-                  ? "moto"
-                  : r < 0.9
-                    ? "dp"
-                    : "kick",
-      );
-      let lane = k === "dp" ? 1 : random() < 0.5 ? 0 : 1;
+      const k = eventTrafficKind(obstacleKind(r, hp, late));
+      let lane = k === "dp" ? 1 : randomLane();
       const o = makeObstacle(k, lane);
       const eta = arrivalTime(o);
       // never block both lanes at once: if something in the other lane arrives at about the same time, share its lane

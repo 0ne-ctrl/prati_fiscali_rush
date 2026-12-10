@@ -9,7 +9,7 @@ import { hex } from "../../third_party/pixelfx/src/core/index.js";
 import { music } from "../audio/music.js";
 import { sfx } from "../audio/sfx.js";
 import { W, view } from "../core/screen.js";
-import { clamp, random, rnd } from "../core/util.js";
+import { clamp, random, rnd, randomSeed } from "../core/util.js";
 import { COL, PAL } from "../data/palettes.js";
 import { save } from "../data/save.js";
 import { debug } from "../debug/debug-menu.js";
@@ -31,7 +31,7 @@ export function droppingHitsCar(p) {
   if (shield.t > 0) {
     // the shield shrugs droppings off and leaves the umbrella's charges for later
     game.shake = 1.5;
-    addFx(SPARK, { x: Math.round(p.x), y: Y.carTop - 12, palette: PAL.gold, seed: (random() * 99) | 0 });
+    addFx(SPARK, { x: Math.round(p.x), y: Y.carTop - 12, palette: PAL.gold, seed: randomSeed() });
     world.decals.push({ x: p.x + game.scroll + (p.x < player.x ? -26 : 26), y: landY(playerLane()) + 2, big: p.big });
     sfx.ting();
     sfx.roadSplat(0.5);
@@ -39,7 +39,7 @@ export function droppingHitsCar(p) {
   }
   if (turbo.t > 0) {
     // at turbo speed the wind blows droppings off the car: they land behind it
-    addFx(SPARK, { x: Math.round(p.x), y: Y.carTop - 6, palette: PAL.turbo, seed: (random() * 99) | 0 });
+    addFx(SPARK, { x: Math.round(p.x), y: Y.carTop - 6, palette: PAL.turbo, seed: randomSeed() });
     world.decals.push({ x: p.x + game.scroll - 30, y: landY(playerLane()) + 2, big: p.big });
     if (game.time > turbo.popupAt) {
       turbo.popupAt = game.time + 1.2;
@@ -52,7 +52,7 @@ export function droppingHitsCar(p) {
   if (umbrella.hits > 0) {
     umbrella.hits--;
     game.shake = 2;
-    addFx(SPARK, { x: Math.round(p.x), y: Y.carTop - 8, palette: PAL.bubbleSpark, seed: (random() * 99) | 0 });
+    addFx(SPARK, { x: Math.round(p.x), y: Y.carTop - 8, palette: PAL.bubbleSpark, seed: randomSeed() });
     world.popups.push({ x: player.x, y: Y.carTop - 40, s: tr("umbPop") + " " + umbrella.hits, t: 1, c: COL.glassL });
     if (!umbrella.hits) {
       addFx(POOF, { x: Math.round(player.x), y: Y.carTop + 4, palette: PAL.soap, seed: 9 });
@@ -63,7 +63,7 @@ export function droppingHitsCar(p) {
     return;
   }
   if (random() < REPEL[save.up.repel]) {
-    addFx(SPARK, { x: Math.round(p.x), y: Y.carTop, palette: PAL.wax, seed: (random() * 99) | 0 });
+    addFx(SPARK, { x: Math.round(p.x), y: Y.carTop, palette: PAL.wax, seed: randomSeed() });
     world.popups.push({ x: player.x, y: Y.carTop - 34, s: tr("repelled"), t: 1, c: COL.gold });
     world.decals.push({ x: p.x + game.scroll + (p.x < player.x ? -24 : 24), y: landY(playerLane()) + 2, big: p.big });
     sfx.pick();
@@ -78,19 +78,23 @@ export function droppingHitsCar(p) {
   breakNearCombo();
   progress.ev("splat");
   paxHurt("splat");
-  const cc = playerCar();
-  player.splats.push({ dx: rnd(-cc.hw * 0.6, cc.hw * 0.3) | 0, dy: -(rnd(cc.h * 0.5, cc.h * 0.85) | 0), big: p.big });
+  splatOnWindscreen(p.big);
   addFx(POW, {
     x: Math.round(player.x),
     y: Y.carTop - 18,
     text: tr("splat"),
     palette: PAL.poop,
-    seed: (random() * 99) | 0,
+    seed: randomSeed(),
   });
   run.splatFx = makeScreenSplat();
   sfx.splat(p.big);
   buzz(run.lives <= 0 ? "over" : "splat");
   dieIfOutOfLives();
+}
+/** Sticks a dropping to the windscreen, somewhere over the glass of the vehicle in use. */
+export function splatOnWindscreen(big) {
+  const cc = playerCar();
+  player.splats.push({ dx: rnd(-cc.hw * 0.6, cc.hw * 0.3) | 0, dy: -(rnd(cc.h * 0.5, cc.h * 0.85) | 0), big });
 }
 // out of windscreens: the run ends after a short skid (never in the tutorial or with the debug god mode)
 function dieIfOutOfLives() {
@@ -130,14 +134,14 @@ export function crashInto(o) {
       x: Math.round(player.x + playerCar().hw),
       y: Y.car - 12,
       palette: PAL.gold,
-      seed: (random() * 99) | 0,
+      seed: randomSeed(),
     });
     if (o.k !== "hole") {
       addFx(POOF, {
         x: Math.round(o.x),
         y: laneBase(o.home ?? o.lane) - 8,
         palette: PAL.splash,
-        seed: (random() * 99) | 0,
+        seed: randomSeed(),
       });
       o.x = -999;
     }
@@ -158,7 +162,7 @@ export function crashInto(o) {
       x: Math.round(player.x + playerCar().hw),
       y: Y.car - 10,
       palette: PAL.turbo,
-      seed: (random() * 99) | 0,
+      seed: randomSeed(),
     });
     world.popups.push({ x: player.x, y: Y.carTop - 44, s: tr("screech"), t: 1.3, c: hex("#ff8a2a") });
     sfx.brake();
@@ -178,7 +182,7 @@ export function crashInto(o) {
     x: Math.round(player.x),
     y: Y.carTop - 18,
     text: o.k === "hole" ? tr("hole") : tr("crash"),
-    seed: (random() * 99) | 0,
+    seed: randomSeed(),
   });
   if (o.k === "dp" || o.k === "moto" || o.k === "kick")
     world.popups.push({ x: player.x, y: Y.carTop - 44, s: tr(o.k), t: 1.4, c: COL.cream });

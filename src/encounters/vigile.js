@@ -9,7 +9,7 @@
 // ways out. The horn's fine is the lighter one, since the horn is a power you charge up, and is what new players
 // reach for: a nudge, not a punishment. Running the red is a choice you make in front of him, so it costs most.)
 import { hex } from "../../third_party/pixelfx/src/core/index.js";
-import { sfxA } from "../audio/sfx-a.js";
+import { sfxExtras } from "../audio/sfx-extras.js";
 import { W, fill, painter } from "../core/screen.js";
 import { clamp, random } from "../core/util.js";
 import { COL } from "../data/palettes.js";
@@ -84,7 +84,7 @@ export function updateVigile(dt, playing) {
   if (turbo.t > 0 && before >= player.x && v.x < player.x) caught("speed");
 }
 
-/** The horn has just sounded (powerups/horn.js, through game/extras-a.js). */
+/** The horn has just sounded (powerups/horn.js, through game/extras.js). */
 export function vigileHeardHorn() {
   if (vigileWatching() && game.screen === "play") caught("horn");
 }
@@ -109,8 +109,8 @@ function caught(why) {
       { x: W / 2, y: 80, s: tr("vg_emerg"), t: 1.8, c: hex("#a8ffb0"), big: 1 },
       { x: W / 2, y: 98, s: tr("vg_emergSub"), t: 1.8, c: COL.cream },
     );
-    sfxA.vigile();
-    sfxA.emergency();
+    sfxExtras.vigile();
+    sfxExtras.emergency();
     progress.ev("emerg");
     return;
   }
@@ -122,8 +122,8 @@ function caught(why) {
     { x: W / 2, y: 98, s: tr(WHY[why]), t: 1.8, c: COL.cream },
     { x, y: Y.road - 40, s: n ? "-" + n : tr("vg_broke"), t: 1.6, c: n ? hex("#ff8a6a") : COL.cream },
   );
-  sfxA.vigile();
-  sfxA.fine();
+  sfxExtras.vigile();
+  sfxExtras.fine();
   buzz("crash");
   game.shake = Math.max(game.shake, 2);
   progress.ev("fine");

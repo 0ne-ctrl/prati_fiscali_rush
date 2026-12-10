@@ -50,8 +50,8 @@ export const TXP = {
     tReward: "Premio: {n} monete",
     tLocked: "Da sbloccare",
     // progression: a trophy about something the player has not met yet
-    tSoon: "Arriva in città entro {n} corse",
-    tSoon1: "Arriva in città dopo la prossima corsa",
+    tSoon: "Arriva in città fra {n} sfide della città",
+    tSoon1: "Arriva in città con la prossima sfida della città",
     tierB: "Bronzo",
     tierS: "Argento",
     tierG: "Oro",
@@ -152,6 +152,11 @@ export const TXP = {
     s_zones: "Distanza per zona",
     none: "Nessuna",
     popM: "MISSIONE COMPIUTA! +{n}",
+    popCity: "SFIDA DELLA CITTÀ VINTA!",
+    cHead: "Sfida della città",
+    cHint:
+      "Vinci la sfida, o completa una missione del giorno, e a fine corsa in città arriva una novità (una per corsa).",
+    cDone: "Vinta: la novità arriva a fine corsa",
     popAll: "TUTTE LE MISSIONI! +{n}",
     popT: "TROFEO: {s}",
     oM: "Missione: {s} (+{n})",
@@ -167,7 +172,7 @@ export const TXP = {
     dg_reset: "Azzera progressi",
     dg_stats: "+ statistiche",
     dgHint: "Nuovo giorno sposta la data in avanti solo qui, per provare il cambio di missioni.",
-    /* feature group A */
+    /* Coatto mode, Er Vigile, the nasone, the quirky passengers, the cousin's bet */
     m_coatto: "Attiva la Modalità Coatto {n} volte",
     t_coatto: "Coatto vero",
     td_coatto: "Modalità Coatto attivate con una combo da brivido x5",
@@ -179,7 +184,7 @@ export const TXP = {
     td_emerg: "Scampa una multa di Er Vigile con un passeggero a bordo",
     t_polOk: "Onorevole puntuale",
     td_polOk: "Porta il politico a Montecitorio in tempo",
-    /* feature group B */
+    /* the thieving gull, roadworks, the car-free Sunday, dares, Rome stickers, festivals */
     m_gull: "Scaccia {n} gabbiani ladri",
     m_sticker: "Trova {n} figurine",
     m_dare: "Guida {n} con almeno uno sfizio",
@@ -242,8 +247,8 @@ export const TXP = {
     tReward: "Reward: {n} coins",
     tLocked: "Locked",
     // progression: a trophy about something the player has not met yet
-    tSoon: "Comes to town within {n} runs",
-    tSoon1: "Comes to town after your next run",
+    tSoon: "Comes to town in {n} city challenges",
+    tSoon1: "Comes to town with the next city challenge",
     tierB: "Bronze",
     tierS: "Silver",
     tierG: "Gold",
@@ -344,6 +349,11 @@ export const TXP = {
     s_zones: "Distance per zone",
     none: "None",
     popM: "MISSION COMPLETE! +{n}",
+    popCity: "CITY CHALLENGE WON!",
+    cHead: "City challenge",
+    cHint:
+      "Win the challenge, or complete a daily mission, and something new comes to town at the end of the run (one per run).",
+    cDone: "Won: the new thing comes at the end of the run",
     popAll: "ALL MISSIONS! +{n}",
     popT: "TROPHY: {s}",
     oM: "Mission: {s} (+{n})",
@@ -359,7 +369,7 @@ export const TXP = {
     dg_reset: "Reset progress",
     dg_stats: "+ stats",
     dgHint: "New day moves the date forward here only, to test the mission change.",
-    /* feature group A */
+    /* Coatto mode, Er Vigile, the nasone, the quirky passengers, the cousin's bet */
     m_coatto: "Trigger Coatto mode {n} times",
     t_coatto: "Proper Coatto",
     td_coatto: "Coatto modes triggered with an x5 close-call combo",
@@ -371,7 +381,7 @@ export const TXP = {
     td_emerg: "Get out of Er Vigile's fine with a passenger on board",
     t_polOk: "On Time, Honourable",
     td_polOk: "Get the politician to Montecitorio in time",
-    /* feature group B */
+    /* the thieving gull, roadworks, the car-free Sunday, dares, Rome stickers, festivals */
     m_gull: "Scare off {n} thieving gulls",
     m_sticker: "Find {n} stickers",
     m_dare: "Drive {n} with at least one dare on",

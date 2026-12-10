@@ -23,6 +23,7 @@ import { settings } from "../data/settings.js";
 import { tr } from "../i18n/index.js";
 import { hintPending, hintUnseen } from "./hints.js";
 import { game, hint, taxi, tutorial } from "./state.js";
+import { hexColours } from "../core/color.js";
 
 // seconds an alert may wait for the sign before it is dropped as stale (long enough to sit out one danger's sign);
 // one that can tell whether its thing is still coming (opts.live) is dropped as soon as it has come and gone, and
@@ -50,7 +51,7 @@ const shown = new Map();
 let seq = 0,
   gapT = 0;
 
-const iconCols = Object.fromEntries(Object.entries(ICON_COLOURS).map(([k, c]) => [k, hex(c)]));
+const iconCols = hexColours(ICON_COLOURS);
 const tileCols = Object.fromEntries(Object.entries(ALERTS).map(([id, a]) => [id, hex(a.col)]));
 const BODY = hex("#2b1410"),
   BODY_L = hex("#5a2a1a");

@@ -12,7 +12,7 @@ import { spawnBird } from "./entities/birds.js";
 import { initInput } from "./game/input.js";
 import { frame } from "./game/loop.js";
 import { initFeatureLinks, initProgress } from "./game/progress-setup.js";
-import { initExtrasB } from "./game/extras-b.js";
+import { initAlbum } from "./ui/album.js";
 import { zone } from "./game/state.js";
 import { initGuideCard } from "./ui/guide-card.js";
 import { initHornButton } from "./ui/horn-button.js";
@@ -37,7 +37,7 @@ function boot() {
   initFeatureLinks();
   initWorkshop();
   initPrepSheet();
-  initExtrasB();
+  initAlbum();
   applyLang();
   addEventListener("resize", resize);
   resize();

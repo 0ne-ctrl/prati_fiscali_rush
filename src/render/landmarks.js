@@ -2,7 +2,7 @@
 // bridges and the Synagogue; Piazza Venezia's palazzi, Trajan's Column and the Vittoriano; the Fori's ruins,
 // columns and the Colosseum. Monuments are floodlit at night.
 import { hex } from "../../third_party/pixelfx/src/core/index.js";
-import { cB, cG, cR, mixColor, pack } from "../core/color.js";
+import { cB, cG, cR, mixColor, pack, hexColours } from "../core/color.js";
 import { W, emissive, fill, painter, view } from "../core/screen.js";
 import { COL } from "../data/palettes.js";
 import { Y } from "../game/layout.js";
@@ -10,33 +10,31 @@ import { game, sky } from "../game/state.js";
 import { drawBigTree, isXmas, snowCap } from "./xmas.js";
 
 // the zones' buildings and landmarks (middle layer, parallax 0.55)
-const ZONE_COL = Object.fromEntries(
-  Object.entries({
-    trav: "#e2d6b8",
-    travS: "#c4b694",
-    travD: "#958a6c",
-    water: "#4f7f7c",
-    waterD: "#3c6664",
-    waterL: "#86b0a8",
-    marb: "#f2eee2",
-    marbS: "#d4cebe",
-    marbD: "#a29c8c",
-    bronze: "#8a8a52",
-    bronzeD: "#4e5232",
-    gilt: "#d8b450",
-    brick: "#b4643c",
-    brickD: "#8a4628",
-    brickL: "#d0825a",
-    dark: "#3a2c24",
-    grass: "#5a7a3a",
-    dome: "#8e9eac",
-    domeD: "#64727e",
-    pv: "#a8784e",
-    pvD: "#7a5434",
-    pvL: "#c8986a",
-    lead: "#6a7480",
-  }).map(([k, v]) => [k, hex(v)]),
-);
+const ZONE_COL = hexColours({
+  trav: "#e2d6b8",
+  travS: "#c4b694",
+  travD: "#958a6c",
+  water: "#4f7f7c",
+  waterD: "#3c6664",
+  waterL: "#86b0a8",
+  marb: "#f2eee2",
+  marbS: "#d4cebe",
+  marbD: "#a29c8c",
+  bronze: "#8a8a52",
+  bronzeD: "#4e5232",
+  gilt: "#d8b450",
+  brick: "#b4643c",
+  brickD: "#8a4628",
+  brickL: "#d0825a",
+  dark: "#3a2c24",
+  grass: "#5a7a3a",
+  dome: "#8e9eac",
+  domeD: "#64727e",
+  pv: "#a8784e",
+  pvD: "#7a5434",
+  pvL: "#c8986a",
+  lead: "#6a7480",
+});
 const floodTint = (c) => (view.floodlit ? pack(cR(c) * 0.95 + 30, cG(c) * 0.78 + 16, cB(c) * 0.5) : c);
 function fillFlood(x, y, w, hh, c) {
   fill(x, y, w, hh, floodTint(c));

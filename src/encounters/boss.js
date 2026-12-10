@@ -6,16 +6,17 @@
 import * as BIRD from "../../third_party/pixelfx/src/fx/critters/bird.js";
 import * as CONFETTI from "../../third_party/pixelfx/src/fx/ui/confetti.js";
 import { createFx, hex } from "../../third_party/pixelfx/src/core/index.js";
-import { sfx } from "../audio/sfx.js";
+import { sfx, zoneBirdCall } from "../audio/sfx.js";
 import { emitGameEvent } from "../core/events.js";
 import { W, view } from "../core/screen.js";
-import { clamp, random, rnd } from "../core/util.js";
+import { clamp, random, rnd, randomSeed } from "../core/util.js";
 import { COL, PAL } from "../data/palettes.js";
 import { endEvent } from "./road-events.js";
 import { landY, playerLane } from "../game/layout.js";
 import { addFx, bossFight, game, player, roadEvent, run, spawn, world } from "../game/state.js";
 import { tr } from "../i18n/index.js";
 import { ZONES, ZONE_CYCLE, startZone } from "../world/zones.js";
+import { clearLightsAndWashes } from "../entities/obstacles.js";
 
 // zone bosses
 // L: a sweep along the lane the car is in; O: a sweep along the other lane, hard on the heels of the last one;
@@ -48,7 +49,7 @@ function bossFx(pal, flip, seed) {
 export function startBoss(id) {
   const d = BOSSES[id];
   if (roadEvent.current) endEvent(true);
-  world.obstacles = world.obstacles.filter((o) => o.k !== "light" && o.k !== "wash");
+  clearLightsAndWashes();
   bossFight.boss = {
     id,
     d,
@@ -79,7 +80,7 @@ export function startBoss(id) {
         ox: Math.cos(a) * r * 46,
         oy: Math.sin(a) * r * 16,
         ph: rnd(0, 6),
-        fx: bossFx(d.pal, true, (random() * 999) | 0),
+        fx: bossFx(d.pal, true, randomSeed(999)),
       });
     }
   world.popups.push(
@@ -88,9 +89,7 @@ export function startBoss(id) {
     { x: W / 2, y: 106, s: tr("bossHint"), t: 2.4, c: COL.cream },
   );
   sfx.bossIn();
-  if (id === "tevere") sfx.chirp();
-  else if (id === "fori") sfx.gull();
-  else sfx.coo();
+  zoneBirdCall(id);
   emitGameEvent("boss", { id, ph: "start" });
 }
 function bossAttack(k) {
@@ -233,7 +232,7 @@ function bossWin() {
     { x: W / 2, y: 74, s: tr(b.hurt ? "bossWin" : "bossPerfect"), t: 2.2, c: COL.gold, big: 1 },
     { x: W / 2, y: 96, s: "+" + pts + "  +" + coins + " " + tr("coinsRow").toUpperCase(), t: 2.2, c: COL.cream },
   );
-  addFx(CONFETTI, { x: W / 2, y: Math.round(view.H * 0.45), palette: PAL.roma, seed: (random() * 99) | 0 });
+  addFx(CONFETTI, { x: W / 2, y: Math.round(view.H * 0.45), palette: PAL.roma, seed: randomSeed() });
   for (let i = 0; i < 8; i++)
     world.items.push({
       x: game.scroll + W + 20 + i * 16,

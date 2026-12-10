@@ -19,13 +19,13 @@ import {
 import { medal } from "./medal.js";
 import { hashStr, pickDailyMissions, rng } from "./daily.js";
 import { KEYS, forget, readJson, writeJson } from "../core/storage.js";
-
-const $ = (id) => document.getElementById(id);
+import { $, focusOn, makeEl } from "../core/dom.js";
 
 export function makeProgress(A) {
   // A: the game's side. lang(), xmas(), state(), addCoins(n), toast(text, colour, big), celebrate(big), snd(name),
   //    zoneName(i), zoneCount, reached(), allCars(), allUpgrades(), carName(id)
-  //    loaded(P): the stored progress has been read; unlocked(id), runsLeft(id): the city's ladder (progress/unlocks.js)
+  //    loaded(P): the stored progress has been read; unlocked(id), stepsLeft(id), cityGoal(), cityGoalCheck(nums), cityMissionDone(): the city's ladder
+  //    (progress/unlocks.js)
   const P = normaliseProgress(readJson(KEYS.progress));
   A.loaded?.(P);
   // missions and trophies about something the player has not met yet (a feature still closed on the ladder)
@@ -38,28 +38,24 @@ export function makeProgress(A) {
     if (v) for (const n in v) s = s.split("{" + n + "}").join(v[n]);
     return s;
   };
-  const num = (n) => Math.floor(n).toLocaleString(A.lang() === "it" ? "it-IT" : "en-GB");
-  const dist = (m) =>
-    m >= 1000
-      ? (Math.floor(m / 100) / 10).toLocaleString(A.lang() === "it" ? "it-IT" : "en-GB") + " km"
-      : Math.floor(m) + " m";
+  const locale = () => (A.lang() === "it" ? "it-IT" : "en-GB");
+  const num = (n) => Math.floor(n).toLocaleString(locale());
+  const dist = (m) => (m >= 1000 ? (Math.floor(m / 100) / 10).toLocaleString(locale()) + " km" : Math.floor(m) + " m");
   const fmtN = (n, fmt) => (fmt === "m" ? dist(n) : num(n));
 
   // days
+  // (a day is written "2026-12-10", in the phone's own time zone)
+  const two = (n) => String(n).padStart(2, "0");
+  const dayName = (d) => d.getFullYear() + "-" + two(d.getMonth() + 1) + "-" + two(d.getDate());
   const dateOf = (shift) => {
     const d = new Date();
     d.setDate(d.getDate() + shift);
-    return (
-      d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0")
-    );
+    return dayName(d);
   };
   const today = () => dateOf(P.shift | 0);
   const dayBefore = (date) => {
-    const [y, m, d] = date.split("-").map(Number),
-      t = new Date(y, m - 1, d - 1);
-    return (
-      t.getFullYear() + "-" + String(t.getMonth() + 1).padStart(2, "0") + "-" + String(t.getDate()).padStart(2, "0")
-    );
+    const [y, m, d] = date.split("-").map(Number);
+    return dayName(new Date(y, m - 1, d - 1));
   };
   const zonesOpen = () => Math.min(A.zoneCount - 1, A.reached() | 0);
   function checkDay() {
@@ -212,7 +208,7 @@ export function makeProgress(A) {
   function check() {
     if (!P.day) return;
     let changed = false;
-    if (run && counting())
+    if (run && counting()) {
       for (const it of P.day.list) {
         const m = mDef(it);
         if (m.scope === "run") {
@@ -220,11 +216,15 @@ export function makeProgress(A) {
           if (v > (P.day.best[it.id] || 0)) P.day.best[it.id] = v;
         }
       }
+      // the city's challenge (progress/unlocks.js): won now, the novelty comes at game over
+      if (A.cityGoalCheck?.(run)) notify(T("popCity"), "#ffd860", true);
+    }
     for (const it of P.day.list) {
       if (it.done || mProgress(it) < mTarget(it)) continue;
       it.done = true;
       changed = true;
       P.s.missions++;
+      A.cityMissionDone?.(); // (a mission counts as a city challenge won too)
       const n = mPay(M_REWARD[it.tier]);
       A.addCoins(n);
       earnedRun.push(T("oM", { s: mText(it), n }));
@@ -301,9 +301,7 @@ export function makeProgress(A) {
         : [T("oLeft", { a: P.day.list.filter((x) => x.done).length })];
       if (earnedRun.length > 3) lines[2] = T("oMore", { n: earnedRun.length - 2 });
       for (const s of lines) {
-        const p = document.createElement("p");
-        p.textContent = s;
-        box.append(p);
+        box.append(makeEl("p", "", s));
       }
       box.hidden = false;
     }
@@ -313,18 +311,12 @@ export function makeProgress(A) {
   // the Progress screen
   let tab = "m",
     from = "title";
-  const el = (tag, cls, text) => {
-    const e = document.createElement(tag);
-    if (cls) e.className = cls;
-    if (text !== undefined) e.textContent = text;
-    return e;
-  };
   function bar(v, n, fmt) {
-    const w = el("div", "pbar"),
-      f = el("i");
+    const w = makeEl("div", "pbar"),
+      f = makeEl("i");
     f.style.width = Math.min(100, (100 * v) / n) + "%";
     w.append(f);
-    const t = el("span", "", fmtN(Math.min(v, n), fmt) + " / " + fmtN(n, fmt));
+    const t = makeEl("span", "", fmtN(Math.min(v, n), fmt) + " / " + fmtN(n, fmt));
     w.append(t);
     return w;
   }
@@ -339,18 +331,19 @@ export function makeProgress(A) {
   }
   function renderMissions(list) {
     checkDay();
-    list.append(el("h3", "", T("mHead")), el("p", "phint", T("mHint")));
+    cityCard(list); // (first: for a new player it is what the next runs are about)
+    list.append(makeEl("h3", "", T("mHead")), makeEl("p", "phint", T("mHint")));
     for (const it of P.day.list) {
       const m = mDef(it),
         v = mProgress(it),
-        card = el("div", "item mis" + (it.done ? " done" : ""));
-      const tx = el("div", "tx");
-      tx.append(el("p", "lv", T("tier" + it.tier) + " · +" + mPay(M_REWARD[it.tier])), el("b", "", mText(it)));
-      if (it.done) tx.append(el("p", "ok", "✔ " + T("mDone")));
+        card = makeEl("div", "item mis" + (it.done ? " done" : ""));
+      const tx = makeEl("div", "tx");
+      tx.append(makeEl("p", "lv", T("tier" + it.tier) + " · +" + mPay(M_REWARD[it.tier])), makeEl("b", "", mText(it)));
+      if (it.done) tx.append(makeEl("p", "ok", "✔ " + T("mDone")));
       else {
         tx.append(bar(v, mTarget(it), m.fmt));
         if (!P.day.swapped) {
-          const b = el("button", "pswap", T("mReroll"));
+          const b = makeEl("button", "pswap", T("mReroll"));
           b.addEventListener("click", () => swap(it));
           tx.append(b);
         }
@@ -358,10 +351,23 @@ export function makeProgress(A) {
       card.append(tx);
       list.append(card);
     }
-    list.append(el("p", "phint", P.day.all ? T("mAllDone", { n: mPay(M_ALL) }) : T("mAll", { n: mPay(M_ALL) })));
-    if (!P.day.swapped && !P.day.all) list.append(el("p", "phint", T("mRerollHint")));
-    if (P.ds.cur > 0) list.append(el("p", "phint", T("dayStreak", { n: P.ds.cur })));
-    list.append(el("p", "phint", T("mNew", { t: untilMidnight() })));
+    list.append(makeEl("p", "phint", P.day.all ? T("mAllDone", { n: mPay(M_ALL) }) : T("mAll", { n: mPay(M_ALL) })));
+    if (!P.day.swapped && !P.day.all) list.append(makeEl("p", "phint", T("mRerollHint")));
+    if (P.ds.cur > 0) list.append(makeEl("p", "phint", T("dayStreak", { n: P.ds.cur })));
+    list.append(makeEl("p", "phint", T("mNew", { t: untilMidnight() })));
+  }
+  // the city's challenge (progress/unlocks.js): what to do for the next novelty, while some are still to come
+  function cityCard(list) {
+    const g = A.cityGoal?.();
+    if (!g) return;
+    list.append(makeEl("h3", "", T("cHead")), makeEl("p", "phint", T("cHint")));
+    const card = makeEl("div", "item mis" + (g.met || g.credit ? " done" : "")),
+      tx = makeEl("div", "tx");
+    tx.append(makeEl("b", "", g.text));
+    if (g.met || g.credit) tx.append(makeEl("p", "ok", "✔ " + T("cDone")));
+    else tx.append(bar(g.best, g.n, g.fmt));
+    card.append(tx);
+    list.append(card);
   }
   function swap(it) {
     if (P.day.swapped || it.done) return;
@@ -388,38 +394,38 @@ export function makeProgress(A) {
   function renderTrophies(list) {
     const total = TROPHIES.reduce((a, t) => a + t.n.length, 0),
       got = TROPHIES.reduce((a, t) => a + (P.tr[t.id] || 0), 0);
-    list.append(el("h3", "", T("tHead")), el("p", "phint", T("tCount", { a: got, b: total })));
+    list.append(makeEl("h3", "", T("tHead")), makeEl("p", "phint", T("tCount", { a: got, b: total })));
     for (const tr of TROPHIES) {
       const have = P.tr[tr.id] || 0,
         max = have >= tr.n.length,
         v = tr.val(P, A) || 0;
-      const card = el("div", "item pic tro" + (have ? "" : " off"));
+      const card = makeEl("div", "item pic tro" + (have ? "" : " off"));
       card.append(medal(have ? (tr.special ? 3 : have - 1) : -1));
-      const tx = el("div", "tx");
-      tx.append(el("b", "", T("t_" + tr.id)), el("p", "", T("td_" + tr.id)));
+      const tx = makeEl("div", "tx");
+      tx.append(makeEl("b", "", T("t_" + tr.id)), makeEl("p", "", T("td_" + tr.id)));
       if (!tr.special) {
-        const pips = el("p", "lv tiers");
+        const pips = makeEl("p", "lv tiers");
         for (let g = 0; g < tr.n.length; g++) {
-          const s = el("span", g < have ? "on t" + g : "", fmtN(tr.n[g], tr.fmt));
+          const s = makeEl("span", g < have ? "on t" + g : "", fmtN(tr.n[g], tr.fmt));
           pips.append(s);
         }
         tx.append(pips);
       }
       if (!have && tr.need && !allowed(tr.need)) {
         // not in the city yet: when it comes, rather than a bar that cannot move
-        const n = A.runsLeft(tr.need);
-        tx.append(el("p", "lv", T(n === 1 ? "tSoon1" : "tSoon", { n })));
+        const n = A.stepsLeft(tr.need);
+        tx.append(makeEl("p", "lv", T(n === 1 ? "tSoon1" : "tSoon", { n })));
       } else if (!max) {
         const n = tr.n[have];
         if (tr.n[have] > 1) tx.append(bar(v, n, tr.fmt));
         tx.append(
-          el(
+          makeEl(
             "p",
             "lv",
             (have ? "" : T("tLocked") + " · ") + T("tReward", { n: tr.special ? T_SPECIAL : T_REWARD[have] }),
           ),
         );
-      } else tx.append(el("p", "ok", "✔ " + tierName(tr, have - 1)));
+      } else tx.append(makeEl("p", "ok", "✔ " + tierName(tr, have - 1)));
       card.append(tx);
       list.append(card);
     }
@@ -471,13 +477,14 @@ export function makeProgress(A) {
         ["s_troph", num(TROPHIES.reduce((a, t) => a + (P.tr[t.id] || 0), 0))],
         ["s_streakD", num(P.ds.best)],
       ];
-    list.append(el("h3", "", T("sHead")));
-    const dl = el("dl", "stats pstats");
-    for (const [k, v] of rows) dl.append(el("dt", "", T(k)), el("dd", "", v));
+    list.append(makeEl("h3", "", T("sHead")));
+    const dl = makeEl("dl", "stats pstats");
+    for (const [k, v] of rows) dl.append(makeEl("dt", "", T(k)), makeEl("dd", "", v));
     list.append(dl);
-    list.append(el("h3", "", T("s_zones")));
-    const dz = el("dl", "stats pstats");
-    for (let i = 0; i < A.zoneCount; i++) dz.append(el("dt", "", A.zoneName(i)), el("dd", "", dist(s.zoneM[i] || 0)));
+    list.append(makeEl("h3", "", T("s_zones")));
+    const dz = makeEl("dl", "stats pstats");
+    for (let i = 0; i < A.zoneCount; i++)
+      dz.append(makeEl("dt", "", A.zoneName(i)), makeEl("dd", "", dist(s.zoneM[i] || 0)));
     list.append(dz);
   }
   const fmtTime = (sec) => {
@@ -504,12 +511,12 @@ export function makeProgress(A) {
         cnt = left ? 3 - left + "/3" : "✔";
       if (lbl !== b) {
         lbl.textContent = T("prog");
-        lbl.append(el("small", "pcnt", cnt));
+        lbl.append(makeEl("small", "pcnt", cnt));
       } // tile: count on its own line
       else lbl.textContent = T("prog") + " · " + cnt;
       const dot = b.querySelector(".pdot");
       if (dot) dot.remove();
-      if (P.unseen > 0) b.append(el("span", "pdot", "!"));
+      if (P.unseen > 0) b.append(makeEl("span", "pdot", "!"));
     }
   }
   function open(f) {
@@ -526,7 +533,7 @@ export function makeProgress(A) {
     render();
     badge();
     A.snd("click");
-    $("p-back").focus({ preventScroll: true });
+    focusOn("p-back");
   }
   function close() {
     $("prog").hidden = true;

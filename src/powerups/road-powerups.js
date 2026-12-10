@@ -8,14 +8,15 @@ import { hex } from "../../third_party/pixelfx/src/core/index.js";
 import { sfx } from "../audio/sfx.js";
 import { emitGameEvent } from "../core/events.js";
 import { W } from "../core/screen.js";
-import { pick, random, rnd } from "../core/util.js";
+import { pick, rnd, randomSeed, randomLane } from "../core/util.js";
 import { COL, PAL } from "../data/palettes.js";
 import { Y, landY, playerLane } from "../game/layout.js";
 import { addFx, bossFight, game, player, powerUps, run, spawn, world } from "../game/state.js";
 import { tr } from "../i18n/index.js";
-import { refillHorn, scareBird } from "./horn.js";
+import { refillHorn, scareBird, keepBirdsAway } from "./horn.js";
 import { collectSticker } from "../progress/sticker-run.js";
 import { unlocked } from "../progress/unlocks.js";
+import { placeItem } from "../entities/pickups.js";
 
 // road power-ups
 export const POWER_UPS = {
@@ -65,7 +66,7 @@ export function roofCatches(p) {
   if (powerUpT.roof <= 0) return false;
   run.bonus += 10;
   game.shake = 1;
-  addFx(SPARK, { x: Math.round(p.x), y: Y.carTop - 10, palette: PAL.roma, seed: (random() * 99) | 0 });
+  addFx(SPARK, { x: Math.round(p.x), y: Y.carTop - 10, palette: PAL.roma, seed: randomSeed() });
   world.decals.push({
     x: p.x + game.scroll + (p.x < player.x ? -28 : 28),
     y: landY(playerLane()) + 2,
@@ -111,12 +112,7 @@ export function spawnRoadPowerUp() {
       world.items.some((i) => isPowerUp(i.k) || i.k === "scudo" || i.k === "turbo");
     if (busy) spawn.powerUpAt = run.meters + 60;
     else {
-      world.items.push({
-        x: game.scroll + W + 20,
-        k: pick(Object.keys(POWER_UPS)),
-        ph: 0,
-        lane: random() < 0.5 ? 0 : 1,
-      });
+      placeItem(pick(Object.keys(POWER_UPS)), { lane: randomLane() });
       spawn.powerUpAt = run.meters + rnd(650, 1050);
     }
   }
@@ -151,16 +147,8 @@ export function updateRoadPowerUps(dt) {
       sfx.scudoEnd();
     }
   }
-  if (powerUpT.horn > 0) {
-    // the horn: birds keep away and drop nothing while it lasts
-    spawn.birdT = Math.max(spawn.birdT, 0.3);
-    spawn.flockAt = Math.max(spawn.flockAt, run.meters + 40);
-    for (const b of world.birds) {
-      scareBird(b);
-      b.y0 -= 50 * dt;
-      b.dropT = Math.max(b.dropT, 0.4);
-    }
-  }
+  // the Supertromba: birds keep away and drop nothing while it lasts
+  if (powerUpT.horn > 0) keepBirdsAway(dt, 40);
   if (powerUpT.magnet > 0) {
     // the super magnet pulls things over from the other lane too
     for (const it of world.items)

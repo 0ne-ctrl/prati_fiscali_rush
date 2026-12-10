@@ -9,7 +9,7 @@ import { sfx } from "../audio/sfx.js";
 import { initAudio } from "../audio/synth.js";
 import { $ } from "../core/dom.js";
 import { W } from "../core/screen.js";
-import { random } from "../core/util.js";
+import { randomSeed } from "../core/util.js";
 import { PAL } from "../data/palettes.js";
 import { save, storeSave } from "../data/save.js";
 import { settings } from "../data/settings.js";
@@ -22,8 +22,9 @@ import { CARS } from "../vehicles/vehicles.js";
 import { ZONES } from "../world/zones.js";
 import { FEST_TXP } from "../i18n/fest-strings.js";
 import { album, stickerCount } from "../progress/stickers.js";
-import { initUnlocks, runsLeft, unlocked } from "../progress/unlocks.js";
+import { cityGoal, cityGoalCheck, cityMissionDone, initUnlocks, stepsLeft, unlocked } from "../progress/unlocks.js";
 import { refreshFestival } from "../world/festivals.js";
+import { capital, goalText } from "../ui/city-news.js";
 
 // player progress (daily missions, trophies, statistics): see progress.js
 export let progress = null;
@@ -31,7 +32,7 @@ export function initProgress() {
   progress = makeProgress({
     lang: () => settings.lang,
     xmas: () => settings.xmas,
-    // feature group B: a festival's wording, and how many Rome stickers the album holds
+    // a festival's wording, and how many Rome stickers the album holds
     words: (k) => settings.fest && FEST_TXP[settings.fest][settings.lang][k],
     album: () => stickerCount(album),
     // the city's ladder (progress/unlocks.js): it counts the lifetime runs and metres; the first time this version
@@ -53,7 +54,14 @@ export function initProgress() {
       refreshFestival(); // (the festivals are on the ladder too)
     },
     unlocked,
-    runsLeft,
+    stepsLeft,
+    // the city's challenge, with its words (ui/city-news.js), for the Progress screen
+    cityGoal: () => {
+      const g = cityGoal();
+      return g && { ...g, text: capital(goalText(g)) };
+    },
+    cityGoalCheck,
+    cityMissionDone,
     state: () => ({
       st: game.screen,
       tut: tutorial.step,
@@ -80,7 +88,7 @@ export function initProgress() {
     },
     toast: (s, c, big) => world.popups.push({ x: W / 2, y: big ? 118 : 124, s, t: 2.4, c: hex(c) }),
     celebrate: (big) => {
-      addFx(BURST, { x: W / 2, y: 120, palette: PAL.gold, seed: (random() * 99) | 0 });
+      addFx(BURST, { x: W / 2, y: 120, palette: PAL.gold, seed: randomSeed() });
       if (big) sfx.fanfare();
       else sfx.combo();
       buzz(big ? "big" : "pick");

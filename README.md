@@ -24,7 +24,7 @@ Passare vicinissimo ai guai senza farsi male dà punti extra: una cacca che cade
 
 ### Clacson
 
-Durante la corsa il tasto a destra, sopra il marciapiede (o **H** da tastiera), suona il clacson del proprio veicolo: gli uccelli sullo schermo scappano e per 2 secondi non ne arrivano altri e nessuno sgancia (le cacche già in aria cadono lo stesso). Poi si ricarica: 14 s in modalità Rilassata, 18 s in Normale, 24 s in Romano vero. Non dà punti. La Supertromba sulla strada lo ricarica subito. Regole in `src/powerups/horn.js`, tasto in `src/ui/horn-button.js`, voci dei clacson in `src/audio/sfx.js`.
+Il clacson si compra nel negozio (Potenziamenti): il livello 1 (200 monete) monta il tasto, il 2 (500) e il 3 (1.000) lo ricaricano in 0,8 e 0,65 del tempo. Finché non lo compri il tasto non c'è e la sua scheda della guida non compare; la Supertromba sulla strada funziona lo stesso (e se hai il clacson lo ricarica). Durante la corsa il tasto a destra, sopra il marciapiede (o **barra spaziatrice** / **H** da tastiera), suona il clacson del proprio veicolo: gli uccelli sullo schermo scappano e per 2 secondi non ne arrivano altri e nessuno sgancia (le cacche già in aria cadono lo stesso). Poi si ricarica: 14 s in modalità Rilassata, 18 s in Normale, 24 s in Romano vero. Non dà punti. La Supertromba sulla strada lo ricarica subito. Regole in `src/powerups/horn.js`, tasto in `src/ui/horn-button.js`, voci dei clacson in `src/audio/sfx.js`.
 
 ### Bruciare il rosso
 
@@ -43,24 +43,25 @@ Le lezioni e i suggerimenti sono elencati in `src/data/hints.js`, con i testi `l
 
 ### La città si sveglia
 
-Chi comincia non trova tutto subito: nelle prime corse ci sono solo le basi (piccioni e cacche, monete, spugne, maritozzo, traffico, buche, semafori), poi a ogni corsa arriva al massimo un gradino nuovo, con una o due novità. Ogni gradino scatta dopo un certo numero di corse oppure di chilometri in tutto (quello che arriva prima), così in una quindicina di corse la città è tutta sveglia:
+Chi comincia non trova tutto subito: nelle prime corse ci sono solo le basi (piccioni e cacche, monete, spugne, maritozzo, traffico, buche, semafori), poi la città si sveglia un gradino alla volta, con una o due novità. Ogni gradino si conquista con una **sfida della città**, da fare in una sola corsa, che cresce col giocatore; in alternativa vale anche **una missione del giorno completata**. In ogni caso arriva al massimo un gradino per corsa, a fine corsa (le missioni avanzate restano da parte, fino a 3, per le corse dopo). La sfida in corso si vede nella scheda a fine corsa (con il record) e in Progressi → Missioni; quando la vinci in corsa compare "SFIDA DELLA CITTÀ VINTA!".
 
-| Gradino | Corse (o km) | Novità |
-| --- | --- | --- |
-| 1 | 1 (1 km) | scudo e moka turbo |
-| 2 | 2 (2 km) | clacson |
-| 3 | 3 (3 km) | combo da brivido, autolavaggio |
-| 4 | 4 (4,5 km) | passeggeri |
-| 5 | 5 (6 km) | Supertromba, tettuccio, super calamita |
-| 6 | 6 (7,5 km) | nasone, figurine di Roma |
-| 7 | 7 (9 km) | derby, sciopero e mercato; feste |
-| 8 | 8 (10,5 km) | boss di fine zona |
-| 9 | 9 (12 km) | modalità Coatto, scommessa col cugino |
-| 10 | 11 (14 km) | gabbiano ladro, passeggeri con carattere |
-| 11 | 13 (16,5 km) | Er Vigile, lavori Acea e domenica ecologica |
-| 12 | 15 (19 km) | sfizi |
+| Gradino | Sfida della città        | Novità                                      |
+| ------- | ------------------------ | ------------------------------------------- |
+| 1       | percorri 500 m           | scudo e moka turbo                          |
+| 2       | schiva 20 cacche         | combo da brivido, autolavaggio              |
+| 3       | raccogli 30 monete       | passeggeri                                  |
+| 4       | percorri 1,2 km          | Supertromba, tettuccio, super calamita      |
+| 5       | schiva 20 cacche di fila | nasone, figurine di Roma                    |
+| 6       | combo da brivido x4      | derby, sciopero e mercato; feste            |
+| 7       | percorri 2 km            | boss di fine zona                           |
+| 8       | schiva 50 cacche         | modalità Coatto, scommessa col cugino       |
+| 9       | mangia 2 maritozzi       | gabbiano ladro, passeggeri con carattere    |
+| 10      | arriva in una nuova zona | Er Vigile, lavori Acea e domenica ecologica |
+| 11      | fai 3.000 punti          | sfizi                                       |
 
-Quello che si sblocca viene annunciato con la scheda "Novità in città" a fine corsa e con una riga all'inizio della corsa dopo; la prima volta che si incontra, il suggerimento della guida lo spiega. Le missioni del giorno non chiedono cose ancora chiuse e i trofei relativi dicono quando arrivano. Chi giocava già prima (qualche corsa, trofei, zone raggiunte, acquisti) trova tutto sbloccato subito. Regole e scala in `src/progress/unlocks.js` (chiave `piccioni-unlocks`), annunci in `src/ui/city-news.js`; nel menu di debug "La città si sveglia" sblocca tutto, ricomincia la scala o sale di un gradino.
+Il clacson non è sulla scala: si compra nel negozio (vedi sopra).
+
+Quello che si sblocca viene annunciato con la scheda "Novità in città" a fine corsa e con una riga all'inizio della corsa dopo; la prima volta che si incontra, il suggerimento della guida lo spiega. Le missioni del giorno non chiedono cose ancora chiuse e i trofei relativi dicono fra quante sfide arrivano. Chi giocava già prima (qualche corsa, trofei, zone raggiunte, acquisti) trova tutto sbloccato subito. Regole e scala in `src/progress/unlocks.js` (chiave `piccioni-unlocks`), annunci in `src/ui/city-news.js`; nel menu di debug "La città si sveglia" sblocca tutto, ricomincia la scala o sale di un gradino. Un salvataggio della vecchia scala a corse perde solo il gradino del clacson.
 
 ### Prima di partire
 
@@ -103,6 +104,18 @@ npm run check   # formato, lint, test, e controllo che index.html sia aggiornato
 
 Non passare `src/shell.html` a prettier: gli spazi tra gli elementi dei pannelli cambiano la pagina (per questo è in `.prettierignore`).
 
+### Controllare che un refactor non cambi nulla
+
+`tools/golden/` gioca circa 170 partite automatiche e riproducibili (ogni pulsante del menu di debug, corse lunghe per veicolo e difficoltà, le prime corse di un giocatore nuovo, tutti i pulsanti dei menu) su una `index.html` e registra a ogni passo immagine, pagina, chiamate audio, vibrazioni e salvataggio finale. Si registra la build di prima e quella di dopo e si confrontano:
+
+```
+node tools/golden/run.mjs /tmp/prima.html /tmp/prima.json
+node tools/golden/run.mjs index.html /tmp/dopo.json
+node tools/golden/cmp.mjs /tmp/prima.json /tmp/dopo.json
+```
+
+Serve Playwright con Chromium (non è tra le dipendenze del progetto; `PLAYWRIGHT=/percorso/di/playwright/index.js` se non è installato qui). Dettagli in cima a `tools/golden/run.mjs`.
+
 ### App installabile
 
 `manifest.webmanifest`, `sw.js` e `icons/` rendono il gioco installabile e giocabile offline. Le icone si rigenerano con `python3 tools/make-icons.py icons`. Se cambiano manifest o icone, aumenta il `?v=` del link al manifest in `src/shell.html`, altrimenti i telefoni che hanno già l'app continuano a vedere quelli vecchi.
@@ -119,8 +132,8 @@ src/
   i18n/        strings (tutti i testi IT ed EN), xmas-strings (testi di Natale), index (tr, format)
 
   game/        la partita: state (tutto lo stato), loop, update, flow, input, layout, damage,
-               difficulty, economy, near-miss (combo da brivido), tutorial, hints,
-               zone-progress, progress-setup
+               difficulty, economy, near-miss (combo da brivido), tutorial, hints, alerts, dares,
+               zone-progress, progress-setup, extras (le funzioni più recenti, agganciate alla partita da un solo posto)
   world/       zone-map, zones, scenery, weather, daylight
   entities/    birds, droppings, obstacles, pickups, carwash
   powerups/    car-powers (scudo, turbo), road-powerups, horn (clacson), coffee-break
@@ -130,7 +143,7 @@ src/
 
   render/      solo disegno: frame, backdrop, road, landmarks, trees, props, traffic, player,
                droppings, pickups, powerups, carwash, hud, outline (contorno nero), xmas
-  audio/       synth, sfx, music, music-layers, instruments, tunes, menu-music, ambience, engine, gearbox, engine-setup
+  audio/       synth, sfx, sfx-extras, music, music-layers, instruments, tunes, menu-music, ambience, engine, gearbox, engine-setup
   ui/          screens (home, fine corsa, opzioni), shop, guide-card, horn-button, prep-sheet ("Prima di partire"),
                city-news ("Novità in città")
   progress/    missioni giornaliere, trofei, medaglie, statistiche, unlocks (la città si sveglia)
@@ -139,7 +152,7 @@ src/
   debug/       menu di debug
 
 tests/         controlli automatici (node --test)
-tools/         build.mjs, dev.mjs, make-icons.py
+tools/         build.mjs, dev.mjs, make-icons.py, golden/ (confronto prima/dopo di un refactor, vedi sotto)
 third_party/pixelfx/   la libreria degli effetti (MIT), inclusa nel repository
 ```
 
@@ -151,6 +164,17 @@ Come è organizzato:
 - **Testi.** Ogni frase esiste in italiano e in inglese (`i18n/strings.js`, `progress/strings.js`); un test controlla che le due lingue abbiano le stesse chiavi. I nomi di strade e luoghi di Roma restano in italiano in tutte e due.
 - **Grafica.** Tutto è disegnato in un fotogramma pixelfx largo 240 pixel; gli effetti (uccelli, esplosioni, coriandoli...) vengono da pixelfx. I personaggi e gli oggetti importanti hanno un contorno nero di un pixel (`render/outline.js`).
 - **Suoni.** Effetti, musica chiptune e motori sono generati con Web Audio, senza file audio.
+- **Funzioni condivise.** Le piccole cose che servono a tanti moduli sono scritte una volta sola; prima di scriverne un'altra, guarda qui:
+  - `core/util.js`: `rnd`, `pick`, `randomSeed` (il seme di un effetto), `randomLane`, `clamp`, `lerp`, `keepIf`.
+  - `core/dom.js`: `$`, `makeEl`, `hide`, `focusOn`, `choiceButton` (una voce di una scelta).
+  - `core/screen.js`: `fill`, `painter`, e per le figure dei menu `drawInNewFrame`, `frameImage`, `imageCanvas`.
+  - `core/color.js`: `hexColours` (una tabella di stringhe `"#rrggbb"` come colori del fotogramma), `mixColor`.
+  - `i18n/index.js`: `tr`, `format`, `locale`, `formatNumber`, `formatDistance`.
+  - `game/state.js`: `driving()` (in strada o nel 3-2-1), `addFx`.
+  - `entities/pickups.js`: `placeItem`, `placeCoinRow`; `entities/obstacles.js`: `makeObstacle`, `makeTrafficLight`, `makeCarWash`, `clearLightsAndWashes`.
+  - `audio/synth.js`: `tone`, `noise`, `honk`, e `noiseVoice`, l'unico modo in cui si costruisce un colpo di rumore.
+  - `render/player.js`: `drawCarTimerBar`; `render/hud.js`: `drawHudTimerBar`; `game/near-miss.js`: `showBigCounter`.
+  - `debug/debug-menu.js`: `debugInRun(fn)` per un pulsante di debug che provoca qualcosa sulla strada.
 
 ## Salvataggi
 

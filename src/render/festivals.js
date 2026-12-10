@@ -10,37 +10,36 @@ import { Y } from "../game/layout.js";
 import { game, sky, world } from "../game/state.js";
 import { tr } from "../i18n/index.js";
 import { LAMP_STRING_MAX } from "../world/scenery.js";
+import { hexColours } from "../core/color.js";
 
-const C = Object.fromEntries(
-  Object.entries({
-    gold: "#ffc626",
-    goldD: "#b07410",
-    red: "#a8182a",
-    redD: "#6a0c18",
-    laurel: "#3a7a32",
-    laurelL: "#5aa04a",
-    laurelD: "#24521f",
-    frap: "#e8b85a",
-    frapL: "#f8dc98",
-    frapD: "#b8782a",
-    sugar: "#fffaf0",
-    cup: "#d8eef4",
-    cupD: "#8ab4c4",
-    ice: "#f4fbff",
-    syrup: "#d8203a",
-    syrupD: "#9a1028",
-    lemon: "#f8e040",
-    straw: "#e83a4a",
-    sun: "#fff2a0",
-    sunR: "#ffd040",
-    sign: "#f4f0e4",
-    signT: "#c8202a",
-    tape: "#d8c890",
-    signD: "#a89c80",
-    frapGlow: "#ffe0a0",
-    iceGlow: "#c8f0ff",
-  }).map(([k, v]) => [k, hex(v)]),
-);
+const C = hexColours({
+  gold: "#ffc626",
+  goldD: "#b07410",
+  red: "#a8182a",
+  redD: "#6a0c18",
+  laurel: "#3a7a32",
+  laurelL: "#5aa04a",
+  laurelD: "#24521f",
+  frap: "#e8b85a",
+  frapL: "#f8dc98",
+  frapD: "#b8782a",
+  sugar: "#fffaf0",
+  cup: "#d8eef4",
+  cupD: "#8ab4c4",
+  ice: "#f4fbff",
+  syrup: "#d8203a",
+  syrupD: "#9a1028",
+  lemon: "#f8e040",
+  straw: "#e83a4a",
+  sun: "#fff2a0",
+  sunR: "#ffd040",
+  sign: "#f4f0e4",
+  signT: "#c8202a",
+  tape: "#d8c890",
+  signD: "#a89c80",
+  frapGlow: "#ffe0a0",
+  iceGlow: "#c8f0ff",
+});
 const CONFETTI = ["#ff3a5a", "#ffd23a", "#3ae06a", "#4aa8ff", "#ff8ad8", "#ffffff", "#ff8a1a"].map(hex);
 const COSTUMES = [
   ["#e8302a", "#3a9a4a", "#f0d040"], // Arlecchino's diamonds

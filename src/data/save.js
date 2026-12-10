@@ -3,7 +3,7 @@
 import { KEYS, readJson, writeJson } from "../core/storage.js";
 import { UMB_MAX, UPGRADES } from "../game/economy.js";
 
-const noUpgrades = () => ({ repel: 0, wipers: 0, glass: 0, magnet: 0, piggy: 0 });
+const noUpgrades = () => ({ horn: 0, repel: 0, wipers: 0, glass: 0, magnet: 0, piggy: 0 });
 
 /**
  * A brand-new save.
@@ -48,3 +48,6 @@ export function normaliseSave(stored) {
 export const save = normaliseSave(readJson(KEYS.save));
 
 export const storeSave = () => writeJson(KEYS.save, save);
+
+/** Whether the horn button has been bought in the shop (powerups/horn.js). */
+export const hornOwned = () => save.up.horn > 0;

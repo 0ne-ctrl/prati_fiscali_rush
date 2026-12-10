@@ -1,7 +1,7 @@
 // The three full-screen panels of the workshop feature (workshop, records, share): opening one
 // hides the screen it came from, and Back returns there.
 import { sfx } from "../audio/sfx.js";
-import { $ } from "../core/dom.js";
+import { $, hide } from "../core/dom.js";
 import { save } from "../data/save.js";
 import { showWallet } from "../ui/screens.js";
 import { renderShop } from "../ui/shop.js";
@@ -11,7 +11,7 @@ let panelFrom = "title";
 const OVS = ["title", "over", "shop", "cust", "recs", "share"];
 export function openPanel(d, src) {
   panelFrom = src;
-  for (const id of OVS) $(id).hidden = true;
+  hide(...OVS);
   d.hidden = false;
   for (const w of d.querySelectorAll(".cu-wallet")) w.textContent = save.coins;
 }

@@ -28,7 +28,7 @@ test("a save from the first version (coins and two upgrades only) keeps what it 
 test("a recent save comes back exactly as it was stored", () => {
   const stored = {
     coins: 1234,
-    up: { repel: 3, wipers: 1, glass: 2, magnet: 3, piggy: 2 },
+    up: { horn: 1, repel: 3, wipers: 1, glass: 2, magnet: 3, piggy: 2 },
     umb: 5,
     cars: ["red", "jeep", "guzzi"],
     car: "guzzi",
@@ -90,9 +90,14 @@ test("damaged records start empty instead of breaking the end of a run", () => {
 });
 
 test("upgrade levels, coins and umbrellas outside what the shop sells are brought back in range", () => {
-  const save = normaliseSave({ coins: -5.5, umb: 99, up: { glass: 9, wipers: -2, repel: "x", magnet: 2 } });
-  assert.deepEqual(save.up, { repel: 0, wipers: 0, glass: 2, magnet: 2, piggy: 0 });
+  const save = normaliseSave({ coins: -5.5, umb: 99, up: { glass: 9, wipers: -2, repel: "x", magnet: 2, horn: 7 } });
+  assert.deepEqual(save.up, { horn: 3, repel: 0, wipers: 0, glass: 2, magnet: 2, piggy: 0 });
   assert.equal(save.coins, 0);
   assert.equal(save.umb, 5);
   assert.equal(normaliseSave({ coins: 120, umb: 2 }).coins, 120);
+});
+
+test("a save from before the horn was sold in the shop has no horn: it has to be bought", () => {
+  const save = normaliseSave({ coins: 900, up: { repel: 2, wipers: 1, glass: 1, magnet: 3, piggy: 1 } });
+  assert.equal(save.up.horn, 0);
 });

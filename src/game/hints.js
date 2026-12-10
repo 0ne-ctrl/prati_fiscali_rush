@@ -133,7 +133,7 @@ const WHERE = {
     return x !== null && ahead(x, 20) ? { x, y: landY(1) - 10 } : null;
   },
   paxRide: () => (taxi.pax.st === "ride" ? onCar() : null),
-  /* feature group A */
+  /* Coatto mode, Er Vigile, the nasone, the quirky passengers, the cousin's bet */
   vigile: () => vigileOnScreen(),
   nasone: () => {
     const x = nasoneX();
@@ -145,8 +145,7 @@ const WHERE = {
   paxPol: () => (taxi.pax.st === "ride" && taxi.pax.type === "politico" ? { x: W - 14, y: 32 } : null),
   paxPil: () => (taxi.pax.st === "ride" && taxi.pax.type === "pellegrino" ? onCar() : null),
   bet: () => (bet.live && run.meters > 40 ? nowhere() : null),
-  /* end of feature group A */
-  /* feature group B */
+  /* the thieving gull, roadworks, the car-free Sunday, dares, Rome stickers, festivals */
   gullThief: () => gullThiefAt(),
   works: () => eventOn("works"),
   carfree: () => eventOn("carfree"),
@@ -155,7 +154,6 @@ const WHERE = {
   carnevale: () => festivalHint("carnevale"),
   ferragosto: () => festivalHint("ferragosto"),
   nataleRoma: () => festivalHint("nataleRoma"),
-  /* end of feature group B */
   wash: () => {
     const o = world.obstacles.find((q) => q.k === "wash" && !q.hit);
     return o && o.x < W - 10 && o.x > player.x + 30 ? { x: o.x, y: laneBase(o.lane) - 58 } : null;
@@ -197,7 +195,7 @@ const WHERE = {
   venezia: () => (zoneId() === "venezia" ? nowhere() : null),
   fori: () => (zoneId() === "fori" ? nowhere() : null),
 };
-// a festival's card, once the run has got going (feature group B)
+// a festival's card, once the run has got going
 const festivalHint = (id) => (activeFestival() === id && run.meters > 60 ? nowhere() : null);
 // a zone's hint already says what its birds do: once it has been shown, theirs is not needed
 const ALSO_COVERS = { tevere: ["star"], fori: ["gull"] };

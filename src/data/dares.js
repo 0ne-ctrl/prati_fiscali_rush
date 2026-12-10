@@ -1,12 +1,12 @@
 // The dares ("sfizi") catalogue and the stored choice made usable: no DOM and no game state, so the tests can load
 // it. The rules are in game/dares.js, the sheet in ui/dares-sheet.js.
 
-/** Every dare, with what it adds to the coin multiplier (0.15 = +15%), and the feature of the city's ladder it needs
- *  (progress/unlocks.js: no broken horn before the horn is part of the game). */
+/** Every dare, with what it adds to the coin multiplier (0.15 = +15%), and the shop upgrade it needs (`owned`: no
+ *  broken horn before the horn has been bought). */
 export const DARES = [
   { id: "night", bonus: 0.1 },
   { id: "rain", bonus: 0.2 },
-  { id: "horn", bonus: 0.15, need: "horn" },
+  { id: "horn", bonus: 0.15, owned: "horn" },
   { id: "wipers", bonus: 0.1 },
   { id: "shadows", bonus: 0.25 },
 ];

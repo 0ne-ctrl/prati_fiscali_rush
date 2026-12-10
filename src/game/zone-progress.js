@@ -1,7 +1,7 @@
 // Moving through Rome: the street plaque changes, and when the run crosses into the next
 // zone its banner shows and the zone is unlocked as a starting point.
 import { hex } from "../../third_party/pixelfx/src/core/index.js";
-import { sfx } from "../audio/sfx.js";
+import { sfx, zoneBirdCall } from "../audio/sfx.js";
 import { W } from "../core/screen.js";
 import { COL } from "../data/palettes.js";
 import { save, storeSave } from "../data/save.js";
@@ -43,7 +43,5 @@ export function zoneBanner(zi) {
     world.popups.push({ x: W / 2, y: 106, s: tr("zoneNew"), t: 2.6, c: hex("#a8ffb0") });
   }
   sfx.ding();
-  if (id === "tevere") sfx.chirp();
-  else if (id === "fori") sfx.gull();
-  else sfx.coo();
+  zoneBirdCall(id);
 }

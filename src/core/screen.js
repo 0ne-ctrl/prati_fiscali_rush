@@ -1,7 +1,7 @@
 // The screen: the canvas the player sees, the low-resolution pixelfx frame everything is drawn into
 // (W x view.H pixels, the canvas's own size, stretched to the screen by CSS), and the two ways of drawing into it: fill() for opaque
 // rectangles, which is what nearly all the pixel art is made of, and painter() for pixelfx's shapes and text.
-import { createFrame, painterFor } from "../../third_party/pixelfx/src/core/index.js";
+import { composite, createFrame, painterFor } from "../../third_party/pixelfx/src/core/index.js";
 import { $ } from "./dom.js";
 import { clamp } from "./util.js";
 
@@ -91,3 +91,34 @@ export function emissive(f) {
   view.emitting = false;
 }
 export const painter = () => painterFor(view.frame).place(0, 0);
+
+// Pictures for the menus (vehicles, medals, stickers, the share card) are drawn into a small pixelfx frame of
+// their own and handed to the page as a canvas element.
+/** Draws into a new frame of w x h pixels instead of the screen's: while draw(frame) runs, fill() and painter()
+ *  write to it. Returns the frame. */
+export function drawInNewFrame(w, h, draw) {
+  const screenFrame = view.frame,
+    frame = createFrame(w, h);
+  view.frame = frame;
+  try {
+    draw(frame);
+  } finally {
+    view.frame = screenFrame;
+  }
+  return frame;
+}
+/** The finished picture of a pixelfx frame, as an ImageData of its size. */
+export function frameImage(frame) {
+  const img = new ImageData(frame.w, frame.h);
+  composite(frame, img.data, null);
+  return img;
+}
+/** A new canvas element showing `img` (an ImageData), with an optional class. */
+export function imageCanvas(img, cls) {
+  const c = document.createElement("canvas");
+  c.width = img.width;
+  c.height = img.height;
+  if (cls) c.className = cls;
+  c.getContext("2d").putImageData(img, 0, 0);
+  return c;
+}

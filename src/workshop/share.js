@@ -1,10 +1,10 @@
 // Sharing: a picture of the moment the run ended, with the score, for the phone's share sheet
 // (or to save or copy where there is none).
-import { composite, createFrame, hex, painterFor } from "../../third_party/pixelfx/src/core/index.js";
+import { createFrame, hex, painterFor } from "../../third_party/pixelfx/src/core/index.js";
 import { sfx } from "../audio/sfx.js";
 import { initAudio } from "../audio/synth.js";
 import { $ } from "../core/dom.js";
-import { fill, view } from "../core/screen.js";
+import { fill, view, frameImage, imageCanvas } from "../core/screen.js";
 import { format, tr } from "../i18n/index.js";
 import { openPanel } from "./panels.js";
 import { showRecordLine } from "./records.js";
@@ -95,13 +95,8 @@ function drawCard(r) {
     linkCol = hex("#ffe6b0");
   p.text("0", linkX, 326, linkCol, { font: "big" });
   p.text(rest, linkX + 6, 328, linkCol);
-  const img = new ImageData(CARD_W, CARD_H);
-  composite(f, img.data, null);
   view.frame = keep;
-  const small = document.createElement("canvas");
-  small.width = CARD_W;
-  small.height = CARD_H;
-  small.getContext("2d").putImageData(img, 0, 0);
+  const small = imageCanvas(frameImage(f));
   const big = document.createElement("canvas");
   big.width = CARD_W * CARD_SCALE;
   big.height = CARD_H * CARD_SCALE;

@@ -2,8 +2,7 @@
 // come and go with what happens on the road): pulse-wave and triangle voices, noise drums, and a few colours of
 // the city (an accordion, an anvil, handclaps, birdsong, a heartbeat). Each note is a couple of short-lived
 // Web Audio nodes that stop and are freed by themselves; the filters they share are made once per audio context.
-import { audio } from "./synth.js";
-import { random } from "../core/util.js";
+import { audio, noiseVoice } from "./synth.js";
 import { ARP_PATTERN } from "./tunes.js";
 
 const NOTE = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
@@ -75,37 +74,37 @@ export function playVoice(f, t, dur, type, vol, { dest = audio.musicBus, pluck =
   o.stop(t + dur + 0.02);
 }
 export function noiseHit(t, { type, freq, q = 1, vol, dur }) {
-  const s = audio.ctx.createBufferSource(),
-    f = audio.ctx.createBiquadFilter(),
-    g = audio.ctx.createGain();
-  f.type = type;
-  f.frequency.value = freq;
-  f.Q.value = q;
-  g.gain.setValueAtTime(vol, t);
-  g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-  s.buffer = audio.noise;
-  s.connect(f).connect(g).connect(audio.musicBus);
-  s.start(t, random() * 0.5);
-  s.stop(t + dur + 0.02);
+  noiseVoice(
+    t,
+    dur,
+    () => audio.musicBus,
+    (f, g) => {
+      f.type = type;
+      f.frequency.value = freq;
+      f.Q.value = q;
+      g.gain.setValueAtTime(vol, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    },
+  );
 }
 // a burst of band-passed noise with a few quick flutters in it: sleigh bells, a tambourine, handclaps
 function flutter(t, freq, q, vol, n, gap, dur) {
-  const s = audio.ctx.createBufferSource(),
-    f = audio.ctx.createBiquadFilter(),
-    g = audio.ctx.createGain();
-  f.type = "bandpass";
-  f.frequency.value = freq;
-  f.Q.value = q;
-  g.gain.setValueAtTime(0.001, t);
-  for (let i = 0; i < n; i++) {
-    g.gain.linearRampToValueAtTime(vol * (1 - i * 0.22), t + i * gap + 0.004);
-    g.gain.linearRampToValueAtTime(vol * 0.27 * (1 - i * 0.22), t + i * gap + gap * 0.7);
-  }
-  g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-  s.buffer = audio.noise;
-  s.connect(f).connect(g).connect(audio.musicBus);
-  s.start(t, random() * 0.5);
-  s.stop(t + dur + 0.02);
+  noiseVoice(
+    t,
+    dur,
+    () => audio.musicBus,
+    (f, g) => {
+      f.type = "bandpass";
+      f.frequency.value = freq;
+      f.Q.value = q;
+      g.gain.setValueAtTime(0.001, t);
+      for (let i = 0; i < n; i++) {
+        g.gain.linearRampToValueAtTime(vol * (1 - i * 0.22), t + i * gap + 0.004);
+        g.gain.linearRampToValueAtTime(vol * 0.27 * (1 - i * 0.22), t + i * gap + gap * 0.7);
+      }
+      g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    },
+  );
 }
 export function playDrum(k, t, gain = 1) {
   if (k === "kick") {

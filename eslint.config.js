@@ -12,4 +12,10 @@ export default [
   },
   { files: ["sw.js"], languageOptions: { globals: globals.serviceworker } },
   { files: ["tools/**", "tests/**", "eslint.config.js"], languageOptions: { globals: globals.node } },
+  // (the golden-master harness runs half in Node and half inside the page)
+  {
+    files: ["tools/golden/**"],
+    languageOptions: { globals: { ...globals.node, ...globals.browser } },
+    rules: { "no-empty": ["error", { allowEmptyCatch: true }] },
+  },
 ];

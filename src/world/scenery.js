@@ -2,7 +2,7 @@
 // pavement, trees), and forgets what has scrolled away. What gets built depends on the zone.
 import { hex } from "../../third_party/pixelfx/src/core/index.js";
 import { W, view } from "../core/screen.js";
-import { keepIf, pick, random, rnd } from "../core/util.js";
+import { keepIf, pick, random, rnd, randomSeed } from "../core/util.js";
 import {
   AWNING_COLORS,
   BUILDING_COLORS,
@@ -31,12 +31,12 @@ function makeBuilding(x) {
     shop: pick(SHOPS),
     awn: pick(AWNING_COLORS),
     ant: random() < 0.65,
-    s: (random() * 99) | 0,
+    s: randomSeed(),
   };
 }
 const visitKey = () => Math.floor((run.meters + zone.offset) / ZONE_CYCLE) + ":" + zone.current;
 function makeZoneBuilding(x, z) {
-  const s = (random() * 99) | 0,
+  const s = randomSeed(),
     maxH = Math.min(150, view.H - 104 - 170);
   const lm = world.landmarkVisit !== visitKey() && (game.screen === "title" || zoneAt(run.meters)[1] > 60);
   if (z === "tevere") {
@@ -127,7 +127,7 @@ export function growScenery() {
       pc: pick(PARKED_CAR_COLORS),
       tk: random() < 0.3,
       top: random() < 0.4,
-      s: (random() * 999) | 0,
+      s: randomSeed(999),
     });
     world.propsEnd += rnd(34, 74) + (k === "parked" ? 30 : k === "vigile" ? 40 : 0);
   }
@@ -145,7 +145,7 @@ export function growScenery() {
       lean: k === "pine" ? rnd(-14, 14) : rnd(-3, 3),
       rw: k === "pine" ? rnd(30, 46) : rnd(20, 28),
       fork: random() < 0.5,
-      s: (random() * 999) | 0,
+      s: randomSeed(999),
     });
     world.treesEnd += (z === "tevere" ? rnd(60, 100) : z === "venezia" ? rnd(180, 300) : rnd(85, 160)) | 0;
   }

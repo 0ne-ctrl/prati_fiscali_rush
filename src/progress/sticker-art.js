@@ -1,11 +1,12 @@
 // The pictures on the Rome stickers (progress/stickers.js), drawn with pixelfx like the rest of the game: one
 // 32 x 32 card each, on its rarity's colour, made once and kept. A sticker still missing shows as a dark card with
 // a question mark. Also the sticker packet that lies on the road (drawn into the game frame).
-import { composite, createFrame, hex, painterFor } from "../../third_party/pixelfx/src/core/index.js";
-import { fill } from "../core/screen.js";
+import { createFrame, hex, painterFor } from "../../third_party/pixelfx/src/core/index.js";
+import { fill, frameImage, imageCanvas } from "../core/screen.js";
 import { COL } from "../data/palettes.js";
 import { game } from "../game/state.js";
 import { stickerRarity } from "./stickers.js";
+import { hexColours } from "../core/color.js";
 
 export const CARD = 32;
 const cache = {};
@@ -294,21 +295,12 @@ export function stickerCanvas(id, found) {
       p.rect(1, 1, CARD - 2, CARD - 2, C("#3a2a20"));
       p.text("?", CARD / 2, 9, C("#8a6a4a"), { font: "big", scale: 2, align: "center" });
     }
-    const img = new ImageData(CARD, CARD);
-    composite(f, img.data, null);
-    cache[key] = img;
+    cache[key] = frameImage(f);
   }
-  const c = document.createElement("canvas");
-  c.width = c.height = CARD;
-  c.getContext("2d").putImageData(cache[key], 0, 0);
-  return c;
+  return imageCanvas(cache[key]);
 }
 
-const PK = Object.fromEntries(
-  Object.entries({ foil: "#d8202a", foilD: "#8a1018", band: "#ffc626", star: "#fff8c0", glow: "#ffd25e" }).map(
-    ([k, v]) => [k, hex(v)],
-  ),
-);
+const PK = hexColours({ foil: "#d8202a", foilD: "#8a1018", band: "#ffc626", star: "#fff8c0", glow: "#ffd25e" });
 /** A sticker packet on the road: a red foil sachet with a gold band and a star, catching the light. */
 export function drawStickerPacket(p, x, y) {
   p.glow(x, y - 2, 13, PK.glow, 0.4 + 0.15 * Math.sin(game.time * 6));

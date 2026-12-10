@@ -8,11 +8,11 @@ import * as BURST from "../../third_party/pixelfx/src/fx/pickups/collect-burst.j
 import { music } from "../audio/music.js";
 import { sfx } from "../audio/sfx.js";
 import { initAudio } from "../audio/synth.js";
-import { $ } from "../core/dom.js";
+import { hide } from "../core/dom.js";
 import { W } from "../core/screen.js";
 import { LESSONS, LESSON_END } from "../data/hints.js";
 import { PAL } from "../data/palettes.js";
-import { spawnBird } from "../entities/birds.js";
+import { spawnAimedBird } from "../entities/birds.js";
 import { tr } from "../i18n/index.js";
 import {
   flashGuideCard,
@@ -26,6 +26,7 @@ import { resetRun, startRun } from "./flow.js";
 import { itemOnScreen, lessonText, markTaught, nowhere, obstacleOnScreen, onCar } from "./hints.js";
 import { landY } from "./layout.js";
 import { addFx, game, hint, player, run, sky, tutorial, world } from "./state.js";
+import { placeCoinRow } from "../entities/pickups.js";
 
 const LAST = LESSONS.length; // the step of the closing card
 const DODGES = 3; // birds to dodge in the "birds" lesson
@@ -51,6 +52,8 @@ const TARGET = {
   glass: () => ({ x: W - 10 - (run.maxLives - 1) * 7, y: 8 }),
   done: () => nowhere(),
 };
+/** What the card must not cover, for the lessons whose arrow wanders between the sky and the road: the road. */
+const CLEAR = { birds: () => onCar() };
 /** The progress shown in the footer, for the lessons that count something. */
 const progressText = () => (stepId() === "birds" ? Math.min(DODGES, run.dodged - tutorial.mark) + "/" + DODGES : "");
 /** The footer: "Your turn" (and the count) while there is something to do; nothing on the cards that are just read. */
@@ -58,7 +61,7 @@ const READ_ONLY = new Set(["glass", LESSON_END]);
 const footer = () => (READ_ONLY.has(stepId()) ? "" : liveFoot(progressText()));
 
 /** Puts up (or, after a change of language, writes again) the card of the current step; hides it outside the drive. */
-export function showTutorialStep({ quiet = false } = {}) {
+export function showTutorialStep({ quiet = false, slowDown = false } = {}) {
   if (tutorial.step < 0) {
     if (hint.live) hideGuideCard();
     return;
@@ -72,7 +75,9 @@ export function showTutorialStep({ quiet = false } = {}) {
     foot: footer(),
     button: tr("skip"),
     at: TARGET[id](),
+    keepClear: CLEAR[id] ? CLEAR[id]() : TARGET[id](),
     live: true,
+    slowDown,
     quiet,
     onButton: endTutorial,
   });
@@ -90,13 +95,13 @@ function goToTutorialStep(n) {
   if (n === 4) {
     const ln = player.lane,
       x0 = game.scroll + W + 20;
-    for (let i = 0; i < 5; i++) world.items.push({ x: x0 + i * 16, k: "coin", ph: i, lane: ln });
+    placeCoinRow(5, ln, x0);
     world.items.push({ x: x0 + 150, k: "sponge", ph: 0, lane: 1 - ln });
     tutorial.mark = run.coins;
   }
   if (n === 5) world.obstacles.push({ k: "hole", lane: player.lane, lf: player.lane, x: W + 40, hw: 9, hit: 0 });
   // a step done: a burst and a chime (a fanfare for the last), and the next card comes up with a flash
-  showTutorialStep({ quiet: next });
+  showTutorialStep({ quiet: next, slowDown: true });
   if (next) {
     if (n === LAST) sfx.combo();
     else sfx.pick();
@@ -109,10 +114,7 @@ export function startTutorial() {
   music.stop(0.05);
   resetRun();
   sky.dayStart = 0;
-  $("opts").hidden = true;
-  $("title").hidden = true;
-  $("over").hidden = true;
-  $("shop").hidden = true;
+  hide("opts", "title", "over", "shop");
   game.screen = "play";
   game.speed = 60;
   music.start();
@@ -140,10 +142,7 @@ export function updateTutorial(dt) {
   } else if (tutorial.step === 3) {
     tutorial.acc -= dt;
     if (tutorial.acc <= 0 && world.birds.filter((b) => b.aim).length < 2) {
-      spawnBird(false);
-      const b = world.birds[world.birds.length - 1];
-      b.aim = true;
-      b.dropT = 0.8;
+      spawnAimedBird(0.8);
       tutorial.acc = 2.4;
     }
     if (run.dodged - tutorial.mark >= DODGES) goToTutorialStep(4);

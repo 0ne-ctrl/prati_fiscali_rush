@@ -2,15 +2,16 @@
 import { rainSound } from "../audio/ambience.js";
 import { engine } from "../audio/engine-setup.js";
 import { music } from "../audio/music.js";
-import { $ } from "../core/dom.js";
+import { $, focusOn } from "../core/dom.js";
 import { view } from "../core/screen.js";
 import { clamp } from "../core/util.js";
 import { save } from "../data/save.js";
 import { debug, trackFps } from "../debug/debug-menu.js";
 import { redLight } from "../entities/obstacles.js";
-import { game, hint, player, turbo } from "./state.js";
+import { game, hint, player, turbo, driving } from "./state.js";
 import { STEER_SPEED, update } from "./update.js";
 import { draw } from "../render/frame.js";
+import { guideTimeScale } from "../ui/guide-card.js";
 import { showHornButton } from "../ui/horn-button.js";
 import { playerCar } from "../vehicles/vehicles.js";
 import { rainLevel } from "../world/weather.js";
@@ -50,7 +51,8 @@ function step(dt) {
   if (game.paused || hint.id) return;
   // The rules advance in steps of at most 1/40 s: several per frame when the phone is slow or the debug speed is up,
   // so a fast dropping never passes through the car between two frames.
-  let left = dt * (debug.ts || 1);
+  // (just after a guide card the run goes slower for a moment, ui/guide-card.js)
+  let left = dt * (debug.ts || 1) * guideTimeScale();
   while (left > 1e-6) {
     const s = Math.min(left, 0.025);
     update(s);
@@ -81,7 +83,7 @@ function reportFault(err) {
 // the on-screen pause button: there only while the car is on the road and the game is running
 const pauseBtn = $("pausebtn");
 function showPauseButton() {
-  const hide = game.paused || !!hint.id || (game.screen !== "play" && game.screen !== "count");
+  const hide = game.paused || !!hint.id || !driving();
   if (pauseBtn.hidden !== hide) pauseBtn.hidden = hide;
 }
 export function setPause(v) {
@@ -91,6 +93,6 @@ export function setPause(v) {
   $("pause").hidden = !v;
   // a guide card open when the game pauses (the app sent to the background) waits under the pause screen, unseen
   $("hint").style.visibility = v ? "hidden" : "";
-  if (v) $("resume").focus({ preventScroll: true });
+  if (v) focusOn("resume");
   else game.lastFrameAt = performance.now();
 }

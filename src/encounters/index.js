@@ -2,18 +2,16 @@
 // decides when one starts and runs whichever is on; boss.js and road-events.js hold their rules, the *-draw.js
 // files their pictures. It also runs the side street's traffic at red lights (red-run.js).
 import { hex } from "../../third_party/pixelfx/src/core/index.js";
-import { initAudio } from "../audio/synth.js";
 import { W, fill, painter } from "../core/screen.js";
 import { rnd } from "../core/util.js";
 import { COL } from "../data/palettes.js";
-import { closeDebugMenu, debug, debugEnsureRun } from "../debug/debug-menu.js";
+import { debug, debugInRun } from "../debug/debug-menu.js";
 import { drawBoss, drawBossWarn } from "./boss-draw.js";
 import { BOSS_LEAD_IN, bossComesInZone, startBoss, updateBoss } from "./boss.js";
 import { pickEventKind } from "./city-events.js";
 import { drawPickets } from "./road-events-draw.js";
 import { resetRedRun, updateRedRun } from "./red-run.js";
 import { EVENT_LENGTH, endEvent, startEvent, updateEvent } from "./road-events.js";
-import { setPause } from "../game/loop.js";
 import {
   bossFight,
   game,
@@ -33,6 +31,7 @@ import { refillHorn } from "../powerups/horn.js";
 import { drawCaffe } from "../render/powerups.js";
 import { ZONES, ZONE_CYCLE, zoneAt } from "../world/zones.js";
 import { unlocked } from "../progress/unlocks.js";
+import { placeItem } from "../entities/pickups.js";
 
 export function resetEncounters() {
   bossFight.boss = null;
@@ -67,11 +66,13 @@ export function updateEncounters(dt) {
   if (roadEvent.current) updateEvent(dt, playing);
   updateRoadPowerUps(dt);
 }
+// names this pass through zone zi (each lap of the city is a new visit): a boss comes once per visit
+const zoneVisitKey = (zi) => zi + ":" + Math.floor((run.meters + zone.offset) / ZONE_CYCLE);
 function scheduleEncounters() {
   // a boss near the end of each zone, once per pass (from the second lap on, every other zone: bossComesInZone)
   const [zi, r] = zoneAt(run.meters),
     len = ZONES[zi].len,
-    key = zi + ":" + Math.floor((run.meters + zone.offset) / ZONE_CYCLE),
+    key = zoneVisitKey(zi),
     bossHere = bossComesInZone(zi) && unlocked("boss"); // (once on the city's ladder, progress/unlocks.js)
   if (
     bossHere &&
@@ -110,7 +111,7 @@ export function encounterAhead(within) {
   if (bossFight.boss || roadEvent.current || tutorial.step >= 0) return null;
   const [zi, r] = zoneAt(run.meters),
     len = ZONES[zi].len,
-    key = zi + ":" + Math.floor((run.meters + zone.offset) / ZONE_CYCLE),
+    key = zoneVisitKey(zi),
     toBoss = bossComesInZone(zi) && unlocked("boss") && key !== bossFight.visit ? len - BOSS_LEAD_IN - r : Infinity,
     // (a traffic light or a car wash about, or a light due first, puts either off: not announced until it has gone)
     held = (m) => spawn.lightAt <= run.meters + m || world.obstacles.some((o) => o.k === "light" || o.k === "wash");
@@ -192,18 +193,11 @@ export function drawEncounterSky() {
   if (bossFight.boss) drawBoss();
 }
 // the debug menu's buttons for all of the above
-function debugEncounter(fn) {
-  initAudio();
-  closeDebugMenu();
-  if (game.paused) setPause(false);
-  debugEnsureRun();
-  fn();
-}
 export function debugEncounterGrid(grid) {
   const btns = ZONES.map((z) => [
     tr("db_boss") + tr("zn" + ZONES.indexOf(z)),
     () =>
-      debugEncounter(() => {
+      debugInRun(() => {
         bossFight.boss = null;
         world.droppings = world.droppings.filter((q) => !q.boss);
         startBoss(z.id);
@@ -213,17 +207,14 @@ export function debugEncounterGrid(grid) {
     btns.push([
       tr("db_" + k),
       () =>
-        debugEncounter(() => {
+        debugInRun(() => {
           bossFight.boss = null;
           startEvent(k);
         }),
     ]);
-  btns.push([tr("db_evEnd"), () => debugEncounter(() => endEvent(false))]);
+  btns.push([tr("db_evEnd"), () => debugInRun(() => endEvent(false))]);
   for (const k of Object.keys(POWER_UPS))
-    btns.push([
-      tr("db_" + k),
-      () => debugEncounter(() => world.items.push({ x: game.scroll + W + 20, k, ph: 0, lane: player.lane })),
-    ]);
-  btns.push([tr("db_hornReady"), () => debugEncounter(refillHorn)]);
+    btns.push([tr("db_" + k), () => debugInRun(() => placeItem(k, { lane: player.lane }))]);
+  btns.push([tr("db_hornReady"), () => debugInRun(refillHorn)]);
   grid(tr("dgAct"), btns, tr("dgActHint"), 2);
 }
