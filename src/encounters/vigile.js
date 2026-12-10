@@ -77,7 +77,7 @@ export function updateVigile(dt, playing) {
     v.shown = true;
     // the event alert says he is there (game/alerts.js); with alerts off, a word next to him
     // (left of the horn button, which sits at the right edge at about this height)
-    if (!announce("vigile"))
+    if (!announce("vigile", { live: vigileWatching }))
       world.popups.push({ x: clamp(v.x - 14, 40, W - 70), y: Y.road - 50, s: tr("vg_here"), t: 1.4, c: COL.cream });
   }
   // driven past him in turbo

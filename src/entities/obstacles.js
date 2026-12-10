@@ -79,7 +79,7 @@ export function updateObs(dt, playing) {
         world.obstacles.push({ k: "wash", lane, lf: lane, x, hw: WASH_HALF_LENGTH, hit: 0 });
         spawn.washAt = run.meters + rnd(900, 1300);
         // (an event alert, game/alerts.js; the old banner with alerts off)
-        if (!announce("wash"))
+        if (!announce("wash", { live: () => world.obstacles.some((q) => q.k === "wash" && !q.hit) }))
           world.popups.push({ x: W / 2, y: 80, s: tr("washPop"), t: 1.8, c: hex("#a8dcf4"), big: 1 });
         sfx.ding();
       } else spawn.washAt = run.meters + 20;

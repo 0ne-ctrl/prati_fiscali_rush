@@ -114,7 +114,7 @@ function start(target) {
   thief.screechT = 0;
   // an event alert (game/alerts.js); the banner that also says what to do until its hint card has been seen, or
   // with alerts off
-  if (!announce("gull"))
+  if (!announce("gull", { live: () => thief.ph === "warn" }))
     world.popups.push(
       { x: W / 2, y: 74, s: tr("gt_pop"), t: 2, c: hex("#ffe066"), big: 1 },
       { x: W / 2, y: 96, s: tr("gt_sub"), t: 2, c: COL.cream },

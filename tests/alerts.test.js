@@ -1,6 +1,6 @@
-// The event alerts (data/alerts.js, game/alerts.js): every one has its words and its icon, and its pill fits between
-// the pause button and the right edge of the 240-pixel frame in both languages, with the longest distance or boss
-// name it can carry, in the Christmas and festival wordings too.
+// The event alerts (data/alerts.js, game/alerts.js): every one has its words and its icon, and its sign fits in the
+// street plaque's row between the pause button and the fare panel in both languages, with the longest distance it
+// can carry, in the Christmas and festival wordings too; and the words keep one rule for "!".
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { textWidth } from "../third_party/pixelfx/src/core/font.js";
@@ -11,10 +11,10 @@ import { XMAS_STRINGS } from "../src/i18n/xmas-strings.js";
 import { FEST_STRINGS } from "../src/i18n/fest-strings.js";
 
 const W = 240,
-  // the pause button covers the frame's first ~33 columns at the pills' height; the pill is centred
-  MAX_PILL = W - 2 * 34,
-  EVENTS = ["derby", "strike", "market", "works", "carfree"],
-  BOSSES = ["monte", "tevere", "venezia", "fori"];
+  // the pause button covers the frame's first ~33 columns at the plaque's height, the fare panel (while a passenger
+  // rides) the last 58: the sign goes in the big font where it fits, else in the small one, which must always fit
+  MAX_PILL = W - 60 - 34,
+  AHEAD = ["boss", "derby", "strike", "market", "works", "carfree"];
 const wordings = (lang) => [
   STRINGS[lang],
   { ...STRINGS[lang], ...XMAS_STRINGS[lang] },
@@ -43,13 +43,20 @@ test("every pill fits the frame in both languages", () => {
       const tr = (k) => S[k];
       for (const id of Object.keys(ALERTS)) {
         const label = alertLabel(tr, id);
-        const extras =
-          id === "boss" ? BOSSES.map((b) => tr("b_" + b)) : EVENTS.includes(id) ? [tr("al_in") + " 990 M"] : [""];
-        for (const more of extras) {
-          const s = label + (more ? " " + more : ""),
-            w = textWidth(s) + 15;
-          assert.ok(w <= MAX_PILL, `${lang} "${s}" is ${w} px wide (at most ${MAX_PILL})`);
-        }
+        const s = label + (AHEAD.includes(id) ? " " + tr("al_in") + " 990 M" : ""),
+          w = textWidth(s) + 15;
+        assert.ok(w <= MAX_PILL, `${lang} "${s}" is ${w} px wide (at most ${MAX_PILL})`);
       }
     }
+});
+
+test("a sign ends with '!' only for a danger, and nothing announces a pickup already on the road", () => {
+  for (const lang of ["it", "en"])
+    for (const [id, a] of Object.entries(ALERTS)) {
+      if (a.quiet) continue;
+      const label = alertLabel((k) => STRINGS[lang][k], id);
+      if (label.endsWith("!")) assert.ok(a.danger, `${lang} ${id} "${label}"`);
+    }
+  for (const id of ["scudo", "turbo", "horn", "roof", "magnet", "cornetto", "sticker", "sponge"])
+    assert.ok(!ALERTS[id], id);
 });

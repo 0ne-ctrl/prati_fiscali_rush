@@ -3,12 +3,13 @@
 // The ones heard over and over change a little each time (pitch varied by a few per cent, so the ear does not tire
 // of them); the coins climb a scale when picked up in a quick row; what the player's vehicle does sounds from where
 // it is on the screen; the music ducks under the sounds that matter (a hit, a crash, the horn); and the same effect
-// asked for twice within a few milliseconds plays once. Some also ask the music for a cue in time (music.cue).
+// asked for twice within a few milliseconds plays once. A few moments also ask the music for a cue in time
+// (music.cue): a big close-call combo, a dangerous alert pill (a short alert sound instead when music is off).
 import { music } from "./music.js";
-import { audio, duckMusic, honk, noise, panned, squelch, tone } from "./synth.js";
+import { audio, duckMusic, honk, noise, panned, sfxOn, squelch, tone } from "./synth.js";
 import { W } from "../core/screen.js";
 import { clamp, random, rnd } from "../core/util.js";
-import { player } from "../game/state.js";
+import { nearMiss, player } from "../game/state.js";
 
 const vary = () => rnd(0.95, 1.05); // about a semitone's worth either way
 const playerPan = () => clamp((player.x - W / 2) / (W / 2), -1, 1);
@@ -17,6 +18,8 @@ const atPlayer = (fn) => panned(playerPan(), fn);
 const COIN_STEPS = [1, 1.122, 1.26, 1.335, 1.498, 1.682, 2];
 let coinStep = 0,
   lastCoin = -1;
+// the close-call combos the music answers with a cue
+const NEAR_CUES = [5, 10, 25, 50, 100, 200, 400];
 
 export const sfx = {
   // a dropping on the windscreen / helmet: a loud wet "SPLAT", different every time. The old one was mostly below
@@ -72,7 +75,6 @@ export const sfx = {
       tone(660, 990, 0.09, "square", 0.05);
       tone(990, 1320, 0.12, "square", 0.05, 0.08);
     });
-    music.cue("pick");
   },
   sponge: () => {
     atPlayer(() => {
@@ -80,7 +82,6 @@ export const sfx = {
       tone(1100, 2000, 0.08, "sine", 0.06, 0.09);
       noise(0.15, 0.08, 3000, 0.02, "highpass");
     });
-    music.cue("pick");
   },
   cornetto: () => {
     [523, 659, 784, 1047].forEach((f, i) => tone(f, f, 0.1, "square", 0.045, i * 0.07));
@@ -90,7 +91,8 @@ export const sfx = {
     tone(659, 659, 0.08, "square", 0.05, 0.08);
     tone(784, 784, 0.14, "square", 0.05, 0.16);
   },
-  // a close call: a swish past the car and a blip that climbs with the combo (level 1-5)
+  // a close call: a swish past the car and a blip that climbs with the combo (level 1-5); the music answers the
+  // big combos only (x5, x10, x25, x50, x100...: its layers already follow the combo as it builds)
   near: (level = 1) => {
     atPlayer(() => {
       noise(0.12, 0.09, 2600 * vary(), 0, "bandpass");
@@ -98,7 +100,7 @@ export const sfx = {
       tone(f, f * 1.5, 0.07, "triangle", 0.05);
       if (level >= 3) tone(f * 1.5, f * 2, 0.08, "square", 0.03, 0.06);
     });
-    if (level >= 2) music.cue("near", level);
+    if (NEAR_CUES.includes(nearMiss.combo)) music.cue("near");
   },
   beep: (hi, when = 0) => tone(hi ? 880 : 440, hi ? 880 : 440, hi ? 0.3 : 0.12, "square", 0.05, when),
   crash: () => {
@@ -233,6 +235,11 @@ export const sfx = {
     tone(880, 880, 0.07, "square", 0.035);
     tone(660, 660, 0.09, "square", 0.035, 0.1);
   },
+  // a dangerous alert pill with the music off (the music plays a cue in time instead): two quick high pips
+  alertPip: () => {
+    tone(1760, 1760, 0.045, "triangle", 0.045);
+    tone(1760, 1760, 0.06, "triangle", 0.04, 0.09);
+  },
   // the horn button: each vehicle has its own voice (see HORN_VOICES below)
   playerHorn: (car) => {
     const v = HORN_VOICES[car] || HORN_VOICES.red,
@@ -290,7 +297,6 @@ export const sfx = {
     [659, 784, 988].forEach((f, i) => tone(f, f, 0.08, "triangle", 0.05, 0.08 + i * 0.07));
   },
   paxPay: () => {
-    music.cue("fare");
     [784, 988, 1175, 1568].forEach((f, i) => tone(f, f, 0.09, "square", 0.04, i * 0.07));
     [1319, 1760].forEach((f, i) => tone(f, f, 0.12, "triangle", 0.035, 0.32 + i * 0.08));
   },
@@ -363,3 +369,15 @@ const HORN_VOICES = {
   maxi: { f: 600, ratio: 1.06, bright: 5, vol: 0.045, beeps: [[0, 0.24]] },
   guzzi: { f: 470, ratio: 1.2, bright: 4.2, vol: 0.055, beeps: [[0, 0.42]] },
 };
+
+// A dangerous alert pill has just come on screen (game/alerts.js, through core/events.js): a boss or a road event
+// ahead, the gull, the vigile. With music, a cue in time; without it (effects only), the pips, so the danger is
+// still heard. Never closer than ALERT_GAP seconds, so a cluster of them is one call. The other pills stay silent:
+// what they announce is in sight, or has a sound of its own (the passenger's call, the car wash's ding).
+const ALERT_GAP = 6;
+let lastAlert = -99;
+if (typeof document !== "undefined")
+  document.addEventListener("pfr:alert", (e) => {
+    if (!e.detail?.danger || !audio.ctx || audio.ctx.currentTime - lastAlert < ALERT_GAP) return;
+    if (music.canCue ? music.cue("warn") : sfxOn() && (sfx.alertPip(), true)) lastAlert = audio.ctx.currentTime;
+  });

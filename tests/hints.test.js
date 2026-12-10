@@ -2,7 +2,17 @@
 // hints existed still get the hints for everything except what the guided first drive already taught.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { HINT_IDS, LESSONS, LESSON_END, TAUGHT_BY_TUTORIAL, normaliseHints } from "../src/data/hints.js";
+import {
+  HINT_FROM_RUN,
+  HINT_IDS,
+  LESSONS,
+  LESSON_END,
+  TAUGHT_BY_TUTORIAL,
+  URGENT_HINTS,
+  hintDue,
+  hintsPerRun,
+  normaliseHints,
+} from "../src/data/hints.js";
 import { STRINGS } from "../src/i18n/strings.js";
 
 test("every hint has a title and a text in Italian and in English", () => {
@@ -52,4 +62,23 @@ test("a stored hint state keeps what it had and drops ids that no longer exist",
   assert.deepEqual(h.seen, ["boss", "rain"]);
   assert.equal(h.off, true);
   assert.deepEqual(normaliseHints({ seen: "broken" }, false), { seen: [], off: false });
+});
+
+test("the first runs have a small quota of cards, and the scenery waits for later runs", () => {
+  for (let runs = 0; runs < 6; runs++) assert.ok(hintsPerRun(runs) <= 3, "runs " + runs);
+  assert.ok(hintsPerRun(50) <= 4);
+  for (const id of [...Object.keys(HINT_FROM_RUN), ...URGENT_HINTS]) assert.ok(HINT_IDS.includes(id), id);
+  assert.ok(!hintDue("sunset", 0));
+  assert.ok(hintDue("sunset", 2));
+  assert.ok(hintDue("dirty", 0), "the basics come in the first run");
+  assert.ok(URGENT_HINTS.every((id) => hintDue(id, 0)));
+});
+
+test("the red-light hint has a touch text and a keyboard text, in both languages", () => {
+  for (const lang of ["it", "en"]) {
+    assert.ok(!/→ (due volte|twice)/.test(STRINGS[lang].h_redRun), lang + ": no keyboard talk on a phone");
+    assert.ok(/→ (due volte|twice)/.test(STRINGS[lang].h_redRunK), lang);
+    assert.ok(/destra|right/.test(STRINGS[lang].h_redRun), lang + ": says which way to swipe");
+    assert.ok(STRINGS[lang].backAgain, lang + " backAgain");
+  }
 });

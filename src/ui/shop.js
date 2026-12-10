@@ -99,7 +99,9 @@ export function renderShop() {
       },
     ),
   );
-  list.append(makeEl("h3", "", tr("carH")));
+  const garage = makeEl("h3", "", tr("carH"));
+  garage.id = "s-garage";
+  list.append(garage);
   for (const id of Object.keys(CARS)) {
     const c = CARS[id],
       owned = save.cars.includes(id),
@@ -129,19 +131,25 @@ export function renderShop() {
   list.scrollTop = top;
 }
 let shopFrom = "title";
-export function openShop(from) {
+/** Opens the shop from "title", "over" or "prep" (the "Before you start" sheet: Back returns to it); "garage" opens it scrolled to the vehicles. */
+export function openShop(from, section) {
   shopFrom = from;
   $("title").hidden = true;
   $("over").hidden = true;
   $("shop").hidden = false;
-  $("s-list").scrollTop = 0;
+  const list = $("s-list");
+  list.scrollTop = 0;
   renderShop();
+  if (section === "garage") {
+    const h = $("s-garage");
+    list.scrollTop = h.getBoundingClientRect().top - list.getBoundingClientRect().top;
+  }
   $("s-back").focus({ preventScroll: true });
 }
 export function closeShop() {
   $("shop").hidden = true;
   $(shopFrom).hidden = false;
-  if (shopFrom === "over") $("o-wallet").textContent = save.coins;
+  $("o-wallet").textContent = save.coins; // (the game-over panel's total, whichever screen is behind: it may be reached through the sheet)
   showWallet();
   showPrepButton(); // (it names the vehicle)
 }

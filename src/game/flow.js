@@ -21,7 +21,7 @@ import { difficulty } from "./difficulty.js";
 import { coinsEarned, WIPE } from "./economy.js";
 import { progress } from "./progress-setup.js";
 import { addFx, game, player, run, shield, sky, spawn, taxi, turbo, tutorial, umbrella, world, zone } from "./state.js";
-import { dropHint } from "./hints.js";
+import { dropHint, resetRunHints } from "./hints.js";
 import { showTutorialStep, startTutorial } from "./tutorial.js";
 import { tr } from "../i18n/index.js";
 import { resetNearMiss } from "./near-miss.js";
@@ -99,6 +99,7 @@ export function resetRun() {
   resetEncounters();
   resetExtrasA();
   resetExtrasB();
+  resetRunHints();
   umbrella.unpaid = false;
   progress.runStart();
 }

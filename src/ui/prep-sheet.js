@@ -5,8 +5,12 @@
 //   dares        the handicaps that pay more coins (ui/dares-sheet.js, game/dares.js), remembered
 //   the bet      the cousin's bet on this run (progress/bet.js)
 // Everything takes effect as it is tapped, so the sheet's Back button (or the phone's, device/session.js) only
-// closes it: a bet placed stays placed. Dares and the bet join the game on the city's ladder (progress/unlocks.js):
-// until then their sections say when they come.
+// closes it: a bet placed stays placed. The sticky "Play" button at its foot starts the run from here. The sheet opens
+// from the home screen and from the game-over panel (a second button there), and Back goes to whichever opened it.
+// "Buy more vehicles" opens the shop at its garage; the shop's Back (or the phone's) returns to this sheet.
+// The order: vehicle, difficulty, the dares as one folded line, then the bet (five big dare cards used to push the
+// bet out of sight, and the bet's own section is tall). Dares and the bet join the game on the city's ladder
+// (progress/unlocks.js): until then their sections say when they come.
 import { sfx } from "../audio/sfx.js";
 import { initAudio } from "../audio/synth.js";
 import { $, makeEl } from "../core/dom.js";
@@ -14,6 +18,7 @@ import { save } from "../data/save.js";
 import { settings } from "../data/settings.js";
 import { DIFFICULTY_IDS, setDifficulty } from "../game/difficulty.js";
 import { darePercent, daresChosen } from "../game/dares.js";
+import { startRun } from "../game/flow.js";
 import { tutorial } from "../game/state.js";
 import { format, tr } from "../i18n/index.js";
 import { bet, betSection, newBetTease } from "../progress/bet.js";
@@ -27,22 +32,31 @@ import { chooseCar, openShop } from "./shop.js";
 
 const sheet = () => $("prep");
 
+let from = "title", // the screen the sheet was opened from, and where Back goes ("title" or "over")
+  daresOpen = false; // the dares' section is folded until asked for
+
 export function initPrepSheet() {
-  $("prepbtn").addEventListener("click", openPrep);
+  $("prepbtn").addEventListener("click", () => openPrep("title"));
+  $("prepbtn2").addEventListener("click", () => openPrep("over"));
   $("pr-back").addEventListener("click", closePrep);
+  $("pr-play").addEventListener("click", () => {
+    sheet().hidden = true; // (startRun hides the home screen and the game-over panel, not this sheet)
+    startRun();
+  });
   sheet().addEventListener("pointerdown", (e) => e.stopPropagation());
   showPrepButton();
 }
 
-function openPrep() {
+function openPrep(opener) {
+  from = opener;
   initAudio();
   sfx.click();
   newBetTease();
-  $("title").hidden = true;
+  $(from).hidden = true;
   sheet().hidden = false;
   render();
   $("pr-list").scrollTop = 0;
-  $("pr-back").focus({ preventScroll: true });
+  $("pr-play").focus({ preventScroll: true });
 }
 
 /** Closes the sheet; everything chosen on it stays as it is (its Back button and the phone's). */
@@ -50,12 +64,12 @@ function closePrep() {
   if (sheet().hidden) return;
   sfx.click();
   sheet().hidden = true;
-  $("title").hidden = false;
+  $(from).hidden = false;
   showPrepButton();
-  $("go").focus({ preventScroll: true });
+  $(from === "over" ? "again" : "go").focus({ preventScroll: true });
 }
 
-/** The home screen's button: its name and the summary of the next run's settings (and the sheet, if open). */
+/** The home screen's button and the game-over panel's: the summary of the next run's settings (and the sheet, if open). */
 export function showPrepButton() {
   paintButton();
   if (!sheet().hidden) render();
@@ -63,16 +77,22 @@ export function showPrepButton() {
 function paintButton() {
   const b = $("prepbtn");
   if (!b) return;
+  // (the whole vehicle name: the line wraps, so a name is never cut)
   const vn = tr("n_" + save.car),
-    parts = [vn.length > 16 ? vn.slice(0, 15).trimEnd() + "\u2026" : vn, tr("df_" + settings.difficulty)],
+    parts = [vn, tr("df_" + settings.difficulty)],
     pc = darePercent(daresChosen());
   if (pc) parts.push("+" + pc + "%");
   if (bet.goal) parts.push(format("pr_sumBet", { n: bet.stake }));
-  $("prep-l").textContent = tr("pr_btn");
-  $("prep-s").textContent = parts.join(" · ");
-  b.setAttribute("aria-label", tr("pr_btn") + ": " + [vn, ...parts.slice(1)].join(", "));
-  b.classList.toggle("hard", settings.difficulty === "roman");
-  b.classList.toggle("on", !!pc || !!bet.goal);
+  for (const [id, btn] of [
+    ["prep", b],
+    ["prep2", $("prepbtn2")],
+  ]) {
+    $(id + "-l").textContent = tr("pr_btn");
+    $(id + "-s").textContent = parts.join(" \u00B7 ");
+    btn.setAttribute("aria-label", tr("pr_btn") + ": " + parts.join(", "));
+    btn.classList.toggle("hard", settings.difficulty === "roman");
+    btn.classList.toggle("on", !!pc || !!bet.goal);
+  }
 }
 
 // The whole sheet is drawn again after every change (keeping the scroll), and in the other language.
@@ -83,10 +103,7 @@ function render() {
   $("pr-coins").textContent = save.coins;
   vehicleSection(list);
   difficultySection(list);
-  const pc = darePercent(daresChosen());
-  list.append(makeEl("h3", "", tr("dr_title") + (pc ? " · +" + pc + "%" : "")));
-  if (unlocked("dares")) daresSection(list, rerender);
-  else lockedLine(list, "dares");
+  daresFold(list);
   list.append(makeEl("h3", "", tr("bt_title")));
   if (unlocked("bet") && tutorial.seen) betSection(list, rerender);
   else lockedLine(list, "bet");
@@ -97,25 +114,49 @@ function rerender() {
   paintButton();
 }
 
+// the dares: one line (name and the bonus chosen) that opens the cards, so the bet below is never far down the sheet
+function daresFold(list) {
+  const pc = darePercent(daresChosen()),
+    title = tr("dr_title") + (pc ? " \u00B7 +" + pc + "%" : "");
+  if (!unlocked("dares")) {
+    list.append(makeEl("h3", "", title));
+    lockedLine(list, "dares");
+    return;
+  }
+  const b = makeEl("button", "zbtn prfold" + (daresOpen ? " open" : "") + (pc ? " on" : ""), title);
+  b.setAttribute("aria-expanded", String(daresOpen));
+  b.addEventListener("click", () => {
+    daresOpen = !daresOpen;
+    sfx.click();
+    render();
+    if (daresOpen) $("pr-list").querySelector(".prfold").scrollIntoView({ block: "start" });
+  });
+  list.append(b);
+  if (daresOpen) daresSection(list, rerender);
+}
+
 /** The short line under the vehicles: what makes the one in use different (lives, coins, steering, potholes). */
 function traits(id) {
   const c = CARS[id],
     pct = (x) => (x > 1 ? "+" : "") + Math.round((x - 1) * 100) + "%",
     out = [];
   if (c.coins !== 1) out.push(tr("pr_vCoins") + " " + pct(c.coins));
-  if (c.lives) out.push((c.lives > 0 ? "+" : "") + c.lives + " " + tr("pr_vGlass"));
+  // (two-wheelers have helmets on the HUD, cars have windscreens)
+  if (c.lives) out.push((c.lives > 0 ? "+" : "") + c.lives + " " + tr(c.bike ? "pr_vHelmet" : "pr_vGlass"));
   if (c.steer !== 1) out.push(tr("pr_vSteer") + " " + pct(c.steer));
+  if (c.hw <= 14)
+    out.push(tr("pr_vSmall")); // (how narrow it is decides what a dropping can hit; the red car is 19)
+  else if (c.hw >= 21) out.push(tr("pr_vBig"));
   if (c.offroad) out.push(tr("pr_vJump"));
   return out.length ? out.join(" \u00B7 ") : tr("pr_vPlain");
 }
 
-// the vehicles owned, side by side (the row scrolls sideways; the last card peeks out when there are more)
+// the vehicles owned, in a grid of four across (seven fit in two rows: nothing scrolls sideways)
 function vehicleSection(list) {
   list.append(makeEl("h3", "", tr("pr_veh")));
   const row = makeEl("div", "prveh"),
     ids = Object.keys(CARS),
     owned = ids.filter((id) => save.cars.includes(id));
-  let cur = null;
   for (const id of owned) {
     const on = save.car === id,
       b = makeEl("button", "vcard" + (on ? " sel" : ""));
@@ -126,7 +167,6 @@ function vehicleSection(list) {
       sfx.click();
       rerender();
     });
-    if (on) cur = b;
     row.append(b);
   }
   list.append(row);
@@ -136,13 +176,12 @@ function vehicleSection(list) {
   if (owned.length < ids.length) {
     const more = makeEl("button", "zbtn prshop", tr("pr_vShop") + " \u203A");
     more.addEventListener("click", () => {
-      closePrep();
-      openShop("title");
+      sfx.click();
+      sheet().hidden = true; // (not closePrep: the home screen stays hidden behind the shop, whose Back comes back here)
+      openShop("prep", "garage");
     });
     list.append(more);
   }
-  // keep the one in use in view (scrolled sideways inside the row only)
-  if (cur) row.scrollLeft = Math.max(0, cur.offsetLeft - (row.clientWidth - cur.offsetWidth) / 2);
 }
 
 function difficultySection(list) {

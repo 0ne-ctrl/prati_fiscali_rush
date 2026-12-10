@@ -10,7 +10,7 @@
 // the other modules: a hint that is missed (another card was up, or hints were on cooldown) simply comes up the
 // next time its thing is around.
 import { W } from "../core/screen.js";
-import { HINT_IDS, LESSONS, loadHints, storeHints } from "../data/hints.js";
+import { HINT_IDS, LESSONS, URGENT_HINTS, hintDue, hintsPerRun, loadHints, storeHints } from "../data/hints.js";
 import { tr } from "../i18n/index.js";
 import { paxBox } from "../passengers/passengers.js";
 import { hideGuideCard, liveFoot, showGuideCard, stopFoot } from "../ui/guide-card.js";
@@ -20,9 +20,10 @@ import { zoneId } from "../world/zones.js";
 import { Y, landY, laneBase, playerLane } from "./layout.js";
 import { COMBO_WINDOW } from "./near-miss.js";
 import { vigileOnScreen } from "../encounters/vigile.js";
-import { runnableRed } from "../encounters/red-run.js";
+import { runnableRed, touchScreen } from "../encounters/red-run.js";
 import { COATTO_TIME, coatto } from "../powerups/coatto.js";
 import { bet } from "../progress/bet.js";
+import { experience } from "../progress/unlocks.js";
 import { nasoneX } from "../world/nasone.js";
 import { gullThiefAt } from "../encounters/gull-thief.js";
 import { daresArmed } from "./dares.js";
@@ -51,8 +52,20 @@ const save = () => {
   storeHints(store);
 };
 
-// seconds of game time between two hints, so the first runs are not one card after another
-const GAP = 2.5;
+// seconds of game time between two hints (and before the first of a run), so the first runs are not one card after
+// another; on top of that a run has a quota of cards (data/hints.js, hintsPerRun)
+const GAP = 10,
+  FIRST_GAP = 6;
+let shown = 0, // cards shown so far this run (not counting the urgent ones)
+  runsBefore = 0; // runs played before this one
+const URGENT = new Set(URGENT_HINTS);
+const quotaLeft = () => shown < hintsPerRun(runsBefore);
+/** A new run begins: its quota of cards is whole again (game/flow.js resetRun). */
+export function resetRunHints() {
+  shown = 0;
+  runsBefore = experience().runs;
+  hint.nextAt = game.time + FIRST_GAP;
+}
 // a tap within this many milliseconds of the card appearing does not close it (it was meant for the steering)
 const TAP_GUARD = 450;
 
@@ -196,7 +209,9 @@ function showCard(id, at, counter = "") {
   hint.id = id;
   showGuideCard({
     title: tr("h_" + id + "T"),
-    body: tr(id === "dirty" && playerCar().bike ? "h_dirtyB" : "h_" + id),
+    body: tr(
+      id === "dirty" && playerCar().bike ? "h_dirtyB" : "h_" + id + (id === "redRun" && !touchScreen() ? "K" : ""),
+    ),
     tag: counter,
     foot: stopFoot(),
     button: tr("hintOff"),
@@ -220,11 +235,14 @@ function closeCard() {
 /** Called every frame of a run: puts up the first hint whose thing is on screen and has not been seen yet. */
 export function checkHints() {
   if (hint.id || store.off || game.screen !== "play" || game.paused || tutorial.step >= 0) return;
-  if (game.time < hint.nextAt || run.meters < 8) return;
-  for (const id of HINT_IDS) {
-    if (seen.has(id)) continue;
+  if (run.meters < 8) return;
+  // in the gap between two cards, or with the run's quota used up, only the urgent ones can come up
+  const pool = game.time < hint.nextAt || !quotaLeft() ? URGENT_HINTS : HINT_IDS;
+  for (const id of pool) {
+    if (seen.has(id) || !hintDue(id, runsBefore)) continue;
     const at = WHERE[id]();
     if (!at) continue;
+    if (!URGENT.has(id)) shown++;
     seen.add(id);
     for (const other of ALSO_COVERS[id] || []) seen.add(other);
     save();
@@ -237,7 +255,12 @@ export function checkHints() {
 
 export const hintsOn = () => !store.off;
 /** Whether hint `id`'s card has still to come up for this player (the event alerts, game/alerts.js, wait for it). */
-export const hintPending = (id) => !store.off && !seen.has(id) && HINT_IDS.includes(id);
+export const hintPending = (id) =>
+  !store.off &&
+  !seen.has(id) &&
+  HINT_IDS.includes(id) &&
+  // (a card that has to wait for a later run will not say it this time: the alert may)
+  (URGENT.has(id) || (quotaLeft() && hintDue(id, runsBefore)));
 export function setHintsOn(on) {
   store.off = !on;
   save();

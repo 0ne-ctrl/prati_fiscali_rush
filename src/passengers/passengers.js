@@ -119,7 +119,7 @@ export function paxSpawnStop(type) {
   };
   // an event alert (game/alerts.js; the quirky ones by name), or the old banner with alerts off
   const quirk = { influencer: "paxInfl", politico: "paxPol", pellegrino: "paxPil" }[taxi.pax.type];
-  if (!announce(quirk || "pax"))
+  if (!announce(quirk || "pax", { live: () => taxi.pax.st === "wait" }))
     world.popups.push({ x: W / 2, y: 80, s: tr("px_wait"), t: 1.6, c: hex("#ffe066"), big: 1 });
   sfx.paxCall();
 }

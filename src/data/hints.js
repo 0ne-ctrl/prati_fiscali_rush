@@ -74,6 +74,35 @@ export const HINT_IDS = [
 ];
 
 /**
+ * Pacing, so the first runs are not one card after another (the unlock ladder, progress/unlocks.js, already brings
+ * the features a few at a time; this does the same for the cards about the basics). A run shows at most
+ * `hintsPerRun(runs)` cards, `runs` being the runs played before it; what does not fit waits for a later run (a hint
+ * is only "seen" once its card has been shown). The attacks of a boss are never held back (the card is how the
+ * player learns to dodge them, and the warning lasts a moment only).
+ */
+export const URGENT_HINTS = ["bossL", "bossC"];
+export const hintsPerRun = (runs) => (runs < 6 ? 3 : 4);
+/** Hints about the scenery rather than what is in the way: not before this many runs have been played. */
+export const HINT_FROM_RUN = {
+  // the type of traffic: the first run has cars, holes and what the guided drive taught
+  bus: 1,
+  moto: 1,
+  dp: 1,
+  kick: 1,
+  // the weather, the time of day, the birds beyond the usual
+  rain: 1,
+  gull: 1,
+  star: 2,
+  sunset: 2,
+  // the zones
+  tevere: 2,
+  venezia: 3,
+  fori: 3,
+};
+/** Whether hint `id` may come up in a run played after `runs` runs (its place in the run's quota is a different matter). */
+export const hintDue = (id, runs) => runs >= (HINT_FROM_RUN[id] || 0);
+
+/**
  * The guided first drive, lesson by lesson (game/tutorial.js says what each asks the player to do). Each id has a
  * title "l_<id>T" and a text "l_<id>" in i18n/strings.js. `teaches`: the hints a lesson makes unnecessary, marked
  * as seen as soon as the lesson is done (a drive skipped halfway leaves the rest to the hints).

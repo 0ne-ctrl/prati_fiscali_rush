@@ -156,6 +156,7 @@ export const STRINGS = {
     hornBtn: "Clacson",
     rotate: "Gira il telefono in verticale per giocare.",
     quitHint: "Menu chiude la corsa: monete e record restano.",
+    backAgain: "Premi di nuovo indietro per tornare al menu",
     fx: "Effetti:",
     dist: "Distanza",
     dodged: "Schivate",
@@ -699,6 +700,9 @@ export const STRINGS = {
     pr_veh: "Mezzo",
     pr_vCoins: "monete",
     pr_vGlass: "vetro",
+    pr_vHelmet: "casco", // veicolo group: two-wheelers have helmets, not windscreens; narrow and wide are the small/big target
+    pr_vSmall: "bersaglio piccolo",
+    pr_vBig: "bersaglio grande",
     pr_vSteer: "sterzo",
     pr_vJump: "salta le buche",
     pr_vPlain: "equilibrata, la solita",
@@ -736,21 +740,28 @@ export const STRINGS = {
     /* red-light running (encounters/red-run.js, Er Vigile's red fine) */
     h_redRunT: "Bruciare il rosso",
     h_redRun:
-      "Fretta, o piovono cacche? Uno <b>swipe deciso in avanti</b> e passi col rosso (da tastiera: <b>→ due volte</b>). Occhio a chi <b>incrocia</b>: parti appena è passata una macchina. E se c'è il vigile, è multa.",
+      "Fretta, o piovono cacche? Fai uno <b>swipe deciso verso destra →</b> e passi col rosso. Occhio a chi <b>incrocia</b>: parti appena è passata una macchina. E se c'è il vigile, è multa.",
+    // (the same on a screen with no touch: the keys first)
+    h_redRunK:
+      "Fretta, o piovono cacche? Premi <b>→ due volte</b> (o trascina deciso verso destra) e passi col rosso. Occhio a chi <b>incrocia</b>: parti appena è passata una macchina. E se c'è il vigile, è multa.",
     rr_go: "ROSSO BRUCIATO!",
     vg_whyRed: "PASSATO COL ROSSO!",
     /* end of red-light running */
-    /* event alerts (game/alerts.js, data/alerts.js): the small pills under the HUD; "TRA 60 M" after an event's name */
+    /* event alerts (game/alerts.js, data/alerts.js): the sign in the street plaque's place; "TRA 60 M" after an
+       event's name; "!" only for a danger already on you, "?" for a choice */
     al_opt: "Avvisi eventi: ",
+    al_hint:
+      "Un cartello al posto della targa della via quando arriva qualcosa che non vedi ancora: boss, eventi, gabbiano, vigile, passeggeri…",
     al_in: "TRA",
-    al_boss: "BOSS:",
+    al_boss: "BOSS",
     al_vigile: "ER VIGILE AVANTI",
-    al_paxInfl: "INFLUENCER!",
-    al_paxPol: "ONOREVOLE!",
-    al_paxPil: "PELLEGRINO!",
+    al_pax: "PASSEGGERO AVANTI",
+    al_paxInfl: "INFLUENCER AVANTI",
+    al_paxPol: "ONOREVOLE AVANTI",
+    al_paxPil: "PELLEGRINO AVANTI",
+    al_wash: "AUTOLAVAGGIO AVANTI",
     al_redRun: "PASSI COL ROSSO?",
     al_nasone: "NASONE AVANTI",
-    al_sticker: "FIGURINA!",
     /* end of event alerts */
   },
   en: {
@@ -905,6 +916,7 @@ export const STRINGS = {
     hornBtn: "Horn",
     rotate: "Turn your phone upright to play.",
     quitHint: "Menu ends the run: coins and records are kept.",
+    backAgain: "Press back again for the menu",
     fx: "Effects:",
     dist: "Distance",
     dodged: "Dodged",
@@ -1326,7 +1338,7 @@ export const STRINGS = {
     et_works: "ROADWORKS",
     e_carfree: "CAR-FREE SUNDAY!",
     eh_carfree: "NO CARS: MIND THE JOGGERS",
-    et_carfree: "CAR-FREE",
+    et_carfree: "CAR-FREE DAY",
     worksOk: "ROADWORKS CLEARED +150",
     worksEnd: "END OF ROADWORKS (FOR NOW)",
     worksHit: "CONES!",
@@ -1449,6 +1461,9 @@ export const STRINGS = {
     pr_veh: "Vehicle",
     pr_vCoins: "coins",
     pr_vGlass: "windscreen",
+    pr_vHelmet: "helmet", // veicolo group
+    pr_vSmall: "small target",
+    pr_vBig: "big target",
     pr_vSteer: "steering",
     pr_vJump: "jumps potholes",
     pr_vPlain: "balanced, the usual one",
@@ -1486,21 +1501,27 @@ export const STRINGS = {
     /* red-light running (encounters/red-run.js, Er Vigile's red fine) */
     h_redRunT: "Running the red",
     h_redRun:
-      "In a hurry, or raining droppings? A <b>firm swipe forward</b> takes you through on red (keyboard: <b>→ twice</b>). Mind the <b>cross traffic</b>: go just after a car has passed. And if the warden is there, it's a fine.",
+      "In a hurry, or raining droppings? Give a <b>firm swipe to the right →</b> and you go through on red. Mind the <b>cross traffic</b>: go just after a car has passed. And if the warden is there, it's a fine.",
+    h_redRunK:
+      "In a hurry, or raining droppings? Press <b>→ twice</b> (or drag firmly to the right) and you go through on red. Mind the <b>cross traffic</b>: go just after a car has passed. And if the warden is there, it's a fine.",
     rr_go: "RAN THE RED!",
     vg_whyRed: "RAN A RED LIGHT!",
     /* end of red-light running */
-    /* event alerts (game/alerts.js, data/alerts.js): the small pills under the HUD; "IN 60 M" after an event's name */
+    /* event alerts (game/alerts.js, data/alerts.js): the sign in the street plaque's place; "IN 60 M" after an
+       event's name; "!" only for a danger already on you, "?" for a choice */
     al_opt: "Event alerts: ",
+    al_hint:
+      "A sign flips up in place of the street plaque when something you can't see yet is coming: bosses, events, the gull, Er Vigile, passengers…",
     al_in: "IN",
-    al_boss: "BOSS:",
+    al_boss: "BOSS",
     al_vigile: "ER VIGILE AHEAD",
-    al_paxInfl: "INFLUENCER!",
-    al_paxPol: "POLITICIAN!",
-    al_paxPil: "PILGRIM!",
+    al_pax: "PASSENGER AHEAD",
+    al_paxInfl: "INFLUENCER AHEAD",
+    al_paxPol: "POLITICIAN AHEAD",
+    al_paxPil: "PILGRIM AHEAD",
+    al_wash: "CAR WASH AHEAD",
     al_redRun: "RUN THE RED?",
     al_nasone: "NASONE AHEAD",
-    al_sticker: "STICKER!",
     /* end of event alerts */
   },
 };

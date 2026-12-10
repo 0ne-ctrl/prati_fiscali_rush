@@ -75,14 +75,29 @@ export function initAudio() {
 // ------------------------------------------------------------------ mixing helpers
 // Ducking (side-chain): the music dips under the sounds that must be heard (a hit, the horn, a fine) and comes back
 // smoothly, about 40 ms down and half a second up, so the dip is felt and not heard as a jump.
+// Dips asked for close together combine (one does not cancel another, even one waiting to start): at each moment
+// the music sits at the deepest dip asked for then, and the curve from now on is drawn again on every new one.
+let ducks = []; // { t0, t1, depth, rel }: the dips still to come, going on or still coming back up
 /** Dips the music to `depth` (0-1 of its level) for `hold` seconds, `when` seconds from now. */
 export function duckMusic(depth = 0.5, hold = 0.15, when = 0, release = 0.45) {
   if (!audio.ctx || !musicOn() || !audio.musicDuck) return;
   const g = audio.musicDuck.gain,
-    t = audio.ctx.currentTime + when;
-  g.cancelScheduledValues(t);
-  g.setTargetAtTime(depth, t, 0.012);
-  g.setTargetAtTime(1, t + hold, release / 3);
+    now = audio.ctx.currentTime;
+  ducks = ducks.filter((d) => d.t1 + d.rel > now);
+  ducks.push({ t0: now + when, t1: now + when + hold, depth, rel: release });
+  const at = (t) => ducks.reduce((m, d) => (d.t0 <= t && t < d.t1 ? Math.min(m, d.depth) : m), 1);
+  // coming back up: as slowly as the slowest dip ending then (or ended, for the one coming back up now)
+  const up = (t) => ducks.reduce((r, d) => (d.t1 <= t && d.t1 > t - d.rel ? Math.max(r, d.rel) : r), 0.15) / 3;
+  g.cancelScheduledValues(now);
+  g.setValueAtTime(g.value, now);
+  let v = at(now);
+  g.setTargetAtTime(v, now, v < g.value ? 0.012 : up(now));
+  const times = [...new Set(ducks.flatMap((d) => [d.t0, d.t1]))].filter((t) => t > now).sort((a, b) => a - b);
+  for (const t of times) {
+    const next = at(t);
+    if (next !== v) g.setTargetAtTime(next, t, next < v ? 0.012 : up(t));
+    v = next;
+  }
 }
 
 // Stereo placement: the effects made by the player's vehicle sound from where it is on the screen. Five fixed
@@ -166,7 +181,7 @@ export function noise(dur, vol = 0.25, freq = 900, when = 0, ftype = "lowpass") 
   s.stop(t0 + dur + 0.02);
 }
 // a wet splash: a burst of noise through a bandpass that slides from f0 down to f1 (the "splut" of something soft
-// landing), with a quick attack so it cuts through the engine. `pan` places it left/right (-1..1) where supported.
+// landing), with a quick attack so it cuts through the engine. `pan` places it left/right (-1..1, halved: panned()).
 export function squelch(dur, vol = 0.3, f0 = 2000, f1 = 500, q = 1.2, when = 0, pan = 0) {
   if (!audio.ctx || !sfxOn()) return;
   const ac = audio.ctx,
@@ -182,13 +197,10 @@ export function squelch(dur, vol = 0.3, f0 = 2000, f1 = 500, q = 1.2, when = 0, 
   g.gain.exponentialRampToValueAtTime(vol, t0 + 0.006);
   g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
   s.buffer = audio.noise;
-  let out = s.connect(f).connect(g);
-  if (pan && ac.createStereoPanner) {
-    const p = ac.createStereoPanner();
-    p.pan.value = Math.max(-1, Math.min(1, pan));
-    out = out.connect(p);
-  }
-  out.connect(audio.sfxBus);
+  // (through the shared panners, not a new one for every splash: a flock unloading makes a lot of them)
+  s.connect(f)
+    .connect(g)
+    .connect((pan && panBus(pan)) || panDest || audio.sfxBus);
   s.start(t0, random() * 0.5);
   s.stop(t0 + dur + 0.02);
 }

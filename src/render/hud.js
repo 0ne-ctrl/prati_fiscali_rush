@@ -12,7 +12,9 @@ import { drawPaxHud } from "../passengers/draw.js";
 import { playerCar } from "../vehicles/vehicles.js";
 import { streetOf } from "../world/zones.js";
 import { drawDareIcons } from "../game/dares.js";
-import { drawAlerts } from "../game/alerts.js";
+import { alertOnPlaque, drawAlerts } from "../game/alerts.js";
+import { coattoOn } from "../powerups/coatto.js";
+import { meta as COMBO } from "../../third_party/pixelfx/src/fx/ui/combo-counter.js";
 
 // a life on two wheels: a clean helmet, or one with a dropping on it
 function hudHelmet(p, x, ok) {
@@ -79,11 +81,16 @@ export function drawHud() {
     w = p.measure(name)[0] + 10,
     x0 = Math.round(W / 2 - w / 2),
     py = home ? 5 : 25; // the street plaque, up at the top where the bar is not
-  fill(x0 - 1, py, w + 2, 11, COL.plaqueB);
-  fill(x0, py + 1, w, 9, COL.plaque);
-  p.text(name, W / 2, py + 3, COL.plaqueT, { align: "center" });
+  // (an event alert's sign takes the plaque's place for a moment, game/alerts.js)
+  if (game.screen !== "over" && !alertOnPlaque()) {
+    // (not behind the game-over title, which is drawn over the picture in HTML)
+    fill(x0 - 1, py, w + 2, 11, COL.plaqueB);
+    fill(x0, py + 1, w, 9, COL.plaque);
+    p.text(name, W / 2, py + 3, COL.plaqueT, { align: "center" });
+  }
+  drawAlerts(p);
   // the lines under the plaque, one under the other: the boss or road event (encounters/index.js), the streak, the
-  // close-call combo, then Coatto mode's timer (powerups/coatto.js, at hudLineY), then the event alerts
+  // close-call combo, then Coatto mode's timer (powerups/coatto.js, at hudLineY)
   let y = bossFight.boss && bossFight.boss.ph !== "out" ? 56 : roadEvent.current ? 50 : 40;
   if (run.streak >= 3 && game.screen === "play") {
     p.text(tr("streak") + " " + run.streak, W / 2, y, COL.cream, { align: "center", shadow: COL.ink });
@@ -91,12 +98,19 @@ export function drawHud() {
   }
   if (drawNearCombo(p, y)) y += 14;
   lineY = y;
-  drawAlerts(p, y); // the event alerts' pills, under all of those (game/alerts.js)
   drawPaxHud(p);
   if (debug.on && debug.info) drawDebugInfo(p);
+  // All the words in the middle share one column: under those lines, the banners and the lines that go with them
+  // (game/update.js) rise until they reach the last line, then stop there, a banner and its lines together as a
+  // block; the big combo counter (entities/droppings.js, game/near-miss.js) is moved down under the lines too.
+  const floor = lineY + (coattoOn() ? 14 : 0) + 2,
+    lift = new Map();
+  for (const q of world.popups)
+    if (!q.hold && q.x === W / 2) lift.set(q.banner || q, Math.max(lift.get(q.banner || q) || 0, floor - q.y));
+  for (const f of world.effects) if (f.fx.meta === COMBO) f.fx.options.y = Math.max(f.fx.options.y, floor + 20);
   for (const q of world.popups) {
     if (q.hold) continue; // a banner waiting for the one before it (game/update.js)
-    p.text(q.s, q.x, q.y, q.c, {
+    p.text(q.s, q.x, q.y + (lift.get(q.banner || q) || 0), q.c, {
       font: q.big ? "big" : "mini",
       scale: q.big ? 2 : 1,
       align: "center",

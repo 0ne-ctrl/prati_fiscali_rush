@@ -43,6 +43,7 @@ import { bossFight, game, nearMiss, run, turbo } from "../game/state.js";
 import { CHORD_ROOT, CHORDS, COUNT_IN, LAYERS, MENU, SHOP, STINGERS, TUNES } from "./tunes.js";
 
 const MUSIC_VOLUME = 0.5;
+const CUE_GAP = 3; // seconds between two cues, unless the second one matters more
 
 const xmas = () => settings.xmas;
 
@@ -248,7 +249,8 @@ class MusicPlayer {
   #tune = TUNES.roma;
   #then = null; // the stinger to play when the one playing ends
   #layers = { boss: false, combo: 0, mood: false }; // the run's extra layers, updated on each beat
-  #cues = []; // musical cues waiting for their beat: { name, arg }
+  #cues = []; // the musical cue waiting for its beat (one at a time): { name, arg, pri }
+  #lastCue = { at: -99, pri: 0 }; // the last cue played: its audio time and priority
   #cutoff = 20000; // the music's low-pass when not paused (music-layers.js, openCutoff)
   #countEnd = -1; // audio time at which the last count-in went into the run's tune
 
@@ -310,15 +312,30 @@ class MusicPlayer {
     return true;
   }
 
+  /** Whether a cue asked for now could play (music on and playing a loop or the run's tune, not paused). */
+  get canCue() {
+    return !!audio.ctx && musicOn() && this.playing && !game.paused && !PARTS[this.part].once && this.part !== "count";
+  }
+
   /**
-   * A short musical cue in answer to a moment of play (music-layers.js, CUES: "pick", "near", "power", "bossWin"...),
-   * built on the chord playing and coming in on the next eighth, beat or bar. Only over the run's tune and the home
-   * and shop loops; otherwise (music off, a stinger or the count-in playing, paused) it is simply not played.
+   * A short musical cue in answer to a moment of play (music-layers.js, CUES: "bossWin", "zone", "warn"...), built
+   * on the chord playing and coming in on the next eighth, beat or bar. Only over the run's tune and the home and
+   * shop loops; otherwise (music off, a stinger or the count-in playing, paused) it is simply not played. One waits
+   * at a time and they come at least CUE_GAP seconds apart: a more important one takes the place of one waiting, or
+   * comes sooner. Returns whether it will play.
    */
   cue(name, arg) {
-    if (!audio.ctx || !musicOn() || !this.playing || !CUES[name] || game.paused) return;
-    if (this.#cues.length >= 4 || this.#cues.some((c) => c.name === name)) return;
-    this.#cues.push({ name, arg });
+    const def = CUES[name];
+    if (!def || !this.canCue) return false;
+    const waiting = this.#cues[0];
+    if (
+      waiting
+        ? waiting.pri >= def.pri
+        : audio.ctx.currentTime - this.#lastCue.at < CUE_GAP && def.pri <= this.#lastCue.pri
+    )
+      return false;
+    this.#cues[0] = { name, arg, pri: def.pri };
+    return true;
   }
 
   /** True while a stinger is playing (or about to): the home loop waits for it. */
@@ -400,6 +417,7 @@ class MusicPlayer {
         cue = CUES[c.name];
       if (this.#step % cue.quant) continue;
       cue.play(chordNow, this.#nextAt, eighth, c.arg);
+      this.#lastCue = { at: this.#nextAt, pri: c.pri };
       this.#cues.splice(i, 1);
     }
   }
@@ -448,12 +466,10 @@ class MusicPlayer {
 
 export const music = new MusicPlayer();
 
-// The cues for what the rest of the game announces (core/events.js): a boss beaten, a road event got through clean,
-// a power-up taken, an alert pill coming up (game/alerts.js).
+// The cues for what the rest of the game announces (core/events.js): a boss beaten, a road event got through clean.
+// (A power-up taken has its own sound; a dangerous alert pill is answered in audio/sfx.js, with or without music.)
 if (typeof document !== "undefined") {
   const on = (type, fn) => document.addEventListener("pfr:" + type, (e) => fn(e.detail || {}));
   on("boss", (d) => d.ph === "win" && music.cue("bossWin"));
   on("event", (d) => d.ph === "end" && d.clean && music.cue("eventOk"));
-  on("power", () => music.cue("power"));
-  on("alert", (d) => music.cue(d.danger ? "warn" : "heads"));
 }
