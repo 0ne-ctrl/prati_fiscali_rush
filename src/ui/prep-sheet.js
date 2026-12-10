@@ -135,20 +135,76 @@ function daresFold(list) {
   if (daresOpen) daresSection(list, rerender);
 }
 
-/** The short line under the vehicles: what makes the one in use different (lives, coins, steering, potholes). */
-function traits(id) {
+/** What makes vehicle `id` different from the red car: [{ icon, good, text }] (lives, coins, steering, size, potholes). */
+function traitList(id) {
   const c = CARS[id],
     pct = (x) => (x > 1 ? "+" : "") + Math.round((x - 1) * 100) + "%",
     out = [];
-  if (c.coins !== 1) out.push(tr("pr_vCoins") + " " + pct(c.coins));
+  if (c.coins !== 1) out.push({ icon: "coin", good: c.coins > 1, text: tr("pr_vCoins") + " " + pct(c.coins) });
   // (two-wheelers have helmets on the HUD, cars have windscreens)
-  if (c.lives) out.push((c.lives > 0 ? "+" : "") + c.lives + " " + tr(c.bike ? "pr_vHelmet" : "pr_vGlass"));
-  if (c.steer !== 1) out.push(tr("pr_vSteer") + " " + pct(c.steer));
-  if (c.hw <= 14)
-    out.push(tr("pr_vSmall")); // (how narrow it is decides what a dropping can hit; the red car is 19)
-  else if (c.hw >= 21) out.push(tr("pr_vBig"));
-  if (c.offroad) out.push(tr("pr_vJump"));
-  return out.length ? out.join(" \u00B7 ") : tr("pr_vPlain");
+  if (c.lives)
+    out.push({
+      icon: c.bike ? "helmet" : "glass",
+      good: c.lives > 0,
+      text: (c.lives > 0 ? "+" : "") + c.lives + " " + tr(c.bike ? "pr_vHelmet" : "pr_vGlass"),
+    });
+  if (c.steer !== 1) out.push({ icon: "steer", good: c.steer > 1, text: tr("pr_vSteer") + " " + pct(c.steer) });
+  // (how narrow it is decides what a dropping can hit; the red car is 19)
+  if (c.hw <= 14) out.push({ icon: "small", good: true, text: tr("pr_vSmall") });
+  else if (c.hw >= 21) out.push({ icon: "big", good: false, text: tr("pr_vBig") });
+  if (c.offroad) out.push({ icon: "jump", good: true, text: tr("pr_vJump") });
+  return out;
+}
+/** The short line under the vehicles: what makes the one in use different. */
+function traits(id) {
+  const list = traitList(id);
+  return list.length ? list.map((t) => t.text).join(" \u00B7 ") : tr("pr_vPlain");
+}
+
+// The traits as little icons on each card, so the vehicles can be compared at a glance without tapping each one:
+// 7x7 pixel icons (drawn at twice the size), underlined in green when better than the red car, in red (and dimmed)
+// when worse
+// (the line under the grid says the chosen one's in words).
+const ICON_INK = {
+  o: "#c88a20",
+  y: "#ffd860",
+  w: "#fff6c4",
+  b: "#7ec8e8",
+  c: "#ffe6b0",
+  r: "#ff6a4a",
+  k: "#2a3a4a",
+  g: "#b0a090",
+};
+const ICON_ROWS = {
+  coin: ["..ooo..", ".oyyyo.", "oyywyyo", "oywyyyo", "oyyyyyo", ".oyyyo.", "..ooo.."],
+  glass: [".ccccc.", "cbbbbbc", "cbwbbbc", "cbbwbbc", "cbbbbbc", "ccccccc", "......."],
+  helmet: ["..www..", ".wwrww.", "wwwrwww", "wwkkkkk", "wwkkkkk", "wwwwww.", "......."],
+  steer: ["..ccc..", ".c...c.", "c.....c", "ccccccc", "c..c..c", ".c.c.c.", "..ccc.."],
+  small: [".......", ".......", "..rrr..", "..rwr..", "..rrr..", ".......", "......."],
+  big: [".rrrrr.", "rwwwwwr", "rwrrrwr", "rwrwrwr", "rwrrrwr", "rwwwwwr", ".rrrrr."],
+  jump: ["..yyy..", ".y...y.", "y.....y", "y.....y", ".......", "gg...gg", "gg...gg"],
+};
+const ICON_URLS = Object.fromEntries(
+  Object.entries(ICON_ROWS).map(([k, rows]) => {
+    let r = "";
+    rows.forEach((row, y) =>
+      [...row].forEach((ch, x) => {
+        if (ch !== ".") r += `<rect x='${x}' y='${y}' width='1' height='1' fill='${ICON_INK[ch]}'/>`;
+      }),
+    );
+    const svg = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 7 7' shape-rendering='crispEdges'>${r}</svg>`;
+    return [k, `url("data:image/svg+xml,${encodeURIComponent(svg)}")`];
+  }),
+);
+function traitBadges(id) {
+  const strip = makeEl("span", "vbadges");
+  for (const t of traitList(id)) {
+    const i = makeEl("i", "vb " + (t.good ? "up" : "dn"));
+    i.style.backgroundImage = ICON_URLS[t.icon];
+    i.title = t.text;
+    strip.append(i);
+  }
+  return strip;
 }
 
 // the vehicles owned, in a grid of four across (seven fit in two rows: nothing scrolls sideways)
@@ -160,7 +216,12 @@ function vehicleSection(list) {
   for (const id of owned) {
     const on = save.car === id,
       b = makeEl("button", "vcard" + (on ? " sel" : ""));
-    b.append(lookPreview(id, lookOf(id), workshopData.looks.helmet, 70, 46, false), makeEl("span", "", tr("n_" + id)));
+    b.append(
+      lookPreview(id, lookOf(id), workshopData.looks.helmet, 70, 46, false),
+      makeEl("span", "", tr("n_" + id)),
+      traitBadges(id),
+    );
+    b.setAttribute("aria-label", tr("n_" + id) + ": " + traits(id));
     b.setAttribute("aria-pressed", String(on));
     b.addEventListener("click", () => {
       if (save.car !== id) chooseCar(id);

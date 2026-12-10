@@ -254,13 +254,12 @@ export function checkHints() {
 // ---- options and debug ----
 
 export const hintsOn = () => !store.off;
-/** Whether hint `id`'s card has still to come up for this player (the event alerts, game/alerts.js, wait for it). */
+/** Whether hint `id`'s card has not been shown to this player yet (with hints on). */
+export const hintUnseen = (id) => !store.off && !seen.has(id) && HINT_IDS.includes(id);
+/** Whether hint `id`'s card has still to come up, and can come up in this run (the event alerts, game/alerts.js, wait for it). */
 export const hintPending = (id) =>
-  !store.off &&
-  !seen.has(id) &&
-  HINT_IDS.includes(id) &&
-  // (a card that has to wait for a later run will not say it this time: the alert may)
-  (URGENT.has(id) || (quotaLeft() && hintDue(id, runsBefore)));
+  // (a card that has to wait for a later run, or for a run with cards left, will not say it this time)
+  hintUnseen(id) && (URGENT.has(id) || (quotaLeft() && hintDue(id, runsBefore)));
 export function setHintsOn(on) {
   store.off = !on;
   save();

@@ -49,14 +49,18 @@ export function updateDroppings(dt, playing) {
           run.bonus += run.streak;
           // one big counter at a time (the close-call combo uses the same one)
           world.effects = world.effects.filter((f) => f.fx.meta !== COMBO.meta);
-          addFx(COMBO, {
-            x: W / 2,
-            y: 104,
-            count: run.streak,
-            label: tr("streak"),
-            palette: PAL.gold,
-            seed: run.streak,
-          });
+          addFx(
+            COMBO,
+            {
+              x: W / 2,
+              y: 104,
+              count: run.streak,
+              label: tr("streak"),
+              palette: PAL.gold,
+              seed: run.streak,
+            },
+            "hud",
+          );
           sfx.combo();
         }
       }

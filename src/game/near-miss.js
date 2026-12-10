@@ -122,14 +122,18 @@ function closeCall(x, y) {
   if (nearMiss.combo >= 3) {
     // one big counter at a time: a new one replaces the one still on screen
     world.effects = world.effects.filter((f) => f.fx.meta !== COMBO.meta);
-    addFx(COMBO, {
-      x: W / 2,
-      y: 104,
-      count: nearMiss.combo,
-      label: tr("nearCombo"),
-      palette: PAL.thrill,
-      seed: nearMiss.combo,
-    });
+    addFx(
+      COMBO,
+      {
+        x: W / 2,
+        y: 104,
+        count: nearMiss.combo,
+        label: tr("nearCombo"),
+        palette: PAL.thrill,
+        seed: nearMiss.combo,
+      },
+      "hud",
+    );
   }
   progress.ev("near");
   extrasCloseCall(); // Coatto mode, the influencer's likes (game/extras-a.js)

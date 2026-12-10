@@ -2,8 +2,8 @@
 // score bar, when something is coming that you cannot see yet or have to decide about: the boss or a road event
 // ahead ("BOSS TRA 70 M"), Er Vigile, the thieving gull, a passenger waiting, the car wash, a nasone while the glass
 // is dirty, a red you could run. Things already plain to see (a pickup on the road, the rain) get no sign. The first
-// time, the hint card explains the thing (game/hints.js) and the sign keeps quiet; afterwards the sign is the
-// heads-up. The catalogue (words, icons, priorities) is data/alerts.js; most alerts are noticed by
+// time, the hint card explains the thing (game/hints.js) and the sign keeps quiet, also while that card has still to
+// come in a later run (but for a danger); afterwards the sign is the heads-up. The catalogue (words, icons, priorities) is data/alerts.js; most alerts are noticed by
 // game/alert-watch.js, a few are announced by their own module at the moment it knows.
 //
 // announce(id, opts) is the one way in, and every alert that actually goes on screen is also told to the rest of the
@@ -21,7 +21,7 @@ import { ALERTS, ALERT_TTL, ICONS, ICON_COLOURS, alertLabel } from "../data/aler
 import { COL } from "../data/palettes.js";
 import { settings } from "../data/settings.js";
 import { tr } from "../i18n/index.js";
-import { hintPending } from "./hints.js";
+import { hintPending, hintUnseen } from "./hints.js";
 import { game, hint, taxi, tutorial } from "./state.js";
 
 // seconds an alert may wait for the sign before it is dropped as stale (long enough to sit out one danger's sign);
@@ -60,7 +60,7 @@ const BODY = hex("#2b1410"),
  * (a boss visit, a light...); { more } adds words after the label ("TRA 60 M"); { ttl } seconds; { live } a function
  * saying whether the thing is still coming (a waiting alert whose thing has come and gone is dropped).
  * Returns whether the alert system took it on (queued, showing, already said, or one of the alerts that are taken
- * without a sign): false while alerts are off, the hint card for the thing has still to come, or no run is being
+ * without a sign): false while alerts are off, the hint card for the thing is to come in this run, or no run is being
  * played. Modules that used to put up a banner of their own put it up when this answers false, so nothing is lost
  * with alerts off.
  */
@@ -73,6 +73,9 @@ export function announce(id, opts = {}) {
   if (key) said.add(key);
   if (!settings.alerts || hint.id) return false;
   if (a.hint && hintPending(a.hint)) return false; // the card will say it, with an arrow
+  // a card that will come in a later run: until it has explained the thing, no sign names it (and no banner either),
+  // except for a danger, which is always worth a heads-up
+  if (a.hint && !a.danger && hintUnseen(a.hint)) return true;
   if (a.quiet) return true; // plain to see: no sign, and no banner either
   const n = shown.get(id) || 0;
   if (n === Infinity || (a.perRun && n >= a.perRun)) return true;

@@ -195,7 +195,8 @@ export function drawRedRun(layer) {
   if (rl && atLine(rl)) {
     const x = Math.round(player.x + playerCar().hw + 5);
     goArrows(x, laneBase(layer) - 12);
-    if (swipeHandAt(rl)) swipeHand(x - 6, laneBase(layer) - 30);
+    // (not while the hint card about the red is up: that would use up one of the hand's lights unseen)
+    if (!hint.id && swipeHandAt(rl)) swipeHand(p, Math.round(player.x - 14), Y.carTop - 30);
   }
 }
 
@@ -212,35 +213,42 @@ function swipeHandAt(rl) {
   return rl.hand;
 }
 
-// a little hand with its finger out, swiping to the right with a trail behind it, then a pause: "like this"
+// a hand pointing right, swiping to the right with a trail behind it, then a pause: "like this". It is drawn at
+// twice the pixel size, over the car (not on the zebra crossing, whose stripes it got lost in), on a dark plate.
 const HAND = [
-  "..xx.....",
-  ".xooxx...",
-  ".xooxoxx.",
-  ".xooxoxox",
-  ".xooooooo",
-  "xxooooooo",
-  "xoooooooo",
-  ".xoooooox",
-  "..xoooox.",
-  "...xxxx..",
+  "..xxx........",
+  ".xooox.......",
+  "xxoooxxxxxxx.",
+  "xooooooooooox",
+  "xooooooooooox",
+  "xooooxxxxxxx.",
+  "xoooooox.....",
+  "xooooox......",
+  "xoooooox.....",
+  ".xxxxxx......",
 ];
 const HAND_SKIN = hex("#ffd9b0"),
-  HAND_LINE = hex("#3a2418");
-function swipeHand(x, y) {
+  HAND_LINE = hex("#3a2418"),
+  HAND_PX = 2, // frame pixels to a sprite pixel
+  HAND_RUN = 30; // how far it swipes
+function swipeHand(p, x, y) {
   const t = (game.time % 1.6) / 1.6, // 0 to 1 then again
     k = Math.min(1, t / 0.6), // the swipe takes 60% of it, the rest is the pause
     e = k * k * (3 - 2 * k),
-    dx = Math.round(e * 22),
-    show = t < 0.85 ? 1 : 0;
-  if (!show) return;
+    dx = Math.round(e * HAND_RUN),
+    w = HAND[0].length * HAND_PX,
+    h = HAND.length * HAND_PX;
+  if (t >= 0.85) return;
+  // the plate the hand moves on, so it reads over any street
+  p.rect(x - 4, y - 4, w + HAND_RUN + 8, h + 8, COL.ink, 0.55);
   outlined(() => {
-    // the trail, three dots behind the fingertip
-    for (let i = 1; i <= 3; i++) if (dx - i * 5 >= 0) fill(x + 4 + dx - i * 5, y + 3, 3, 2, ARROW);
+    // the trail, three dashes behind the hand
+    for (let i = 1; i <= 3; i++) if (dx - i * 8 >= 0) fill(x + dx - i * 8, y + 7, 5, 2, ARROW);
     for (let r = 0; r < HAND.length; r++)
       for (let c = 0; c < HAND[r].length; c++) {
         const ch = HAND[r][c];
-        if (ch !== ".") fill(x + dx + c, y + r, 1, 1, ch === "o" ? HAND_SKIN : HAND_LINE);
+        if (ch !== ".")
+          fill(x + dx + c * HAND_PX, y + r * HAND_PX, HAND_PX, HAND_PX, ch === "o" ? HAND_SKIN : HAND_LINE);
       }
   });
 }

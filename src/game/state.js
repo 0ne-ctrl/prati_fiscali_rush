@@ -208,7 +208,7 @@ export const player = { x: W / 2, tx: W / 2, ftx: null, splats: [], wheel: 0, la
  * Starts a pixelfx effect and keeps it running until it is done.
  * @param mod    the effect module (for example the collect-burst)
  * @param o      its options (x, y, palette, seed...)
- * @param layer  "top" draws over everything, "world" under the traffic
+ * @param layer  "top" draws over everything, "world" under the traffic, "hud" in the HUD's centre column (render/hud.js)
  * @param rx     a world x to pin the effect to, so it scrolls away with the road
  */
 export function addFx(mod, o, layer = "top", rx = null) {
