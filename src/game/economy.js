@@ -5,6 +5,8 @@
 // Daily missions pay 200-600 a day (more as the longest run grows, see progress/catalogue.js), trophies about 3,600
 // once, passengers 16-28 each and bosses 12-20.
 export const UPGRADES = [
+  // the horn: level 1 buys the horn button (it is not there from the start), 2 and 3 make it recharge faster
+  { id: "horn", cost: [200, 500, 1000] },
   { id: "repel", cost: [80, 320, 900] },
   { id: "wipers", cost: [100, 380, 950] },
   { id: "glass", cost: [300, 1200] },
@@ -17,6 +19,8 @@ export const REPEL = [0, 0.15, 0.25, 0.33];
 export const WIPE = [0, 28, 19, 12]; // automatic wipers: seconds between cleaning one splat (0 = none)
 export const MAGNET = [0, 32, 56, 84]; // magnet: reach, in pixels
 export const PIGGY = [1, 1.25, 1.5]; // piggy bank: multiplier on the coins earned in a run
+// horn: none until bought, then its recharge time (the difficulty's, game/difficulty.js) times this
+export const HORN_RECHARGE = [0, 1, 0.8, 0.65];
 
 // umbrellas: single use, one is opened at the start of each run and blocks the first three droppings
 export const UMB_COST = 50;

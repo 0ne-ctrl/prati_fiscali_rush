@@ -24,7 +24,7 @@ Brushing past trouble without getting hurt pays bonus points: a dropping landing
 
 ### Horn
 
-During a run the button on the right, above the pavement (or **H** on a keyboard), sounds your vehicle's horn: the birds on screen flee, and for 2 seconds none come and none drop (droppings already falling still land). Then it recharges: 14 s on Relaxed, 18 s on Normal, 24 s on Real Roman. It gives no points. The Air horn pickup on the road recharges it at once. Rules in `src/powerups/horn.js`, button in `src/ui/horn-button.js`, horn voices in `src/audio/sfx.js`.
+The horn is bought in the shop (Upgrades): level 1 (200 coins) fits the button, levels 2 (500) and 3 (1,000) recharge it in 0.8 and 0.65 of the time. Until it is bought the button is not there and its guide card never shows; the Air horn on the road works anyway (and recharges the horn if you have one). During a run the button on the right, above the pavement (or the **space bar** / **H** on a keyboard), sounds your vehicle's horn: the birds on screen flee, and for 2 seconds none come and none drop (droppings already falling still land). Then it recharges: 14 s on Relaxed, 18 s on Normal, 24 s on Real Roman. It gives no points. The Air horn pickup on the road recharges it at once. Rules in `src/powerups/horn.js`, button in `src/ui/horn-button.js`, horn voices in `src/audio/sfx.js`.
 
 ### Running a red light
 
@@ -43,24 +43,25 @@ Lessons and hints are listed in `src/data/hints.js`, with the `l_*` and `h_*` te
 
 ### The city wakes up
 
-A new player does not meet everything at once: the first runs have only the basics (pigeons and droppings, coins, sponges, the maritozzo, traffic, potholes, traffic lights), then each run brings at most one new step, with one or two new things. Each step is due after a number of runs or of kilometres in all (whichever comes first), so the whole city is awake in about fifteen runs:
+A new player does not meet everything at once: the first runs have only the basics (pigeons and droppings, coins, sponges, the maritozzo, traffic, potholes, traffic lights), then the city wakes up one step at a time, with one or two new things. Each step is earned with a **city challenge**, done in a single run, that grows with the player; **a completed daily mission** counts too. Either way at most one step opens per run, at game over (missions left over are kept, up to 3, for later runs). The current challenge shows on the game-over card (with the best so far) and in Progress → Missions; winning it during a run shows "CITY CHALLENGE WON!".
 
-| Step | Runs (or km) | New in town |
-| --- | --- | --- |
-| 1 | 1 (1 km) | shield and moka turbo |
-| 2 | 2 (2 km) | horn |
-| 3 | 3 (3 km) | close-call combo, car wash |
-| 4 | 4 (4.5 km) | passengers |
-| 5 | 5 (6 km) | air horn, pop-up roof, super magnet |
-| 6 | 6 (7.5 km) | nasone, Rome stickers |
-| 7 | 7 (9 km) | derby, strike and market; festivals |
-| 8 | 8 (10.5 km) | zone bosses |
-| 9 | 9 (12 km) | Coatto mode, cousin's bet |
-| 10 | 11 (14 km) | thieving gull, passengers with character |
-| 11 | 13 (16.5 km) | Er Vigile, roadworks and car-free Sunday |
-| 12 | 15 (19 km) | dares |
+| Step | City challenge              | New in town                              |
+| ---- | --------------------------- | ---------------------------------------- |
+| 1    | drive 500 m                 | shield and moka turbo                    |
+| 2    | dodge 20 droppings          | close-call combo, car wash               |
+| 3    | pick up 30 coins            | passengers                               |
+| 4    | drive 1.2 km                | air horn, pop-up roof, super magnet      |
+| 5    | dodge 20 droppings in a row | nasone, Rome stickers                    |
+| 6    | close-call combo x4         | derby, strike and market; festivals      |
+| 7    | drive 2 km                  | zone bosses                              |
+| 8    | dodge 50 droppings          | Coatto mode, cousin's bet                |
+| 9    | eat 2 maritozzi             | thieving gull, passengers with character |
+| 10   | reach a new zone            | Er Vigile, roadworks and car-free Sunday |
+| 11   | score 3,000                 | dares                                    |
 
-What opens is announced with a "New in town" card on the game-over screen and a line at the start of the next run; the first time it is met, the guide's hint explains it. Daily missions never ask for something still closed, and the trophies about it say when it comes. Players from before the ladder (a few runs, trophies, zones reached, things bought) get everything open at once. Rules and ladder in `src/progress/unlocks.js` (key `piccioni-unlocks`), announcements in `src/ui/city-news.js`; in the debug menu "The city wakes up" opens everything, restarts the ladder or climbs one step.
+The horn is not on the ladder: it is bought in the shop (see above).
+
+What opens is announced with a "New in town" card on the game-over screen and a line at the start of the next run; the first time it is met, the guide's hint explains it. Daily missions never ask for something still closed, and the trophies about it say how many challenges away it is. Players from before the ladder (a few runs, trophies, zones reached, things bought) get everything open at once. Rules and ladder in `src/progress/unlocks.js` (key `piccioni-unlocks`), announcements in `src/ui/city-news.js`; in the debug menu "The city wakes up" opens everything, restarts the ladder or climbs one step. A save from the old run-based ladder only loses the horn's step.
 
 ### Before you start
 

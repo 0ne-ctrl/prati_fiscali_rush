@@ -22,7 +22,7 @@ import { startRun } from "../game/flow.js";
 import { tutorial } from "../game/state.js";
 import { format, tr } from "../i18n/index.js";
 import { bet, betSection, newBetTease } from "../progress/bet.js";
-import { runsLeft, unlocked } from "../progress/unlocks.js";
+import { stepsLeft, unlocked } from "../progress/unlocks.js";
 import { CARS } from "../vehicles/vehicles.js";
 import { lookOf, workshopData } from "../workshop/store.js";
 import { lookPreview } from "../workshop/look.js";
@@ -265,7 +265,7 @@ function difficultySection(list) {
 
 // a section whose feature has not joined the game yet: when it comes
 function lockedLine(list, id) {
-  const n = runsLeft(id),
+  const n = stepsLeft(id),
     text = !n ? tr("pr_afterTut") : n === 1 ? tr("pr_soon1") : format("pr_soon", { n });
   const box = makeEl("div", "item prlock");
   box.append(makeEl("p", "", text));

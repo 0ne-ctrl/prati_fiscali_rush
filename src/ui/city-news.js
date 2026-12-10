@@ -1,13 +1,15 @@
 // "New in town" ("Novità in città"): what the city's ladder (progress/unlocks.js) has just opened is told twice, kept
-// short: on the game-over screen, a small card in the guide's colours with what joins the game and when the next
-// thing comes; and as the next run gets going, one line with the other run-start lines (the bet's, the dares'). The
-// first-time hint (game/hints.js) then explains each one the first time it is on the road.
+// short: on the game-over screen, a small card in the guide's colours with what joins the game and the next city
+// challenge; and as the next run gets going, one line with the other run-start lines (the bet's, the dares'). The
+// first-time hint (game/hints.js) then explains each one the first time it is on the road. After a run that opened
+// nothing the same card shows the city challenge still to win, and how close the best run has come.
 import { W } from "../core/screen.js";
 import { $ } from "../core/dom.js";
 import { COL } from "../data/palettes.js";
 import { world } from "../game/state.js";
 import { format, tr } from "../i18n/index.js";
-import { FEATURE_IDS, comingNext, runsLeft, takeNews } from "../progress/unlocks.js";
+import { settings } from "../data/settings.js";
+import { FEATURE_IDS, cityGoal, takeNews } from "../progress/unlocks.js";
 
 /** The features' names, in the player's language ("the shield and the moka turbo", "the horn"...). */
 export const newsNames = (ids) => ids.filter((id) => FEATURE_IDS.includes(id)).map((id) => tr("ul_" + id));
@@ -18,21 +20,42 @@ const lines = (names) =>
     .map((s) => "+ <b>" + s + "</b>")
     .join("<br>");
 
-/** The game-over card (game/flow.js), for the features that have just opened (hidden when there are none). */
+// a number of the challenge, as the player reads it (metres as km from 1 km up)
+const loc = () => (settings.lang === "it" ? "it-IT" : "en-GB");
+function goalNum(v, fmt) {
+  if (fmt !== "m") return Math.floor(v).toLocaleString(loc());
+  return v >= 1000 ? (Math.floor(v / 100) / 10).toLocaleString(loc()) + " km" : Math.floor(v) + " m";
+}
+/** The challenge's words ("schiva 20 cacche in una corsa"), from cityGoal(). */
+export const goalText = (g) => format("g_" + g.key, { n: goalNum(g.n, g.fmt) });
+const capital = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+
+/**
+ * The game-over card (game/flow.js): the features that have just opened and the next challenge, or, when nothing
+ * opened, the challenge still to win. Hidden once the whole city is awake and nothing is new.
+ */
 export function showCityNews(ids) {
   const box = $("o-new");
   if (!box) return;
-  box.hidden = !ids.length;
-  if (!ids.length) return;
-  const next = comingNext();
-  let after = tr("ul_all");
-  if (next) {
-    const n = runsLeft(next.ids[0]);
-    after = n === 1 ? tr("ul_next1") : format("ul_next", { n });
+  const g = cityGoal();
+  box.hidden = !ids.length && !g;
+  if (box.hidden) return;
+  const soon = g && (g.met || g.credit > 0);
+  if (ids.length) {
+    $("o-new-t").textContent = tr("ul_title");
+    const after = !g ? tr("ul_all") : soon ? tr("ul_goalSoon") : format("ul_goalNext", { g: goalText(g) });
+    // (one name a line: they are short phrases, some with an "and" of their own)
+    $("o-new-b").innerHTML = lines(newsNames(ids)) + "<br><i>" + after + "</i>";
+    return;
   }
-  $("o-new-t").textContent = tr("ul_title");
-  // (one name a line: they are short phrases, some with an "and" of their own)
-  $("o-new-b").innerHTML = lines(newsNames(ids)) + "<br><i>" + after + "</i>";
+  $("o-new-t").textContent = tr("ul_goalT");
+  $("o-new-b").innerHTML = soon
+    ? "<i>" + tr("ul_goalSoon") + "</i>"
+    : "<b>" +
+      capital(goalText(g)) +
+      "</b><br><i>" +
+      format("ul_goalBest", { b: goalNum(Math.min(g.best, g.n), g.fmt), n: goalNum(g.n, g.fmt) }) +
+      "</i>";
 }
 
 /** As a run gets going (game/extras-b.js): what has joined the game since the last one, once. */

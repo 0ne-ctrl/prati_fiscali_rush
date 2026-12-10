@@ -13,13 +13,15 @@ import { game, player, sky, tutorial, world } from "./state.js";
 import { tr } from "../i18n/index.js";
 import { DARES, DARE_BONUS, dareBonus, normaliseDares } from "../data/dares.js";
 import { unlocked } from "../progress/unlocks.js";
+import { save } from "../data/save.js";
 
 export { DARES, dareBonus, darePercent, normaliseDares } from "../data/dares.js";
 
-/** Whether dare `id` can be picked: the dares have joined the game on the city's ladder, and what it needs too. */
+/** Whether dare `id` can be picked: the dares have joined the game on the city's ladder, and the upgrade it needs
+ *  has been bought (the broken horn needs a horn). */
 export function dareOpen(id) {
   const d = DARES.find((x) => x.id === id);
-  return !!d && unlocked("dares") && (!d.need || unlocked(d.need));
+  return !!d && unlocked("dares") && (!d.owned || save.up[d.owned] > 0);
 }
 
 let chosen = normaliseDares(readJson(KEYS.dares));

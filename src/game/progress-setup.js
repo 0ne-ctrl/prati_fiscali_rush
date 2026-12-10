@@ -22,8 +22,9 @@ import { CARS } from "../vehicles/vehicles.js";
 import { ZONES } from "../world/zones.js";
 import { FEST_TXP } from "../i18n/fest-strings.js";
 import { album, stickerCount } from "../progress/stickers.js";
-import { initUnlocks, runsLeft, unlocked } from "../progress/unlocks.js";
+import { cityGoal, cityGoalCheck, cityMissionDone, initUnlocks, stepsLeft, unlocked } from "../progress/unlocks.js";
 import { refreshFestival } from "../world/festivals.js";
+import { goalText } from "../ui/city-news.js";
 
 // player progress (daily missions, trophies, statistics): see progress.js
 export let progress = null;
@@ -53,7 +54,14 @@ export function initProgress() {
       refreshFestival(); // (the festivals are on the ladder too)
     },
     unlocked,
-    runsLeft,
+    stepsLeft,
+    // the city's challenge, with its words (ui/city-news.js), for the Progress screen
+    cityGoal: () => {
+      const g = cityGoal();
+      return g && { ...g, text: goalText(g).charAt(0).toUpperCase() + goalText(g).slice(1) };
+    },
+    cityGoalCheck,
+    cityMissionDone,
     state: () => ({
       st: game.screen,
       tut: tutorial.step,

@@ -1,7 +1,7 @@
 // Controls: drag left and right to steer, swipe up or down to change lane, a firm swipe forward while waiting at a
 // red light runs it (right arrow twice on a keyboard, encounters/red-run.js); arrow keys or WASD on a
-// keyboard, P or Escape to pause (on a phone: the pause button under the HUD, wired in ui/screens.js), H for the
-// horn (on a phone: the horn button on the right, ui/horn-button.js).
+// keyboard, P or Escape to pause (on a phone: the pause button under the HUD, wired in ui/screens.js), the space bar
+// or H for the horn once bought (on a phone: the horn button on the right, ui/horn-button.js).
 import { sfx } from "../audio/sfx.js";
 import { W, cab } from "../core/screen.js";
 import { clamp } from "../core/util.js";
@@ -76,6 +76,15 @@ export function initInput() {
       e.preventDefault();
     }
     if ((e.key === "h" || e.key === "H") && !e.repeat) honkHorn();
+    // the space bar: the horn on the road. Never the browser's own use of it there (scrolling, or pressing whatever
+    // button has the focus, such as the pause button just used). Space also closes a guide card (ui/guide-card.js):
+    // that press never honks too, whichever listener hears it first (a card up means no horn, hornUsable; a card
+    // closed first has marked the key as used).
+    if (e.key === " " && (game.screen === "play" || game.screen === "count") && !game.paused) {
+      const usedByCard = e.defaultPrevented;
+      e.preventDefault();
+      if (!e.repeat && !usedByCard) honkHorn();
+    }
     // (P with Caps Lock on too, and during the 3-2-1 as well as on the road)
     if (
       (e.key === "p" || e.key === "P" || e.key === "Escape") &&
@@ -88,6 +97,8 @@ export function initInput() {
     game.steerKey = 0;
   });
   addEventListener("keyup", (e) => {
+    // (a button with the focus is pressed when Space comes up: not on the road, where Space is the horn)
+    if (e.key === " " && (game.screen === "play" || game.screen === "count") && !game.paused) e.preventDefault();
     if ((e.key === "ArrowLeft" || e.key === "a" || e.key === "A") && game.steerKey < 0) game.steerKey = 0;
     if ((e.key === "ArrowRight" || e.key === "d" || e.key === "D") && game.steerKey > 0) game.steerKey = 0;
   });

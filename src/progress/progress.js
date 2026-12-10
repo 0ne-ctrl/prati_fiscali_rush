@@ -25,7 +25,8 @@ const $ = (id) => document.getElementById(id);
 export function makeProgress(A) {
   // A: the game's side. lang(), xmas(), state(), addCoins(n), toast(text, colour, big), celebrate(big), snd(name),
   //    zoneName(i), zoneCount, reached(), allCars(), allUpgrades(), carName(id)
-  //    loaded(P): the stored progress has been read; unlocked(id), runsLeft(id): the city's ladder (progress/unlocks.js)
+  //    loaded(P): the stored progress has been read; unlocked(id), stepsLeft(id), cityGoal(), cityGoalCheck(nums), cityMissionDone(): the city's ladder
+  //    (progress/unlocks.js)
   const P = normaliseProgress(readJson(KEYS.progress));
   A.loaded?.(P);
   // missions and trophies about something the player has not met yet (a feature still closed on the ladder)
@@ -212,7 +213,7 @@ export function makeProgress(A) {
   function check() {
     if (!P.day) return;
     let changed = false;
-    if (run && counting())
+    if (run && counting()) {
       for (const it of P.day.list) {
         const m = mDef(it);
         if (m.scope === "run") {
@@ -220,11 +221,15 @@ export function makeProgress(A) {
           if (v > (P.day.best[it.id] || 0)) P.day.best[it.id] = v;
         }
       }
+      // the city's challenge (progress/unlocks.js): won now, the novelty comes at game over
+      if (A.cityGoalCheck?.(run)) notify(T("popCity"), "#ffd860", true);
+    }
     for (const it of P.day.list) {
       if (it.done || mProgress(it) < mTarget(it)) continue;
       it.done = true;
       changed = true;
       P.s.missions++;
+      A.cityMissionDone?.(); // (a mission counts as a city challenge won too)
       const n = mPay(M_REWARD[it.tier]);
       A.addCoins(n);
       earnedRun.push(T("oM", { s: mText(it), n }));
@@ -339,6 +344,7 @@ export function makeProgress(A) {
   }
   function renderMissions(list) {
     checkDay();
+    cityCard(list); // (first: for a new player it is what the next runs are about)
     list.append(el("h3", "", T("mHead")), el("p", "phint", T("mHint")));
     for (const it of P.day.list) {
       const m = mDef(it),
@@ -362,6 +368,19 @@ export function makeProgress(A) {
     if (!P.day.swapped && !P.day.all) list.append(el("p", "phint", T("mRerollHint")));
     if (P.ds.cur > 0) list.append(el("p", "phint", T("dayStreak", { n: P.ds.cur })));
     list.append(el("p", "phint", T("mNew", { t: untilMidnight() })));
+  }
+  // the city's challenge (progress/unlocks.js): what to do for the next novelty, while some are still to come
+  function cityCard(list) {
+    const g = A.cityGoal?.();
+    if (!g) return;
+    list.append(el("h3", "", T("cHead")), el("p", "phint", T("cHint")));
+    const card = el("div", "item mis" + (g.met || g.credit ? " done" : "")),
+      tx = el("div", "tx");
+    tx.append(el("b", "", g.text));
+    if (g.met || g.credit) tx.append(el("p", "ok", "✔ " + T("cDone")));
+    else tx.append(bar(g.best, g.n, g.fmt));
+    card.append(tx);
+    list.append(card);
   }
   function swap(it) {
     if (P.day.swapped || it.done) return;
@@ -407,7 +426,7 @@ export function makeProgress(A) {
       }
       if (!have && tr.need && !allowed(tr.need)) {
         // not in the city yet: when it comes, rather than a bar that cannot move
-        const n = A.runsLeft(tr.need);
+        const n = A.stepsLeft(tr.need);
         tx.append(el("p", "lv", T(n === 1 ? "tSoon1" : "tSoon", { n })));
       } else if (!max) {
         const n = tr.n[have];

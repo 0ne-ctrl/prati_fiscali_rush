@@ -24,7 +24,7 @@ Passare vicinissimo ai guai senza farsi male dà punti extra: una cacca che cade
 
 ### Clacson
 
-Durante la corsa il tasto a destra, sopra il marciapiede (o **H** da tastiera), suona il clacson del proprio veicolo: gli uccelli sullo schermo scappano e per 2 secondi non ne arrivano altri e nessuno sgancia (le cacche già in aria cadono lo stesso). Poi si ricarica: 14 s in modalità Rilassata, 18 s in Normale, 24 s in Romano vero. Non dà punti. La Supertromba sulla strada lo ricarica subito. Regole in `src/powerups/horn.js`, tasto in `src/ui/horn-button.js`, voci dei clacson in `src/audio/sfx.js`.
+Il clacson si compra nel negozio (Potenziamenti): il livello 1 (200 monete) monta il tasto, il 2 (500) e il 3 (1.000) lo ricaricano in 0,8 e 0,65 del tempo. Finché non lo compri il tasto non c'è e la sua scheda della guida non compare; la Supertromba sulla strada funziona lo stesso (e se hai il clacson lo ricarica). Durante la corsa il tasto a destra, sopra il marciapiede (o **barra spaziatrice** / **H** da tastiera), suona il clacson del proprio veicolo: gli uccelli sullo schermo scappano e per 2 secondi non ne arrivano altri e nessuno sgancia (le cacche già in aria cadono lo stesso). Poi si ricarica: 14 s in modalità Rilassata, 18 s in Normale, 24 s in Romano vero. Non dà punti. La Supertromba sulla strada lo ricarica subito. Regole in `src/powerups/horn.js`, tasto in `src/ui/horn-button.js`, voci dei clacson in `src/audio/sfx.js`.
 
 ### Bruciare il rosso
 
@@ -43,24 +43,25 @@ Le lezioni e i suggerimenti sono elencati in `src/data/hints.js`, con i testi `l
 
 ### La città si sveglia
 
-Chi comincia non trova tutto subito: nelle prime corse ci sono solo le basi (piccioni e cacche, monete, spugne, maritozzo, traffico, buche, semafori), poi a ogni corsa arriva al massimo un gradino nuovo, con una o due novità. Ogni gradino scatta dopo un certo numero di corse oppure di chilometri in tutto (quello che arriva prima), così in una quindicina di corse la città è tutta sveglia:
+Chi comincia non trova tutto subito: nelle prime corse ci sono solo le basi (piccioni e cacche, monete, spugne, maritozzo, traffico, buche, semafori), poi la città si sveglia un gradino alla volta, con una o due novità. Ogni gradino si conquista con una **sfida della città**, da fare in una sola corsa, che cresce col giocatore; in alternativa vale anche **una missione del giorno completata**. In ogni caso arriva al massimo un gradino per corsa, a fine corsa (le missioni avanzate restano da parte, fino a 3, per le corse dopo). La sfida in corso si vede nella scheda a fine corsa (con il record) e in Progressi → Missioni; quando la vinci in corsa compare "SFIDA DELLA CITTÀ VINTA!".
 
-| Gradino | Corse (o km) | Novità |
-| --- | --- | --- |
-| 1 | 1 (1 km) | scudo e moka turbo |
-| 2 | 2 (2 km) | clacson |
-| 3 | 3 (3 km) | combo da brivido, autolavaggio |
-| 4 | 4 (4,5 km) | passeggeri |
-| 5 | 5 (6 km) | Supertromba, tettuccio, super calamita |
-| 6 | 6 (7,5 km) | nasone, figurine di Roma |
-| 7 | 7 (9 km) | derby, sciopero e mercato; feste |
-| 8 | 8 (10,5 km) | boss di fine zona |
-| 9 | 9 (12 km) | modalità Coatto, scommessa col cugino |
-| 10 | 11 (14 km) | gabbiano ladro, passeggeri con carattere |
-| 11 | 13 (16,5 km) | Er Vigile, lavori Acea e domenica ecologica |
-| 12 | 15 (19 km) | sfizi |
+| Gradino | Sfida della città        | Novità                                      |
+| ------- | ------------------------ | ------------------------------------------- |
+| 1       | percorri 500 m           | scudo e moka turbo                          |
+| 2       | schiva 20 cacche         | combo da brivido, autolavaggio              |
+| 3       | raccogli 30 monete       | passeggeri                                  |
+| 4       | percorri 1,2 km          | Supertromba, tettuccio, super calamita      |
+| 5       | schiva 20 cacche di fila | nasone, figurine di Roma                    |
+| 6       | combo da brivido x4      | derby, sciopero e mercato; feste            |
+| 7       | percorri 2 km            | boss di fine zona                           |
+| 8       | schiva 50 cacche         | modalità Coatto, scommessa col cugino       |
+| 9       | mangia 2 maritozzi       | gabbiano ladro, passeggeri con carattere    |
+| 10      | arriva in una nuova zona | Er Vigile, lavori Acea e domenica ecologica |
+| 11      | fai 3.000 punti          | sfizi                                       |
 
-Quello che si sblocca viene annunciato con la scheda "Novità in città" a fine corsa e con una riga all'inizio della corsa dopo; la prima volta che si incontra, il suggerimento della guida lo spiega. Le missioni del giorno non chiedono cose ancora chiuse e i trofei relativi dicono quando arrivano. Chi giocava già prima (qualche corsa, trofei, zone raggiunte, acquisti) trova tutto sbloccato subito. Regole e scala in `src/progress/unlocks.js` (chiave `piccioni-unlocks`), annunci in `src/ui/city-news.js`; nel menu di debug "La città si sveglia" sblocca tutto, ricomincia la scala o sale di un gradino.
+Il clacson non è sulla scala: si compra nel negozio (vedi sopra).
+
+Quello che si sblocca viene annunciato con la scheda "Novità in città" a fine corsa e con una riga all'inizio della corsa dopo; la prima volta che si incontra, il suggerimento della guida lo spiega. Le missioni del giorno non chiedono cose ancora chiuse e i trofei relativi dicono fra quante sfide arrivano. Chi giocava già prima (qualche corsa, trofei, zone raggiunte, acquisti) trova tutto sbloccato subito. Regole e scala in `src/progress/unlocks.js` (chiave `piccioni-unlocks`), annunci in `src/ui/city-news.js`; nel menu di debug "La città si sveglia" sblocca tutto, ricomincia la scala o sale di un gradino. Un salvataggio della vecchia scala a corse perde solo il gradino del clacson.
 
 ### Prima di partire
 
