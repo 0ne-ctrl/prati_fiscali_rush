@@ -14,7 +14,19 @@ import { drawPickets } from "./road-events-draw.js";
 import { resetRedRun, updateRedRun } from "./red-run.js";
 import { EVENT_LENGTH, endEvent, startEvent, updateEvent } from "./road-events.js";
 import { setPause } from "../game/loop.js";
-import { bossFight, game, player, powerUps, roadEvent, run, spawn, tutorial, world, zone } from "../game/state.js";
+import {
+  bossFight,
+  game,
+  player,
+  powerUps,
+  roadEvent,
+  run,
+  spawn,
+  taxi,
+  tutorial,
+  world,
+  zone,
+} from "../game/state.js";
 import { tr } from "../i18n/index.js";
 import { POWER_UPS, powerUpT, spawnRoadPowerUp, updateRoadPowerUps } from "../powerups/road-powerups.js";
 import { refillHorn } from "../powerups/horn.js";
@@ -27,6 +39,7 @@ export function resetEncounters() {
   bossFight.visit = "";
   roadEvent.current = null;
   spawn.eventAt = rnd(1250, 1650);
+  nextEvent = null;
   spawn.powerUpAt = rnd(420, 680);
   for (const k in powerUpT) powerUpT[k] = 0;
   powerUps.hornRing = 0;
@@ -78,10 +91,38 @@ function scheduleEncounters() {
     else if ((toBoss <= 0 && key !== bossFight.visit) || world.obstacles.some((o) => o.k === "light" || o.k === "wash"))
       spawn.eventAt = run.meters + 40;
     else {
-      startEvent(pickEventKind());
+      // (the kind its alert has already named, unless it was the roadworks and a passenger has turned up since)
+      const k = nextEvent && (nextEvent.k !== "works" || taxi.pax.st === "none") ? nextEvent.k : pickEventKind();
+      nextEvent = null;
+      startEvent(k);
       spawn.eventAt = run.meters + EVENT_LENGTH + rnd(800, 1300);
     }
   }
+}
+// the road event coming next, picked a little early so its alert can name it: { k, key }
+let nextEvent = null;
+/**
+ * The boss or road event coming up within `within` metres, for its alert (game/alert-watch.js), or null:
+ * { id: "boss", boss, m, key } or { id: <event kind>, m, key }. Follows scheduleEncounters' rules closely enough for a
+ * heads-up (a traffic light about can still put either off by a few metres).
+ */
+export function encounterAhead(within) {
+  if (bossFight.boss || roadEvent.current || tutorial.step >= 0) return null;
+  const [zi, r] = zoneAt(run.meters),
+    len = ZONES[zi].len,
+    key = zi + ":" + Math.floor((run.meters + zone.offset) / ZONE_CYCLE),
+    toBoss = bossComesInZone(zi) && unlocked("boss") && key !== bossFight.visit ? len - BOSS_LEAD_IN - r : Infinity,
+    // (a traffic light or a car wash about, or a light due first, puts either off: not announced until it has gone)
+    held = (m) => spawn.lightAt <= run.meters + m || world.obstacles.some((o) => o.k === "light" || o.k === "wash");
+  if (toBoss >= 0 && toBoss <= within) return held(toBoss) ? null : { id: "boss", boss: ZONES[zi].id, m: toBoss, key };
+  const toEvent = spawn.eventAt - run.meters;
+  // (an event that would run into the boss is put off until after it)
+  if (!unlocked("events") || toEvent < 0 || toEvent > within || toBoss - toEvent < EVENT_LENGTH + 60) return null;
+  if (held(toEvent)) return null;
+  // (put off by a few metres since: the same kind, announced again with the new distance)
+  const key2 = Math.round(spawn.eventAt);
+  if (!nextEvent || nextEvent.key !== key2) nextEvent = { k: nextEvent ? nextEvent.k : pickEventKind(), key: key2 };
+  return { id: nextEvent.k, m: toEvent, key: key2 };
 }
 export function drawEncounterHud() {
   const p = painter();

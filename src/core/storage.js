@@ -25,6 +25,10 @@ export const KEYS = {
   album: "piccioni-album", // the Rome stickers album: stickers found and how many of each (progress/stickers.js)
   /* progression */
   unlocks: "piccioni-unlocks", // the city's unlock ladder: veteran or not, what has been announced (progress/unlocks.js)
+  /* red-light gesture hint */
+  redHand: "piccioni-redhand", // how many red lights have shown the animated swipe hand (3 and it stops; encounters/red-run.js)
+  /* event alerts */
+  alerts: "piccioni-alerts", // "0" when the event alerts (the small pills under the HUD, game/alerts.js) are off
 };
 
 export function readText(key) {

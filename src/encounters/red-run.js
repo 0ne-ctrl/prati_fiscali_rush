@@ -9,11 +9,13 @@
 //    seen never surprises you), so the trick is to go right after one has gone by.
 //  - If Er Vigile stands at that light, it is a fine, his biggest (encounters/vigile.js), unless a passenger on board
 //    makes it an emergency.
-// The car stopped at the line shows two little arrows in front of it; the first time, a hint card says what to do.
+// The car stopped at the line shows two little arrows in front of it, and on a phone, at the first three reds, a
+// little hand swiping to the right (the way the car drives); the first time, a hint card says what to do.
 // Available from the first run (it comes with the traffic lights), the vigile keeps his own step of the ladder.
 import { hex } from "../../third_party/pixelfx/src/core/index.js";
 import { sfx } from "../audio/sfx.js";
 import { W, emissive, fill, painter } from "../core/screen.js";
+import { KEYS, readText, writeText } from "../core/storage.js";
 import { clamp, keepIf, pick, random, rnd } from "../core/util.js";
 import { COL, PARKED_CAR_COLORS } from "../data/palettes.js";
 import { redLight } from "../entities/obstacles.js";
@@ -37,14 +39,17 @@ const LF_FROM = 2.4,
 const QUIET_BEFORE_GREEN = 1.3;
 // the swipe: this much push forward (in steering units, game/input.js: a finger's frame pixels x 1.5) within
 // PUSH_MS while the car is held at the line, and mostly sideways (a vertical part over SIDEWAYS of it spoils it).
-// That is near twice the keyboard's steering speed (STEER_SPEED, 170 a second): steering forward against the line
+// That is above the keyboard's steering speed (STEER_SPEED, 170 a second): steering forward against the line
 // as usual, or a lane swipe that drifts forward, never runs the red by accident (at 32 in 300 ms, both did).
-const PUSH_PX = 64,
-  PUSH_MS = 200,
+// (It was 64 in 200 ms, which a medium-quick swipe missed more often than not: 48 in 250 ms, about 13% of the
+// screen's width, still keeps normal steering well under it.)
+const PUSH_PX = 48,
+  PUSH_MS = 250,
   SIDEWAYS = 0.75;
 const DOUBLE_TAP_MS = 350; // the keyboard's two presses of the right arrow
 const NEAR_PX = 12; // a crossing car this close (beside the hit box) is a close call
 const LAUNCH = 1.2; // seconds of hard acceleration after going
+const HAND_REDS = 3; // the swipe hand is shown at this many red lights, then it stops (or at once once a red is run)
 
 /** cars: the crossing cars { x, lf, v, col, light, hit, near }; launchT: seconds of the launch still to go. */
 export const redRun = { cars: [], launchT: 0 };
@@ -108,6 +113,7 @@ export function redRunKey(now) {
 }
 
 function runRed(rl) {
+  writeText(KEYS.redHand, HAND_REDS); // (the player knows the gesture now)
   rl.ran = true; // redLight() lets it go: no more braking for it, no more holding the car at the line
   redRun.launchT = LAUNCH;
   game.speed = Math.max(game.speed, 30);
@@ -186,7 +192,65 @@ export function drawRedRun(layer) {
     if (l === layer && c.x > -20 && c.x < W + 20) outlined(() => crossingCar(p, Math.round(c.x), crossY(c.lf), c.col));
   }
   const rl = layer === playerLane() && runnableRed();
-  if (rl && atLine(rl)) goArrows(Math.round(player.x + playerCar().hw + 5), laneBase(layer) - 12);
+  if (rl && atLine(rl)) {
+    const x = Math.round(player.x + playerCar().hw + 5);
+    goArrows(x, laneBase(layer) - 12);
+    // (not while the hint card about the red is up: that would use up one of the hand's lights unseen)
+    if (!hint.id && swipeHandAt(rl)) swipeHand(p, Math.round(player.x - 14), Y.carTop - 30);
+  }
+}
+
+// (touchScreen: the main pointer is a finger; a keyboard and mouse show the key hint instead)
+// whether this light shows the hand: on a touch screen, at the first HAND_REDS lights (counted once each, when the
+// car first stands at the line, and remembered)
+export const touchScreen = () => typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches;
+function swipeHandAt(rl) {
+  if (rl.hand === undefined) {
+    const n = Number(readText(KEYS.redHand)) || 0;
+    rl.hand = touchScreen() && n < HAND_REDS;
+    if (rl.hand) writeText(KEYS.redHand, n + 1);
+  }
+  return rl.hand;
+}
+
+// a hand pointing right, swiping to the right with a trail behind it, then a pause: "like this". It is drawn at
+// twice the pixel size, over the car (not on the zebra crossing, whose stripes it got lost in), on a dark plate.
+const HAND = [
+  "..xxx........",
+  ".xooox.......",
+  "xxoooxxxxxxx.",
+  "xooooooooooox",
+  "xooooooooooox",
+  "xooooxxxxxxx.",
+  "xoooooox.....",
+  "xooooox......",
+  "xoooooox.....",
+  ".xxxxxx......",
+];
+const HAND_SKIN = hex("#ffd9b0"),
+  HAND_LINE = hex("#3a2418"),
+  HAND_PX = 2, // frame pixels to a sprite pixel
+  HAND_RUN = 30; // how far it swipes
+function swipeHand(p, x, y) {
+  const t = (game.time % 1.6) / 1.6, // 0 to 1 then again
+    k = Math.min(1, t / 0.6), // the swipe takes 60% of it, the rest is the pause
+    e = k * k * (3 - 2 * k),
+    dx = Math.round(e * HAND_RUN),
+    w = HAND[0].length * HAND_PX,
+    h = HAND.length * HAND_PX;
+  if (t >= 0.85) return;
+  // the plate the hand moves on, so it reads over any street
+  p.rect(x - 4, y - 4, w + HAND_RUN + 8, h + 8, COL.ink, 0.55);
+  outlined(() => {
+    // the trail, three dashes behind the hand
+    for (let i = 1; i <= 3; i++) if (dx - i * 8 >= 0) fill(x + dx - i * 8, y + 7, 5, 2, ARROW);
+    for (let r = 0; r < HAND.length; r++)
+      for (let c = 0; c < HAND[r].length; c++) {
+        const ch = HAND[r][c];
+        if (ch !== ".")
+          fill(x + dx + c * HAND_PX, y + r * HAND_PX, HAND_PX, HAND_PX, ch === "o" ? HAND_SKIN : HAND_LINE);
+      }
+  });
 }
 
 // the mouth of the side street: asphalt across the far pavement, kerbs either side

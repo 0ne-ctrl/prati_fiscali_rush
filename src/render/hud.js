@@ -1,7 +1,7 @@
 // The HUD: score and distance, coins, windscreens (or helmets) left, the street plaque, the dodge
 // streak and the floating words.
 import { hex } from "../../third_party/pixelfx/src/core/index.js";
-import { W, fill, painter } from "../core/screen.js";
+import { W, fill, painter, view } from "../core/screen.js";
 import { clamp } from "../core/util.js";
 import { COL } from "../data/palettes.js";
 import { debug, drawDebugInfo } from "../debug/debug-menu.js";
@@ -12,6 +12,8 @@ import { drawPaxHud } from "../passengers/draw.js";
 import { playerCar } from "../vehicles/vehicles.js";
 import { streetOf } from "../world/zones.js";
 import { drawDareIcons } from "../game/dares.js";
+import { alertOnPlaque, drawAlerts } from "../game/alerts.js";
+import { coattoOn } from "../powerups/coatto.js";
 
 // a life on two wheels: a clean helmet, or one with a dropping on it
 function hudHelmet(p, x, ok) {
@@ -69,18 +71,26 @@ function drawTopBar(p) {
 }
 // where the next line under the HUD's stack goes (set as the HUD is drawn)
 let lineY = 40;
+const titlePanel = document.getElementById("title");
 export const hudLineY = () => lineY;
 export function drawHud() {
-  const p = painter();
+  let p = painter();
   const home = game.screen === "title";
-  if (!home) drawTopBar(p);
+  // (nor on the game over, which writes the score and the coins in big under its title)
+  if (!home && game.screen !== "over") drawTopBar(p);
   const name = home ? streetOf(0) : streetOf(run.meters),
     w = p.measure(name)[0] + 10,
     x0 = Math.round(W / 2 - w / 2),
     py = home ? 5 : 25; // the street plaque, up at the top where the bar is not
-  fill(x0 - 1, py, w + 2, 11, COL.plaqueB);
-  fill(x0, py + 1, w, 9, COL.plaque);
-  p.text(name, W / 2, py + 3, COL.plaqueT, { align: "center" });
+  // (an event alert's sign takes the plaque's place for a moment, game/alerts.js)
+  if (game.screen !== "over" && !alertOnPlaque() && !(home && titlePanel.hidden)) {
+    // (not behind the game-over title, which is drawn over the picture in HTML, nor behind the header of a sheet
+    // opened from the home screen, which hides the home panel)
+    fill(x0 - 1, py, w + 2, 11, COL.plaqueB);
+    fill(x0, py + 1, w, 9, COL.plaque);
+    p.text(name, W / 2, py + 3, COL.plaqueT, { align: "center" });
+  }
+  drawAlerts(p);
   // the lines under the plaque, one under the other: the boss or road event (encounters/index.js), the streak, the
   // close-call combo, then Coatto mode's timer (powerups/coatto.js, at hudLineY)
   let y = bossFight.boss && bossFight.boss.ph !== "out" ? 56 : roadEvent.current ? 50 : 40;
@@ -92,9 +102,13 @@ export function drawHud() {
   lineY = y;
   drawPaxHud(p);
   if (debug.on && debug.info) drawDebugInfo(p);
+  // all the words in the middle of the screen, stacked under those lines
+  layoutCentre(lineY + (coattoOn() ? 14 : 0) + 2);
+  for (const f of world.effects) if (f.layer === "hud" && !f.hidden) f.fx.draw(view.frame);
+  p = painter(); // (an effect moves the frame's one painter about: back to the frame's corner)
   for (const q of world.popups) {
     if (q.hold) continue; // a banner waiting for the one before it (game/update.js)
-    p.text(q.s, q.x, q.y, q.c, {
+    p.text(q.s, q.x, q.dy ?? q.y, q.c, {
       font: q.big ? "big" : "mini",
       scale: q.big ? 2 : 1,
       align: "center",
@@ -102,6 +116,74 @@ export function drawHud() {
       a: clamp(q.t * 2, 0, 1),
     });
   }
+}
+
+// The centre column. Everything written in the middle of the screen shares it, under the HUD's lines: the banners
+// with the lines that go with them (game/update.js shows one banner at a time), the lone centred lines (missions,
+// trophies, dusk, a power-up running out...) and the big combo counter (the "hud" layer of effects,
+// entities/droppings.js, game/near-miss.js). Every frame they are stacked, oldest on top: a block rises as it always
+// did but stops just under the one before it, never on it, and slides up when that one goes. A combo counter that
+// would have to go lower than COMBO_MAX gives way (it is not drawn) rather than come down over the birds.
+const GAP = 4, // px between two blocks (more over a banner's big word: BIG_GAP)
+  BIG_GAP = 9,
+  COMBO_UP = 20, // the counter's reach above and below its y (the big count with its pulse, the timer bar)
+  COMBO_DOWN = 20,
+  COMBO_MAX = 150,
+  SLIDE = 60; // px a second a block moves up to close a gap
+let seq = 0,
+  lastT = 0,
+  prevCombo = null;
+/** Lays the centre column out for this frame: where each centred popup is drawn (dy) and the counter is. */
+function layoutCentre(floor) {
+  const dt = clamp(game.time - lastT, 0, 0.1),
+    blocks = [],
+    groups = new Map();
+  lastT = game.time;
+  for (const q of world.popups) {
+    if (q.hold || q.x !== W / 2 || q.y > view.H / 2) continue;
+    const key = q.banner || q,
+      h = q.big ? 14 : 5;
+    q.seq ??= ++seq;
+    let b = groups.get(key);
+    if (!b) {
+      groups.set(key, (b = { lines: [], y0: q.y, y1: q.y + h, seq: q.seq, top: q.top }));
+      blocks.push(b);
+    }
+    b.lines.push(q);
+    b.y0 = Math.min(b.y0, q.y);
+    b.y1 = Math.max(b.y1, q.y + h);
+    b.seq = Math.min(b.seq, q.seq);
+    b.top ??= q.top;
+  }
+  let combo = null;
+  for (const f of world.effects) {
+    if (f.layer !== "hud") continue;
+    f.y0 ??= f.fx.options.y;
+    // a new count replacing the one on screen keeps its place in the column
+    if (f.seq === undefined && prevCombo) [f.seq, f.top] = prevCombo;
+    f.seq ??= ++seq;
+    blocks.push((combo = { fx: f, y0: f.y0 - COMBO_UP, y1: f.y0 + COMBO_DOWN, seq: f.seq, top: f.top }));
+  }
+  blocks.sort((a, b) => a.seq - b.seq);
+  let y = floor;
+  for (const b of blocks) {
+    const big = b.lines?.some((q) => q.big && q.y === b.y0),
+      want = Math.max(y + (big && y > floor ? BIG_GAP - GAP : 0), b.y0);
+    // pushed down at once, so never over the block above; up again smoothly when there is room
+    b.top = b.top === undefined || want > b.top ? want : Math.max(want, b.top - SLIDE * dt);
+    if (b.fx) {
+      b.fx.top = b.top;
+      b.fx.fx.options.y = Math.round(b.top + COMBO_UP);
+      b.fx.hidden = b.top + COMBO_UP > COMBO_MAX;
+      if (b.fx.hidden) continue;
+    } else
+      for (const q of b.lines) {
+        q.top = b.top;
+        q.dy = q.y - b.y0 + b.top;
+      }
+    y = b.top + (b.y1 - b.y0) + GAP;
+  }
+  prevCombo = combo && [combo.seq, combo.top];
 }
 
 // the close-call combo going on (game/near-miss.js): its length and a bar draining until it runs out

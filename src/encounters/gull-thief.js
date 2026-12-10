@@ -17,6 +17,7 @@ import { landY } from "../game/layout.js";
 import { progress } from "../game/progress-setup.js";
 import { addFx, bossFight, game, horn, player, roadEvent, run, tutorial, world } from "../game/state.js";
 import { tr } from "../i18n/index.js";
+import { announce } from "../game/alerts.js";
 import { powerUpT } from "../powerups/road-powerups.js";
 import { outlined } from "../render/outline.js";
 import { drawSpecialItem } from "../render/powerups.js";
@@ -111,10 +112,13 @@ function start(target) {
   thief.x = W + 30;
   thief.y = 36;
   thief.screechT = 0;
-  world.popups.push(
-    { x: W / 2, y: 74, s: tr("gt_pop"), t: 2, c: hex("#ffe066"), big: 1 },
-    { x: W / 2, y: 96, s: tr("gt_sub"), t: 2, c: COL.cream },
-  );
+  // an event alert (game/alerts.js); the banner that also says what to do until its hint card has been seen, or
+  // with alerts off
+  if (!announce("gull", { live: () => thief.ph === "warn" }))
+    world.popups.push(
+      { x: W / 2, y: 74, s: tr("gt_pop"), t: 2, c: hex("#ffe066"), big: 1 },
+      { x: W / 2, y: 96, s: tr("gt_sub"), t: 2, c: COL.cream },
+    );
   buzz("tap");
 }
 

@@ -6,177 +6,60 @@
 //   "count"  the 3-2-1: six beats that carry the home loop into the run's tune (see countIn and game/flow.js)
 //   "run"    the run's tune, a little faster the further you drive and during a turbo. In the Christmas version
 //            it is Jingle Bells (James Lord Pierpont, 1857, public domain), with sleigh bells in place of the hi-hat.
-//            Layers come and go on it: a heavier beat during a boss, more instruments as a close-call combo builds.
+//            Layers come and go on it: a heavier beat during a boss, more instruments as a close-call combo builds,
+//            and whatever the road brings (danger, the last windscreen, zone, night, rain, turbo, a passenger, the
+//            road events, the festivals: see music-layers.js, which also has the cues played in key on the beat).
 //   "over", "record"  stingers: the knock-out phrase and the new-record fanfare (played once, see stinger())
 // Changing from one part to another waits for the next beat; the count-in goes into the run on the downbeat.
-// While the game is paused the music carries on, muffled (setPaused).
+// While the game is paused the music carries on, muffled (setPaused). The instruments are in instruments.js.
 import { audio, musicOn } from "./synth.js";
-import { random } from "../core/util.js";
+import {
+  arp,
+  arpFilter,
+  hzOf,
+  noteHz,
+  noteMidi,
+  playBoom,
+  playDrum,
+  playTom,
+  playVoice,
+  riser,
+} from "./instruments.js";
+import {
+  bassDrives,
+  CUES,
+  heartKick,
+  leadExtras,
+  leadWave,
+  lightBeat,
+  mood,
+  moodLayers,
+  openCutoff,
+  readMood,
+  resetMood,
+} from "./music-layers.js";
 import { settings } from "../data/settings.js";
 import { bossFight, game, nearMiss, run, turbo } from "../game/state.js";
-import { ARP_PATTERN, CHORD_ROOT, CHORDS, COUNT_IN, LAYERS, MENU, SHOP, STINGERS, TUNES } from "./tunes.js";
+import { CHORD_ROOT, CHORDS, COUNT_IN, LAYERS, MENU, SHOP, STINGERS, TUNES } from "./tunes.js";
 
-const NOTE = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
-const noteMidi = (n) => 12 * (+n[n.length - 1] + 1) + NOTE[n[0]] + (n[1] === "#" ? 1 : 0);
-const noteHz = (m) => 440 * 2 ** ((m - 69) / 12);
-const hzOf = (n) => noteHz(noteMidi(n));
 const MUSIC_VOLUME = 0.5;
+const CUE_GAP = 3; // seconds between two cues, unless the second one matters more
 
-// Pulse waves narrower than a square (25 %), the thin "NES" timbre of the arpeggios and the mandolin,
-// built once per audio context from their Fourier series.
-const waves = new Map();
-function pulseWave(duty) {
-  if (waves.ctx !== audio.ctx) {
-    waves.clear();
-    waves.ctx = audio.ctx;
-  }
-  if (!waves.has(duty)) {
-    const n = 32,
-      re = new Float32Array(n),
-      im = new Float32Array(n);
-    for (let k = 1; k < n; k++) {
-      re[k] = (2 * Math.sin(2 * Math.PI * k * duty)) / (Math.PI * k);
-      im[k] = (2 * (1 - Math.cos(2 * Math.PI * k * duty))) / (Math.PI * k);
-    }
-    waves.set(duty, audio.ctx.createPeriodicWave(re, im));
-  }
-  return waves.get(duty);
-}
-
-// The low-pass filter the arpeggios and the shop's mandolin go through (the home loop opens it bar by bar).
-let filter = null;
-function arpFilter() {
-  if (!filter || filter.context !== audio.ctx) {
-    filter = audio.ctx.createBiquadFilter();
-    filter.type = "lowpass";
-    filter.Q.value = 4;
-    filter.frequency.value = 800;
-    filter.connect(audio.musicBus);
-  }
-  return filter;
-}
-
-/**
- * One note. `type` is an oscillator type or a pulse width (0.25 = a quarter-wide pulse). A held note keeps its level for most of
- * its length; a plucked one starts dying at once.
- */
-function playVoice(f, t, dur, type, vol, { dest = audio.musicBus, pluck = false } = {}) {
-  const o = audio.ctx.createOscillator(),
-    g = audio.ctx.createGain();
-  if (typeof type === "number") o.setPeriodicWave(pulseWave(type));
-  else o.type = type;
-  o.frequency.setValueAtTime(f, t);
-  g.gain.setValueAtTime(vol, t);
-  if (!pluck) g.gain.setValueAtTime(vol, t + dur * 0.7);
-  g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-  o.connect(g).connect(dest);
-  o.start(t);
-  o.stop(t + dur + 0.02);
-}
-function noiseHit(t, { type, freq, q = 1, vol, dur }) {
-  const s = audio.ctx.createBufferSource(),
-    f = audio.ctx.createBiquadFilter(),
-    g = audio.ctx.createGain();
-  f.type = type;
-  f.frequency.value = freq;
-  f.Q.value = q;
-  g.gain.setValueAtTime(vol, t);
-  g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-  s.buffer = audio.noise;
-  s.connect(f).connect(g).connect(audio.musicBus);
-  s.start(t, random() * 0.5);
-  s.stop(t + dur + 0.02);
-}
-function playDrum(k, t, gain = 1) {
-  if (k === "kick") {
-    const o = audio.ctx.createOscillator(),
-      g = audio.ctx.createGain();
-    o.frequency.setValueAtTime(150, t);
-    o.frequency.exponentialRampToValueAtTime(40, t + 0.12);
-    g.gain.setValueAtTime(0.35 * gain, t);
-    g.gain.exponentialRampToValueAtTime(0.001, t + 0.15);
-    o.connect(g).connect(audio.musicBus);
-    o.start(t);
-    o.stop(t + 0.17);
-    return;
-  }
-  if (k === "bells") {
-    // sleigh bells: a burst of bright noise that shimmers as it dies away
-    const s = audio.ctx.createBufferSource(),
-      f = audio.ctx.createBiquadFilter(),
-      g = audio.ctx.createGain();
-    f.type = "bandpass";
-    f.frequency.value = 7200;
-    f.Q.value = 2.5;
-    g.gain.setValueAtTime(0.001, t);
-    for (let i = 0; i < 4; i++) {
-      g.gain.linearRampToValueAtTime(0.11 * gain * (1 - i * 0.22), t + i * 0.028 + 0.004);
-      g.gain.linearRampToValueAtTime(0.03 * gain * (1 - i * 0.22), t + i * 0.028 + 0.02);
-    }
-    g.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
-    s.buffer = audio.noise;
-    s.connect(f).connect(g).connect(audio.musicBus);
-    s.start(t, random() * 0.5);
-    s.stop(t + 0.18);
-    return;
-  }
-  if (k === "crash") return noiseHit(t, { type: "highpass", freq: 5000, vol: 0.13 * gain, dur: 1.1 });
-  if (k === "snare") return noiseHit(t, { type: "bandpass", freq: 1800, vol: 0.18 * gain, dur: 0.12 });
-  noiseHit(t, { type: "highpass", freq: 7000, vol: 0.06 * gain, dur: 0.04 }); // hat
-}
-// a rising sweep of noise, the build-up before a drop
-function riser(t, dur) {
-  const s = audio.ctx.createBufferSource(),
-    f = audio.ctx.createBiquadFilter(),
-    g = audio.ctx.createGain();
-  s.buffer = audio.noise;
-  s.loop = true;
-  f.type = "bandpass";
-  f.Q.value = 3;
-  f.frequency.setValueAtTime(400, t);
-  f.frequency.exponentialRampToValueAtTime(6000, t + dur);
-  g.gain.setValueAtTime(0.001, t);
-  g.gain.exponentialRampToValueAtTime(0.1, t + dur * 0.95);
-  g.gain.linearRampToValueAtTime(0, t + dur + 0.03);
-  s.connect(f).connect(g).connect(audio.musicBus);
-  s.start(t);
-  s.stop(t + dur + 0.05);
-}
-// Coatto mode (powerups/coatto.js): a booming sub-bass and a kick on every beat on top of the run's tune, the sub
-// swinging from one speaker to the other like a car stereo with the windows down
-function playBoom(f, t, dur, pan) {
-  const ac = audio.ctx,
-    o = ac.createOscillator(),
-    lp = ac.createBiquadFilter(),
-    g = ac.createGain();
-  o.type = "sawtooth";
-  o.frequency.setValueAtTime(f, t);
-  lp.type = "lowpass";
-  lp.frequency.setValueAtTime(420, t);
-  lp.frequency.exponentialRampToValueAtTime(120, t + dur);
-  g.gain.setValueAtTime(0.22, t);
-  g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-  let out = o.connect(lp).connect(g);
-  if (ac.createStereoPanner) {
-    const p = ac.createStereoPanner();
-    p.pan.setValueAtTime(pan, t);
-    out = out.connect(p);
-  }
-  out.connect(audio.musicBus);
-  o.start(t);
-  o.stop(t + dur + 0.02);
-}
-// two sixteenths of an arpeggio over a chord, the `i`-th eighth of the pattern
-function arp(chord, i, t, eighth, vol) {
-  for (let k = 0; k < 2; k++)
-    playVoice(hzOf(chord[ARP_PATTERN[(i * 2 + k) % 8]]), t + (k * eighth) / 2, (eighth / 2) * 0.95, 0.25, vol, {
-      dest: arpFilter(),
-    });
-}
 const xmas = () => settings.xmas;
 
-// The run's extra layers, latched on the beat by the player (layers.boss, layers.combo).
+// The chord playing now, as its notes from the root up (the cues are built on it: music-layers.js)
+let chordNow = CHORDS.A;
+const runChord = (tune, bar, beat) => {
+  const roots = tune.bass[bar].split(" "),
+    letter = roots[beat < 4 ? 0 : roots.length - 1][0];
+  return CHORDS[tune === TUNES.natale && letter === "D" ? "Dmaj" : letter];
+};
+
+// The run's extra layers, latched on the beat by the player (layers.boss, layers.combo), and the road's mood.
 function runLayers(layers, { j, bar, beat, root, t, eighth, tune }) {
+  const chord = (chordNow = runChord(tune, bar, beat)),
+    combo = layers.combo;
+  if (layers.mood) moodLayers({ bar, beat, t, eighth, chord, comboHats: combo >= LAYERS.fullFrom });
   if (layers.boss) {
     // the boss: kick on every eighth of the second half of each bar, a low growling square under the bass,
     // and a tom fill at the end of every second bar
@@ -185,12 +68,7 @@ function runLayers(layers, { j, bar, beat, root, t, eighth, tune }) {
     if (bar % 2 === 1 && beat >= 6)
       for (let k = 0; k < 2; k++) playTom(t + (k * eighth) / 2, 180 - (beat - 6) * 40 - k * 20);
   }
-  const combo = layers.combo;
   if (combo < LAYERS.arpFrom) return;
-  const BASS = tune.bass,
-    roots = BASS[bar].split(" "),
-    letter = roots[beat < 4 ? 0 : roots.length - 1][0],
-    chord = CHORDS[tune === TUNES.natale && letter === "D" ? "Dmaj" : letter];
   if (beat === 0 && j % 8 === 0) {
     arpFilter().frequency.cancelScheduledValues(t);
     arpFilter().frequency.setValueAtTime(3200, t);
@@ -203,17 +81,6 @@ function runLayers(layers, { j, bar, beat, root, t, eighth, tune }) {
     playDrum("hat", t + eighth / 2, 0.7);
     if (beat === 0) playDrum("crash", t, 0.6);
   }
-}
-function playTom(t, f) {
-  const o = audio.ctx.createOscillator(),
-    g = audio.ctx.createGain();
-  o.frequency.setValueAtTime(f, t);
-  o.frequency.exponentialRampToValueAtTime(f * 0.5, t + 0.12);
-  g.gain.setValueAtTime(0.3, t);
-  g.gain.exponentialRampToValueAtTime(0.001, t + 0.14);
-  o.connect(g).connect(audio.musicBus);
-  o.start(t);
-  o.stop(t + 0.16);
 }
 // A stinger as a part: a lead (and maybe a harmony) over a bass line, kicks, snare rolls and crashes on the
 // eighths listed, played once.
@@ -264,7 +131,7 @@ const PARTS = {
         f.frequency.linearRampToValueAtTime(to, t + eighth * 8);
         playVoice(hzOf(MENU.bass[bar]), t, eighth * 8 * 0.95, "triangle", bar >= MENU.bassUp ? 0.17 : 0.11);
       }
-      arp(CHORDS[MENU.chords[bar]], b8, t, eighth, 0.15);
+      arp((chordNow = CHORDS[MENU.chords[bar]]), b8, t, eighth, 0.15);
       if (bar >= MENU.beatFrom) {
         if (b8 % 2 === 0) playDrum("kick", t, 0.8);
         if (b8 === 1 || b8 === 5) playDrum("hat", t, 0.9);
@@ -309,18 +176,23 @@ const PARTS = {
       if (note !== "." && note !== "-") {
         let held = 1;
         while (LEAD[(j + held) % LEAD.length] === "-") held++;
-        playVoice(hzOf(note), t, eighth * held * 0.92, "square", 0.05);
+        const f = hzOf(note),
+          dur = eighth * held * 0.92;
+        playVoice(f, t, dur, leadWave(), 0.05);
+        if (layers.mood) leadExtras(f, t, dur, eighth);
       }
       // bass: root and octave, with a fifth to lead into the next bar; a bar may change chord half-way
       const roots = BASS[bar].split(" "),
         root = noteMidi(roots[beat < 4 ? 0 : roots.length - 1]);
       const bassNote = [root, null, root + 12, null, root, null, root + 12, root + 7][beat];
       if (bassNote !== null) playVoice(noteHz(bassNote), t, eighth * 0.9, "triangle", 0.16);
+      else if (layers.mood && bassDrives()) playVoice(noteHz(root), t, eighth * 0.7, "triangle", 0.1); // driving eighths
       if (music.boom && beat % 2 === 0) {
         playBoom(noteHz(root - 12), t, eighth * 1.8, beat % 4 ? 0.6 : -0.6);
         if (beat % 4) playDrum("kick", t);
       }
-      if (beat % 4 === 0) playDrum("kick", t);
+      if (beat === 0 || (beat === 4 && !(layers.mood && lightBeat())))
+        if (!(layers.mood && heartKick(t, eighth))) playDrum("kick", t);
       if (beat % 4 === 2) playDrum("snare", t);
       if (bells) {
         if (beat % 2 === 1 || bar % 4 === 3) playDrum("bells", t);
@@ -337,7 +209,7 @@ const PARTS = {
         b8 = i % 8,
         names = SHOP.chords[bar].split(" "),
         name = names[b8 < 4 ? 0 : names.length - 1],
-        chord = CHORDS[name],
+        chord = (chordNow = CHORDS[name]),
         root = noteMidi(CHORD_ROOT[name]),
         f = arpFilter();
       if (b8 === 0) {
@@ -376,7 +248,10 @@ class MusicPlayer {
   #timer = 0;
   #tune = TUNES.roma;
   #then = null; // the stinger to play when the one playing ends
-  #layers = { boss: false, combo: 0 }; // the run's extra layers, updated on each beat
+  #layers = { boss: false, combo: 0, mood: false }; // the run's extra layers, updated on each beat
+  #cues = []; // the musical cue waiting for its beat (one at a time): { name, arg, pri }
+  #lastCue = { at: -99, pri: 0 }; // the last cue played: its audio time and priority
+  #cutoff = 20000; // the music's low-pass when not paused (music-layers.js, openCutoff)
   #countEnd = -1; // audio time at which the last count-in went into the run's tune
 
   /** Plays a part ("menu" or "shop"): straight away if nothing is playing, otherwise from the next beat. */
@@ -437,6 +312,32 @@ class MusicPlayer {
     return true;
   }
 
+  /** Whether a cue asked for now could play (music on and playing a loop or the run's tune, not paused). */
+  get canCue() {
+    return !!audio.ctx && musicOn() && this.playing && !game.paused && !PARTS[this.part].once && this.part !== "count";
+  }
+
+  /**
+   * A short musical cue in answer to a moment of play (music-layers.js, CUES: "bossWin", "zone", "warn"...), built
+   * on the chord playing and coming in on the next eighth, beat or bar. Only over the run's tune and the home and
+   * shop loops; otherwise (music off, a stinger or the count-in playing, paused) it is simply not played. One waits
+   * at a time and they come at least CUE_GAP seconds apart: a more important one takes the place of one waiting, or
+   * comes sooner. Returns whether it will play.
+   */
+  cue(name, arg) {
+    const def = CUES[name];
+    if (!def || !this.canCue) return false;
+    const waiting = this.#cues[0];
+    if (
+      waiting
+        ? waiting.pri >= def.pri
+        : audio.ctx.currentTime - this.#lastCue.at < CUE_GAP && def.pri <= this.#lastCue.pri
+    )
+      return false;
+    this.#cues[0] = { name, arg, pri: def.pri };
+    return true;
+  }
+
   /** True while a stinger is playing (or about to): the home loop waits for it. */
   get busy() {
     return this.playing && (!!PARTS[this.part]?.once || (!!this.#queued && !!PARTS[this.#queued]?.once));
@@ -463,7 +364,7 @@ class MusicPlayer {
     if (!audio.ctx) return;
     const n = audio.ctx.currentTime;
     audio.musicTone.frequency.cancelScheduledValues(n);
-    audio.musicTone.frequency.setTargetAtTime(paused ? 550 : 20000, n, paused ? 0.06 : 0.12);
+    audio.musicTone.frequency.setTargetAtTime(paused ? 550 : (this.#cutoff = openCutoff()), n, paused ? 0.06 : 0.12);
     if (this.playing) audio.musicBus.gain.setTargetAtTime(paused ? MUSIC_VOLUME * 0.55 : MUSIC_VOLUME, n, 0.08);
   }
 
@@ -482,7 +383,11 @@ class MusicPlayer {
     this.part = name;
     this.#queued = null;
     this.#step = 0;
-    if (name === "run") this.#tune = settings.xmas ? TUNES.natale : TUNES.roma;
+    this.#cues.length = 0;
+    if (name === "run") {
+      this.#tune = settings.xmas ? TUNES.natale : TUNES.roma;
+      resetMood();
+    }
   }
   #restoreVolume() {
     const g = audio.musicBus.gain,
@@ -490,7 +395,7 @@ class MusicPlayer {
     g.cancelScheduledValues(n);
     g.setValueAtTime(game.paused ? MUSIC_VOLUME * 0.55 : MUSIC_VOLUME, n);
     audio.musicTone.frequency.cancelScheduledValues(n);
-    audio.musicTone.frequency.setValueAtTime(game.paused ? 550 : 20000, n);
+    audio.musicTone.frequency.setValueAtTime(game.paused ? 550 : (this.#cutoff = openCutoff()), n);
   }
   // a stinger has played to its end: the next one, or silence (its last notes ring on)
   #finish() {
@@ -501,6 +406,28 @@ class MusicPlayer {
     clearInterval(this.#timer);
     this.#timer = 0;
     return false;
+  }
+
+  // the cues whose moment has come (an eighth, a beat or a bar line), over the chord playing
+  #playCues(eighth) {
+    if (!this.#cues.length) return;
+    if (game.paused || PARTS[this.part].once || this.part === "count") return void (this.#cues.length = 0);
+    for (let i = this.#cues.length - 1; i >= 0; i--) {
+      const c = this.#cues[i],
+        cue = CUES[c.name];
+      if (this.#step % cue.quant) continue;
+      cue.play(chordNow, this.#nextAt, eighth, c.arg);
+      this.#lastCue = { at: this.#nextAt, pri: c.pri };
+      this.#cues.splice(i, 1);
+    }
+  }
+  // the music's low-pass follows the mood (rain, the last windscreen), changing on the bar line
+  #tone() {
+    if (game.paused) return;
+    const hz = openCutoff();
+    if (Math.abs(hz - this.#cutoff) < 50) return;
+    this.#cutoff = hz;
+    audio.musicTone.frequency.setTargetAtTime(hz, this.#nextAt, 0.8);
   }
 
   #schedule() {
@@ -518,12 +445,18 @@ class MusicPlayer {
         part = PARTS[this.part];
       }
       const eighth = part.eighth();
-      // the run's layers change on the beat
-      if (this.part === "run" && this.#step % 2 === 0)
-        this.#layers = { boss: !!bossFight.boss, combo: game.paused ? 0 : nearMiss.combo };
+      // the run's layers change on the beat, its mood is read on every beat and its layers change on the bar
+      if (this.part === "run" && this.#step % 2 === 0) {
+        const bar = this.#step % 8 === 0;
+        readMood(bar);
+        this.#layers = { boss: !!bossFight.boss, combo: game.paused ? 0 : nearMiss.combo, mood: !game.paused };
+        if (bar && mood.zoneChanged && this.#step > 0) this.cue("zone");
+      }
+      if (this.#step % 8 === 0) this.#tone();
       // a paused count-in stands still (the 3-2-1 on screen waits too); everything else plays on, muffled
       if (!(game.paused && this.part === "count")) {
         part.play(this.#step, this.#nextAt, eighth, this.#tune, this.#layers);
+        this.#playCues(eighth);
         this.#step++;
       }
       this.#nextAt += eighth;
@@ -532,3 +465,11 @@ class MusicPlayer {
 }
 
 export const music = new MusicPlayer();
+
+// The cues for what the rest of the game announces (core/events.js): a boss beaten, a road event got through clean.
+// (A power-up taken has its own sound; a dangerous alert pill is answered in audio/sfx.js, with or without music.)
+if (typeof document !== "undefined") {
+  const on = (type, fn) => document.addEventListener("pfr:" + type, (e) => fn(e.detail || {}));
+  on("boss", (d) => d.ph === "win" && music.cue("bossWin"));
+  on("event", (d) => d.ph === "end" && d.clean && music.cue("eventOk"));
+}

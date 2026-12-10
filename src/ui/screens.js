@@ -9,7 +9,7 @@ import { sfx } from "../audio/sfx.js";
 import { initAudio, musicOn } from "../audio/synth.js";
 import { $ } from "../core/dom.js";
 import { save, storeSave } from "../data/save.js";
-import { settings, setReduceMotion } from "../data/settings.js";
+import { setAlertsOn, settings, setReduceMotion } from "../data/settings.js";
 import { renderDebugMenu } from "../debug/debug-menu.js";
 import { goToTitle, overJustOpened, quitToMenu, startRun } from "../game/flow.js";
 import { setPause } from "../game/loop.js";
@@ -71,6 +71,10 @@ function showHintOptions() {
   $("hintbtn").textContent = tr("hints") + (hintsOn() ? tr("hintsOn") : tr("hintsOff"));
   const [seen, all] = hintCount();
   $("guidecount").textContent = tr("guideCount") + seen + "/" + all;
+  // the event alerts, the small pills that say what is coming (game/alerts.js)
+  const a = $("alertbtn");
+  a.textContent = tr("al_opt") + (settings.alerts ? tr("hintsOn") : tr("hintsOff"));
+  a.setAttribute("aria-checked", String(settings.alerts));
 }
 // the options' reduce-motion switch (data/settings.js keeps the setting; the game reads settings.reduceMotion)
 function showMotion() {
@@ -141,6 +145,11 @@ export function initButtons() {
   $("hintbtn").addEventListener("click", () => {
     sfx.click();
     setHintsOn(!hintsOn());
+    showHintOptions();
+  });
+  $("alertbtn").addEventListener("click", () => {
+    sfx.click();
+    setAlertsOn(!settings.alerts);
     showHintOptions();
   });
   $("motionbtn").addEventListener("click", () => {

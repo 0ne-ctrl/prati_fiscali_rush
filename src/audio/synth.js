@@ -1,7 +1,9 @@
 // Sound, made with the Web Audio API alone (there are no audio files). This module owns the audio
 // context and its two buses (effects and music), and the three building blocks every effect is made from: a
-// sliding tone, a burst of filtered noise and a car horn. Browsers only allow sound after a touch, so the context is
-// created (or woken) by the first touch anywhere, of any kind, or straight away at load where the browser allows it.
+// sliding tone, a burst of filtered noise and a car horn; with the mixing helpers around them (the music ducking
+// under the sounds that matter, effects placed left or right, a cap on how many sound at once). Browsers only allow
+// sound after a touch, so the context is created (or woken) by the first touch anywhere, of any kind, or straight
+// away at load where the browser allows it.
 import { random } from "../core/util.js";
 import { settings } from "../data/settings.js";
 import { game } from "../game/state.js";
@@ -12,6 +14,7 @@ export const audio = {
   sfxBus: null,
   musicBus: null,
   musicTone: null,
+  musicDuck: null, // the music's last gain, dipped for a moment under the sounds that matter (duckMusic)
   noise: null,
   keepAwake: false, // music is playing outside a run (audio/menu-music.js): wake the sound up again on return
 };
@@ -50,7 +53,8 @@ export function initAudio() {
       audio.musicTone = audio.ctx.createBiquadFilter();
       audio.musicTone.type = "lowpass";
       audio.musicTone.frequency.value = 20000;
-      audio.musicBus.connect(audio.musicTone).connect(audio.master);
+      audio.musicDuck = audio.ctx.createGain();
+      audio.musicBus.connect(audio.musicTone).connect(audio.musicDuck).connect(audio.master);
       const n = audio.ctx.sampleRate;
       audio.noise = audio.ctx.createBuffer(1, n, n);
       const d = audio.noise.getChannelData(0);
@@ -68,8 +72,84 @@ export function initAudio() {
     audio.ctx = null;
   }
 }
+// ------------------------------------------------------------------ mixing helpers
+// Ducking (side-chain): the music dips under the sounds that must be heard (a hit, the horn, a fine) and comes back
+// smoothly, about 40 ms down and half a second up, so the dip is felt and not heard as a jump.
+// Dips asked for close together combine (one does not cancel another, even one waiting to start): at each moment
+// the music sits at the deepest dip asked for then, and the curve from now on is drawn again on every new one.
+let ducks = []; // { t0, t1, depth, rel }: the dips still to come, going on or still coming back up
+/** Dips the music to `depth` (0-1 of its level) for `hold` seconds, `when` seconds from now. */
+export function duckMusic(depth = 0.5, hold = 0.15, when = 0, release = 0.45) {
+  if (!audio.ctx || !musicOn() || !audio.musicDuck) return;
+  const g = audio.musicDuck.gain,
+    now = audio.ctx.currentTime;
+  ducks = ducks.filter((d) => d.t1 + d.rel > now);
+  ducks.push({ t0: now + when, t1: now + when + hold, depth, rel: release });
+  const at = (t) => ducks.reduce((m, d) => (d.t0 <= t && t < d.t1 ? Math.min(m, d.depth) : m), 1);
+  // coming back up: as slowly as the slowest dip ending then (or ended, for the one coming back up now)
+  const up = (t) => ducks.reduce((r, d) => (d.t1 <= t && d.t1 > t - d.rel ? Math.max(r, d.rel) : r), 0.15) / 3;
+  g.cancelScheduledValues(now);
+  g.setValueAtTime(g.value, now);
+  let v = at(now);
+  g.setTargetAtTime(v, now, v < g.value ? 0.012 : up(now));
+  const times = [...new Set(ducks.flatMap((d) => [d.t0, d.t1]))].filter((t) => t > now).sort((a, b) => a - b);
+  for (const t of times) {
+    const next = at(t);
+    if (next !== v) g.setTargetAtTime(next, t, next < v ? 0.012 : up(t));
+    v = next;
+  }
+}
+
+// Stereo placement: the effects made by the player's vehicle sound from where it is on the screen. Five fixed
+// panners (built once, not one per sound) between half left and half right: never hard to one side, so a player
+// with one ear or a mono speaker misses nothing.
+const PAN_STEPS = [-0.5, -0.25, 0, 0.25, 0.5];
+let panners = null,
+  panDest = null;
+function panBus(p) {
+  if (!audio.ctx.createStereoPanner) return null;
+  if (!panners || panners.ctx !== audio.ctx) {
+    panners = PAN_STEPS.map((v) => {
+      const n = audio.ctx.createStereoPanner();
+      n.pan.value = v;
+      n.connect(audio.sfxBus);
+      return n;
+    });
+    panners.ctx = audio.ctx;
+  }
+  const i = Math.round((Math.max(-1, Math.min(1, p)) + 1) * 2);
+  return i === 2 ? null : panners[i];
+}
+/** Plays the effects that `fn` makes placed at `pan` (-1 left .. 1 right, halved). */
+export function panned(pan, fn) {
+  if (!audio.ctx) return fn();
+  panDest = panBus(pan);
+  try {
+    return fn();
+  } finally {
+    panDest = null;
+  }
+}
+
+// A voice limiter: no more than MAX_VOICES tones and noise bursts sound at once. Past that a new one is dropped
+// (a pile of sounds that big is noise anyway, and the oldest ones are the ones still shaping the mix).
+const MAX_VOICES = 36;
+let voiceEnds = [];
+function voiceFree(end) {
+  if (voiceEnds.length >= MAX_VOICES) {
+    const now = audio.ctx.currentTime;
+    voiceEnds = voiceEnds.filter((e) => e > now);
+    if (voiceEnds.length >= MAX_VOICES) return false;
+  }
+  voiceEnds.push(end);
+  return true;
+}
+/** How many effect voices are sounding (the debug tools and tests read it). */
+export const voicesSounding = () => (audio.ctx ? voiceEnds.filter((e) => e > audio.ctx.currentTime).length : 0);
+
 export function tone(f0, f1, dur, type = "square", vol = 0.08, when = 0, bus) {
   if (!audio.ctx || !sfxOn()) return;
+  if (!voiceFree(audio.ctx.currentTime + when + dur)) return;
   const t0 = audio.ctx.currentTime + when,
     o = audio.ctx.createOscillator(),
     g = audio.ctx.createGain();
@@ -78,12 +158,13 @@ export function tone(f0, f1, dur, type = "square", vol = 0.08, when = 0, bus) {
   o.frequency.exponentialRampToValueAtTime(Math.max(30, f1), t0 + dur);
   g.gain.setValueAtTime(vol, t0);
   g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
-  o.connect(g).connect(bus || audio.sfxBus);
+  o.connect(g).connect(bus || panDest || audio.sfxBus);
   o.start(t0);
   o.stop(t0 + dur + 0.02);
 }
 export function noise(dur, vol = 0.25, freq = 900, when = 0, ftype = "lowpass") {
   if (!audio.ctx || !sfxOn()) return;
+  if (!voiceFree(audio.ctx.currentTime + when + dur)) return;
   const t0 = audio.ctx.currentTime + when,
     s = audio.ctx.createBufferSource(),
     f = audio.ctx.createBiquadFilter(),
@@ -93,12 +174,14 @@ export function noise(dur, vol = 0.25, freq = 900, when = 0, ftype = "lowpass") 
   g.gain.setValueAtTime(vol, t0);
   g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
   s.buffer = audio.noise;
-  s.connect(f).connect(g).connect(audio.sfxBus);
+  s.connect(f)
+    .connect(g)
+    .connect(panDest || audio.sfxBus);
   s.start(t0, random() * 0.5);
   s.stop(t0 + dur + 0.02);
 }
 // a wet splash: a burst of noise through a bandpass that slides from f0 down to f1 (the "splut" of something soft
-// landing), with a quick attack so it cuts through the engine. `pan` places it left/right (-1..1) where supported.
+// landing), with a quick attack so it cuts through the engine. `pan` places it left/right (-1..1, halved: panned()).
 export function squelch(dur, vol = 0.3, f0 = 2000, f1 = 500, q = 1.2, when = 0, pan = 0) {
   if (!audio.ctx || !sfxOn()) return;
   const ac = audio.ctx,
@@ -114,13 +197,10 @@ export function squelch(dur, vol = 0.3, f0 = 2000, f1 = 500, q = 1.2, when = 0, 
   g.gain.exponentialRampToValueAtTime(vol, t0 + 0.006);
   g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
   s.buffer = audio.noise;
-  let out = s.connect(f).connect(g);
-  if (pan && ac.createStereoPanner) {
-    const p = ac.createStereoPanner();
-    p.pan.value = Math.max(-1, Math.min(1, pan));
-    out = out.connect(p);
-  }
-  out.connect(audio.sfxBus);
+  // (through the shared panners, not a new one for every splash: a flock unloading makes a lot of them)
+  s.connect(f)
+    .connect(g)
+    .connect((pan && panBus(pan)) || panDest || audio.sfxBus);
   s.start(t0, random() * 0.5);
   s.stop(t0 + dur + 0.02);
 }
@@ -138,7 +218,7 @@ export function honk(f, dur, vol = 0.05, when = 0, ratio = 1.26, bright = 4) {
   g.gain.exponentialRampToValueAtTime(vol, t0 + 0.015);
   g.gain.setValueAtTime(vol, t0 + dur - 0.03);
   g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
-  f1.connect(g).connect(audio.sfxBus);
+  f1.connect(g).connect(panDest || audio.sfxBus);
   for (const m of [1, ratio]) {
     const o = audio.ctx.createOscillator();
     o.type = "square";

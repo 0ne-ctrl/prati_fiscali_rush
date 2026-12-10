@@ -62,7 +62,7 @@ h1.long{font-size:clamp(24px,8.4vw,40px)}
 .wallet{margin:0;display:flex;align-items:center;gap:8px;font-size:14px;color:var(--gold)}
 .coin{width:14px;height:14px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff4bc 0 18%,#ffd860 20% 60%,#c48412 62%);box-shadow:0 0 0 2px #5c3008;flex:none}
 .shop{justify-content:flex-start;padding:14px 12px 16px;gap:10px;background:rgba(36,16,12,.94);touch-action:auto}
-.shop-h{display:flex;justify-content:space-between;align-items:center;width:100%;max-width:340px}
+.shop-h{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;max-width:340px}
 .shop-h h2{margin:0;font-size:24px;color:var(--gold)}
 .list{flex:1;min-height:0;overflow-y:auto;touch-action:pan-y;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;width:100%;max-width:340px;display:grid;gap:8px;align-content:start;padding-right:2px}
 .list h3{margin:8px 0 0;font-size:14px;color:#ffe6b0;text-align:left}
@@ -108,6 +108,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .hfoot span{font-size:10px;color:#ffe6b0;opacity:.85}.hfoot span b{color:var(--gold)}.hfoot span[hidden]{display:none}
 #h-off{margin-left:auto;font:400 10px Silkscreen,ui-monospace,monospace;min-height:44px;min-width:44px;padding:4px 10px;background:transparent;color:var(--ink);border:2px solid #8a5a2a;cursor:pointer;flex:none}
 #pause{z-index:3}
+#p-toast{position:absolute;left:16px;right:16px;bottom:28px;margin:0;padding:8px 10px;font-size:11px;color:#fff2d6;background:#2b1410;border:2px solid #e3a948;pointer-events:none}#p-toast[hidden]{display:none}
 .credit{position:absolute;bottom:8px;left:0;right:0;font-size:10px;color:#ffe6b0;opacity:.75;margin:0}
 .credit a{color:inherit}
 /* pause button during a run: just under the HUD bar on the left, mirroring the passenger box on the right.
@@ -238,13 +239,32 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .prepbtn small{font-size:10px;color:#ffe6b0;overflow-wrap:anywhere}
 .runopts .prepbtn.on{border-color:#ff8aa0}
 .runopts .prepbtn.hard small{color:#ffe6b0}
-#prep .shop-h h2{font-size:clamp(15px,5vw,20px);white-space:nowrap}
+#prep .shop-h h2{font-size:clamp(15px,5vw,18px);white-space:nowrap}
 #prep .list{gap:7px;padding-bottom:6px}
 #prep .list h3{margin:10px 0 0;padding-top:8px;border-top:2px solid rgba(227,169,72,.35)}
 #prep .list h3:first-child{margin-top:0;padding-top:0;border-top:0}
 .prdiff{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 .prdiff .zbtn{padding:6px 4px;line-height:1.2}
 .prdiff .zbtn.hard.sel{background:#ff8a6a;color:#3a1408}
+.prveh{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+.vcard{min-width:0;min-height:44px;display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 1px;font:400 9px/1.2 Silkscreen,ui-monospace,monospace;background:rgba(255,244,220,.07);color:var(--ink);border:2px solid #8a5a2a;cursor:pointer}
+.vcard canvas{width:70px;height:46px;max-width:100%;image-rendering:pixelated}
+.vcard span{display:block;min-height:22px;overflow-wrap:anywhere;text-align:center}
+.vcard.sel{border-color:var(--gold);background:rgba(255,216,96,.22)}
+.vcard .vbadges{display:flex;flex-wrap:wrap;justify-content:center;min-height:16px}
+.vb{width:14px;height:16px;box-sizing:border-box;border-bottom:2px solid;background-position:top center;background-size:14px 14px;background-repeat:no-repeat;image-rendering:pixelated}
+.vb.up{border-color:#7ee07e;background-color:rgba(70,170,80,.3)}
+.vb.dn{border-color:#ff6a4a;background-color:rgba(160,50,36,.35);opacity:.65}
+.prshop{min-height:44px;font-size:11px;padding:6px 8px}
+#prep .prfoot{display:flex;gap:8px;align-items:stretch;width:100%;max-width:340px}
+#prep .prfoot .big{flex:1 1 auto;min-width:0;padding:10px 14px;min-height:50px}
+#prep .prfoot .zbtn{flex:0 0 auto;min-width:44px;padding:6px 12px;color:var(--ink);background:rgba(43,20,16,.88);box-shadow:0 3px 0 #8a4418}
+.prfold{display:flex;justify-content:space-between;align-items:center;text-align:left;font-weight:700;font-size:12px}
+.prfold.on{border-color:#ff8aa0;color:#ffb0c0}
+.prfold::after{content:"";width:7px;height:7px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(-45deg);margin:0 4px}
+.prfold.open::after{transform:rotate(45deg)}
+#over .prepbtn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;line-height:1.25;padding:5px 8px;width:100%;max-width:300px;background:rgba(43,20,16,.88);color:var(--ink);box-shadow:0 3px 0 #8a4418}
+#over .prepbtn.on{border-color:#ff8aa0}
 .prsub{margin:2px 0 0;font-size:11px;color:var(--ink);text-align:left}
 .betstakes{grid-template-columns:repeat(4,minmax(0,1fr))}
 .prstate{margin:0;font-size:11px;line-height:1.45;color:#ffe6b0;text-align:left}
@@ -260,8 +280,9 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .onew p{margin:0;color:var(--ink)}
 .onew p i{font-style:normal;color:#ffe6b0;opacity:.85}
 .onew[hidden]{display:none}
-/* a short screen with the card up: the game-over panel closes up a little so everything still fits */
-@media (max-height:700px){#over:has(.onew:not([hidden])){gap:5px;padding-top:10px;padding-bottom:10px}#over:has(.onew:not([hidden])) .onew{font-size:10px;line-height:1.3;padding:4px 8px}}
+/* a short screen with the card up (or the bet and the prizes both): the game-over panel closes up a little so
+   everything still fits, the title clear of the top and the last row clear of the phone's gesture bar */
+@media (max-height:700px){#over:has(.onew:not([hidden])),#over:has(.obet:not([hidden])):has(.oprog:not([hidden])){gap:5px;padding-top:10px;padding-bottom:10px}#over:has(.onew:not([hidden])) .onew{font-size:10px;line-height:1.3;padding:4px 8px}#over:has(.onew:not([hidden])) .ostats,#over:has(.obet:not([hidden])):has(.oprog:not([hidden])) .ostats{margin:0}#over:has(.onew:not([hidden])) .tile,#over:has(.obet:not([hidden])):has(.oprog:not([hidden])) .tile{min-height:42px}}
 /* end of progression */
 @media (max-height:600px){#title .card{display:none}#title h1{font-size:28px}}
 /* short windows (a laptop, a small phone): the first visit's rules card is set tighter so the whole home screen fits */
@@ -352,6 +373,8 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
         <div class="row orow" id="o-app" hidden><button class="mute tutb" id="instbtn" type="button"></button></div>
         <h3 data-t="o_help"></h3>
         <div class="row orow"><button class="mute tutb" id="guidebtn" data-t="guideAgain"></button><button class="mute tutb" id="hintbtn"></button></div>
+        <div class="row orow"><button class="mute tutb" id="alertbtn" role="switch"></button></div>
+        <p class="dhint" data-t="al_hint"></p>
         <p class="dhint"><span data-t="o_helpHint"></span> <span id="guidecount"></span></p>
         <p class="dhint"><span data-t="fx"></span> <a href="https://github.com/patch-gg/pixelfx">pixelfx</a> (MIT License, &copy; 2026 Patch)</p>
       </div>
@@ -360,13 +383,12 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
     <div class="ov shop" id="prep" hidden>
       <div class="shop-h"><h2 data-t="pr_btn"></h2><p class="wallet"><span class="coin"></span><b id="pr-coins">0</b></p></div>
       <div class="list optlist" id="pr-list"></div>
-      <button class="big" id="pr-back" data-t="back"></button>
+      <div class="prfoot"><button class="zbtn" id="pr-back" data-t="back"></button><button class="big" id="pr-play" data-t="go"></button></div>
     </div>
     <div class="ov" id="over" hidden>
       <h1 class="long" data-t="over"></h1>
       <p class="score" id="o-score">0</p>
       <p class="where" id="o-best"></p><p class="small" id="o-rec"></p>
-      <p class="small" id="o-diff"></p>
       <dl class="stats ostats">
         <dt data-t="dist"></dt><dd id="o-m">0 m</dd>
         <dt data-t="dodged"></dt><dd id="o-d">0</dd>
@@ -380,6 +402,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
       <div class="onew" id="o-new" hidden><b id="o-new-t"></b><p id="o-new-b"></p></div>
       <div class="oprog" id="o-prog" hidden></div>
       <button class="big" id="again" data-t="again"></button>
+      <button class="zbtn prepbtn" id="prepbtn2"><b id="prep2-l"></b><small id="prep2-s"></small></button>
       <div class="tiles">
         <button class="tile" id="shopbtn2"><span data-t="shop"></span></button>
         <button class="tile gold" id="sharebtn"><span data-t="cu_share"></span></button>
@@ -417,6 +440,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
       <button class="big" id="resume" data-t="resume"></button>
       <p class="small" id="p-quit-hint" data-t="quitHint"></p>
       <div class="row"><button class="mute tutb" id="quitbtn" data-t="menu"></button><button class="mute"></button></div>
+      <p id="p-toast" role="status" hidden data-t="backAgain"></p>
     </div>
     <div class="ov shop" id="dbg" hidden>
       <div class="shop-h"><h2 data-t="dbgH"></h2></div>

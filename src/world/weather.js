@@ -9,6 +9,7 @@ import { COL } from "../data/palettes.js";
 import { Y } from "../game/layout.js";
 import { game, player, run, sky, spawn, world } from "../game/state.js";
 import { tr } from "../i18n/index.js";
+import { announce } from "../game/alerts.js";
 import { updateDaylight } from "./daylight.js";
 import { isXmas } from "../render/xmas.js";
 import { dareOn, dareWeather } from "../game/dares.js";
@@ -24,7 +25,9 @@ export function updateWeather(dt, playing) {
   else if (playing && run.meters >= spawn.weatherAt) {
     sky.raining = !sky.raining && random() < 0.6;
     spawn.weatherAt = run.meters + (sky.raining ? rnd(350, 600) : rnd(450, 800));
-    if (sky.raining) world.popups.push({ x: W / 2, y: 70, s: tr("rain"), t: 1.8, c: hex("#bcd8ff"), big: 1 });
+    // (an event alert, game/alerts.js; the old banner with alerts off)
+    if (sky.raining && !announce("rain"))
+      world.popups.push({ x: W / 2, y: 70, s: tr("rain"), t: 1.8, c: hex("#bcd8ff"), big: 1 });
   }
   if (game.screen === "title") sky.raining = false;
   sky.rain += ((sky.raining ? 1 : 0) - sky.rain) * Math.min(1, dt * 0.6);

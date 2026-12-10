@@ -18,6 +18,7 @@ import { Y } from "../game/layout.js";
 import { progress } from "../game/progress-setup.js";
 import { game, player, run, taxi, turbo, tutorial, world } from "../game/state.js";
 import { tr } from "../i18n/index.js";
+import { announce } from "../game/alerts.js";
 import { outlined } from "../render/outline.js";
 import { SKIN } from "../render/props.js";
 import { unlocked } from "../progress/unlocks.js";
@@ -74,8 +75,10 @@ export function updateVigile(dt, playing) {
   if (!playing || v.done) return;
   if (!v.shown && v.x < W - 10) {
     v.shown = true;
+    // the event alert says he is there (game/alerts.js); with alerts off, a word next to him
     // (left of the horn button, which sits at the right edge at about this height)
-    world.popups.push({ x: clamp(v.x - 14, 40, W - 70), y: Y.road - 50, s: tr("vg_here"), t: 1.4, c: COL.cream });
+    if (!announce("vigile", { live: vigileWatching }))
+      world.popups.push({ x: clamp(v.x - 14, 40, W - 70), y: Y.road - 50, s: tr("vg_here"), t: 1.4, c: COL.cream });
   }
   // driven past him in turbo
   if (turbo.t > 0 && before >= player.x && v.x < player.x) caught("speed");
