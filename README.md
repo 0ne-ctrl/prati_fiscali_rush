@@ -104,6 +104,18 @@ npm run check   # formato, lint, test, e controllo che index.html sia aggiornato
 
 Non passare `src/shell.html` a prettier: gli spazi tra gli elementi dei pannelli cambiano la pagina (per questo è in `.prettierignore`).
 
+### Controllare che un refactor non cambi nulla
+
+`tools/golden/` gioca circa 170 partite automatiche e riproducibili (ogni pulsante del menu di debug, corse lunghe per veicolo e difficoltà, le prime corse di un giocatore nuovo, tutti i pulsanti dei menu) su una `index.html` e registra a ogni passo immagine, pagina, chiamate audio, vibrazioni e salvataggio finale. Si registra la build di prima e quella di dopo e si confrontano:
+
+```
+node tools/golden/run.mjs /tmp/prima.html /tmp/prima.json
+node tools/golden/run.mjs index.html /tmp/dopo.json
+node tools/golden/cmp.mjs /tmp/prima.json /tmp/dopo.json
+```
+
+Serve Playwright con Chromium (non è tra le dipendenze del progetto; `PLAYWRIGHT=/percorso/di/playwright/index.js` se non è installato qui). Dettagli in cima a `tools/golden/run.mjs`.
+
 ### App installabile
 
 `manifest.webmanifest`, `sw.js` e `icons/` rendono il gioco installabile e giocabile offline. Le icone si rigenerano con `python3 tools/make-icons.py icons`. Se cambiano manifest o icone, aumenta il `?v=` del link al manifest in `src/shell.html`, altrimenti i telefoni che hanno già l'app continuano a vedere quelli vecchi.
@@ -140,7 +152,7 @@ src/
   debug/       menu di debug
 
 tests/         controlli automatici (node --test)
-tools/         build.mjs, dev.mjs, make-icons.py
+tools/         build.mjs, dev.mjs, make-icons.py, golden/ (confronto prima/dopo di un refactor, vedi sotto)
 third_party/pixelfx/   la libreria degli effetti (MIT), inclusa nel repository
 ```
 

@@ -104,6 +104,18 @@ npm run check   # format, lint, tests, and a check that index.html is up to date
 
 Do not run prettier on `src/shell.html`: the whitespace between panel elements changes the page (that is why it is in `.prettierignore`).
 
+### Checking that a refactor changes nothing
+
+`tools/golden/` plays about 170 automatic, reproducible games (every debug-menu button, long runs per vehicle and difficulty, a new player's first runs, every menu button) on an `index.html` and records the picture, the page, the audio calls, the vibrations and the final save at every step. Record the build from before and the one from after, then compare:
+
+```
+node tools/golden/run.mjs /tmp/before.html /tmp/before.json
+node tools/golden/run.mjs index.html /tmp/after.json
+node tools/golden/cmp.mjs /tmp/before.json /tmp/after.json
+```
+
+It needs Playwright with Chromium (not one of the project's dependencies; `PLAYWRIGHT=/path/to/playwright/index.js` if it is not installed here). Details at the top of `tools/golden/run.mjs`.
+
 ### Installable app
 
 `manifest.webmanifest`, `sw.js` and `icons/` make the game installable and playable offline. Icons are rebuilt with `python3 tools/make-icons.py icons`. If the manifest or icons change, bump the `?v=` on the manifest link in `src/shell.html`, or phones that already have the app keep showing the old ones.
@@ -140,7 +152,7 @@ src/
   debug/       debug menu
 
 tests/         automated checks (node --test)
-tools/         build.mjs, dev.mjs, make-icons.py
+tools/         build.mjs, dev.mjs, make-icons.py, golden/ (before/after check for a refactor, see below)
 third_party/pixelfx/   the effects library (MIT), vendored in the repository
 ```
 

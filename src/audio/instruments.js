@@ -74,27 +74,37 @@ export function playVoice(f, t, dur, type, vol, { dest = audio.musicBus, pluck =
   o.stop(t + dur + 0.02);
 }
 export function noiseHit(t, { type, freq, q = 1, vol, dur }) {
-  noiseVoice(t, dur, audio.musicBus, (f, g) => {
-    f.type = type;
-    f.frequency.value = freq;
-    f.Q.value = q;
-    g.gain.setValueAtTime(vol, t);
-    g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-  });
+  noiseVoice(
+    t,
+    dur,
+    () => audio.musicBus,
+    (f, g) => {
+      f.type = type;
+      f.frequency.value = freq;
+      f.Q.value = q;
+      g.gain.setValueAtTime(vol, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    },
+  );
 }
 // a burst of band-passed noise with a few quick flutters in it: sleigh bells, a tambourine, handclaps
 function flutter(t, freq, q, vol, n, gap, dur) {
-  noiseVoice(t, dur, audio.musicBus, (f, g) => {
-    f.type = "bandpass";
-    f.frequency.value = freq;
-    f.Q.value = q;
-    g.gain.setValueAtTime(0.001, t);
-    for (let i = 0; i < n; i++) {
-      g.gain.linearRampToValueAtTime(vol * (1 - i * 0.22), t + i * gap + 0.004);
-      g.gain.linearRampToValueAtTime(vol * 0.27 * (1 - i * 0.22), t + i * gap + gap * 0.7);
-    }
-    g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-  });
+  noiseVoice(
+    t,
+    dur,
+    () => audio.musicBus,
+    (f, g) => {
+      f.type = "bandpass";
+      f.frequency.value = freq;
+      f.Q.value = q;
+      g.gain.setValueAtTime(0.001, t);
+      for (let i = 0; i < n; i++) {
+        g.gain.linearRampToValueAtTime(vol * (1 - i * 0.22), t + i * gap + 0.004);
+        g.gain.linearRampToValueAtTime(vol * 0.27 * (1 - i * 0.22), t + i * gap + gap * 0.7);
+      }
+      g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    },
+  );
 }
 export function playDrum(k, t, gain = 1) {
   if (k === "kick") {

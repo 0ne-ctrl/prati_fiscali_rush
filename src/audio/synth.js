@@ -166,25 +166,31 @@ export function noise(dur, vol = 0.25, freq = 900, when = 0, ftype = "lowpass") 
   if (!audio.ctx || !sfxOn()) return;
   if (!voiceFree(audio.ctx.currentTime + when + dur)) return;
   const t0 = audio.ctx.currentTime + when;
-  noiseVoice(t0, dur, panDest || audio.sfxBus, (f, g) => {
-    f.type = ftype;
-    f.frequency.value = freq;
-    g.gain.setValueAtTime(vol, t0);
-    g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
-  });
+  noiseVoice(
+    t0,
+    dur,
+    () => panDest || audio.sfxBus,
+    (f, g) => {
+      f.type = ftype;
+      f.frequency.value = freq;
+      g.gain.setValueAtTime(vol, t0);
+      g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+    },
+  );
 }
 /**
  * The one way a burst of noise is made, for effects and for the music's percussion alike: a slice of the shared
  * noise buffer (from a random place in it) through a filter and a gain into `dest`, from time t for dur seconds.
- * shape(filter, gain) sets the filter and draws the volume's envelope.
+ * shape(filter, gain) sets the filter and draws the volume's envelope; toDest() gives the node to play into, asked
+ * for only when the voice is wired up (a panner is made the first time one is needed, see panBus).
  */
-export function noiseVoice(t, dur, dest, shape) {
+export function noiseVoice(t, dur, toDest, shape) {
   const s = audio.ctx.createBufferSource(),
     f = audio.ctx.createBiquadFilter(),
     g = audio.ctx.createGain();
   shape(f, g);
   s.buffer = audio.noise;
-  s.connect(f).connect(g).connect(dest);
+  s.connect(f).connect(g).connect(toDest());
   s.start(t, random() * 0.5);
   s.stop(t + dur + 0.02);
 }
@@ -194,15 +200,20 @@ export function squelch(dur, vol = 0.3, f0 = 2000, f1 = 500, q = 1.2, when = 0, 
   if (!audio.ctx || !sfxOn()) return;
   const t0 = audio.ctx.currentTime + when;
   // (through the shared panners, not a new one for every splash: a flock unloading makes a lot of them)
-  noiseVoice(t0, dur, (pan && panBus(pan)) || panDest || audio.sfxBus, (f, g) => {
-    f.type = "bandpass";
-    f.Q.value = q;
-    f.frequency.setValueAtTime(f0, t0);
-    f.frequency.exponentialRampToValueAtTime(Math.max(60, f1), t0 + dur);
-    g.gain.setValueAtTime(0.0001, t0);
-    g.gain.exponentialRampToValueAtTime(vol, t0 + 0.006);
-    g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
-  });
+  noiseVoice(
+    t0,
+    dur,
+    () => (pan && panBus(pan)) || panDest || audio.sfxBus,
+    (f, g) => {
+      f.type = "bandpass";
+      f.Q.value = q;
+      f.frequency.setValueAtTime(f0, t0);
+      f.frequency.exponentialRampToValueAtTime(Math.max(60, f1), t0 + dur);
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(vol, t0 + 0.006);
+      g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+    },
+  );
 }
 // a car horn: two detuned square waves through a lowpass, so it sounds like a horn and not a beep.
 // `ratio` is the second note over the first (1.26, a major third, is the usual two-tone car horn) and `bright`
