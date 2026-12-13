@@ -1,18 +1,19 @@
 // Which music goes with the screens outside a run: the home loop on the home screen and on the game-over screen
 // (after a short silence and once the knock-out and record stingers have played out), the light theme in the shop and the
-// workshop. It follows the panels being shown and hidden, so the screens need not know about it. The runs start
+// workshop, and the story's theme (story.theme) on its chapter list, in a chapter's scenes and on its end panel. It follows the panels being shown and hidden, so the screens need not know about it. The runs start
 // their own music (game/flow.js, game/tutorial.js).
 import { audio, musicOn, onAudioRunning } from "./synth.js";
 import { music } from "./music.js";
 import { $ } from "../core/dom.js";
-import { game } from "../game/state.js";
+import { game, story } from "../game/state.js";
 
 const GAME_OVER_SILENCE = 1800; // ms of quiet on the game-over screen before the home loop comes back
 const SHOP_PANELS = ["shop", "cust"];
+const STORY_PANELS = ["story", "stend"];
 let lastScreen = "",
   overTimer = 0;
 
-const wanted = () => (SHOP_PANELS.some((id) => !$(id).hidden) ? "shop" : "menu");
+const wanted = () => story.theme || (SHOP_PANELS.some((id) => !$(id).hidden) ? "shop" : "menu");
 
 // the quiet after a game over ends, once the stingers (knock-out, new record) have played out
 function endSilence() {
@@ -22,7 +23,7 @@ function endSilence() {
 
 /** Brings the music in line with the screen showing (call it whenever that may have changed). */
 export function syncMenuMusic() {
-  const screen = game.screen;
+  const screen = game.screen === "scene" ? "title" : game.screen; // (a story scene has the music of a menu)
   if (screen !== "title" && screen !== "over") {
     lastScreen = screen;
     clearTimeout(overTimer);
@@ -56,6 +57,6 @@ export function initMenuMusic() {
     addEventListener(ev, () => setTimeout(syncMenuMusic, 0), { capture: true, passive: true });
   syncMenuMusic();
   const watch = new MutationObserver(syncMenuMusic);
-  for (const id of ["title", "over", ...SHOP_PANELS])
+  for (const id of ["title", "over", ...SHOP_PANELS, ...STORY_PANELS])
     watch.observe($(id), { attributes: true, attributeFilter: ["hidden"] });
 }

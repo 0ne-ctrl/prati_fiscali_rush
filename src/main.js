@@ -19,6 +19,8 @@ import { initHornButton } from "./ui/horn-button.js";
 import { initPrepSheet } from "./ui/prep-sheet.js";
 import { applyLang, initButtons } from "./ui/screens.js";
 import { initWorkshop } from "./workshop/index.js";
+import { initDialogue } from "./story/dialogue.js";
+import { initStoryScreens } from "./story/screen.js";
 import { startZone, zoneIndexAt, zoneStart } from "./world/zones.js";
 
 function boot() {
@@ -38,6 +40,8 @@ function boot() {
   initWorkshop();
   initPrepSheet();
   initAlbum();
+  initDialogue();
+  initStoryScreens();
   applyLang();
   addEventListener("resize", resize);
   resize();

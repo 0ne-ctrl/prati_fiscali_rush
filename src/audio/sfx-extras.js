@@ -1,4 +1,4 @@
-// The sounds of the extras (Coatto mode, Er Vigile, the nasone, the cousin's bet), made like every other
+// The sounds of the extras (Coatto mode, Er Vigile, the nasone, the cousin's bet, the story mode), made like every other
 // effect from the building blocks in synth.js: tone(from Hz, to Hz, seconds, wave, volume, delay), noise and honk.
 // The whistle and the fine duck the music for a moment; the bet's outcome gets a cue in time if music is playing.
 import { music } from "./music.js";
@@ -61,5 +61,16 @@ export const sfxExtras = {
   betLost: () => {
     music.cue("lost");
     [392, 330, 262].forEach((f, i) => tone(f, f * 0.97, i === 2 ? 0.4 : 0.14, "triangle", 0.05, i * 0.16));
+  },
+  // the story mode (story/): one syllable of a speaker's voice as their line is typed (a pitch a little off each
+  // time, so it sounds like talking), and the pigeons cooing on the roofs, "roo-roo", low and cross
+  voice: ([hz, wave, vol]) => tone(hz * rnd(0.9, 1.12), hz * rnd(0.8, 0.95), 0.06, wave, vol),
+  coo: () => {
+    for (let i = 0; i < 2; i++) {
+      const at = i * 0.42;
+      tone(520, 380, 0.12, "sine", 0.06, at);
+      tone(400, 300, 0.24, "sine", 0.07, at + 0.12);
+      tone(200, 150, 0.3, "triangle", 0.03, at + 0.1);
+    }
   },
 };

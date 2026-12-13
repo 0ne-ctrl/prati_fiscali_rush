@@ -16,6 +16,7 @@
 import { $ } from "../core/dom.js";
 import { game, driving } from "../game/state.js";
 import { setPause } from "../game/loop.js";
+import { dialogueLive } from "../story/dialogue.js";
 
 // sheets and how Back closes them (their Back button, or a function), in the order they are looked for. The album
 // comes before Progress (it hides Progress and goes back to it). "Before you start" (ui/prep-sheet.js) only closes:
@@ -31,10 +32,16 @@ const SHEETS = [
   ["shop", "#s-back"],
   ["opts", "#opt-back"],
   ["prep", "#pr-back"],
+  ["story", "#st-back"],
+  ["stend", "#st-menu"],
+  // a story scene's dialogue: Back skips it (not the lines said while driving, which are no sheet: Back pauses)
+  ["talk", "#tk-skip", () => !dialogueLive()],
 ];
 const onRoad = () => driving() || game.screen === "dying";
-const openSheet = () => SHEETS.find(([id]) => $(id) && !$(id).hidden);
-const isOpen = () => onRoad() || game.paused || !$("pause").hidden || !$("over").hidden || !!openSheet();
+const openSheet = () => SHEETS.find(([id, , when]) => $(id) && !$(id).hidden && (!when || when()));
+// (a story scene counts too: Back there skips its dialogue, or does nothing while the car stops; it never leaves)
+const isOpen = () =>
+  onRoad() || game.screen === "scene" || game.paused || !$("pause").hidden || !$("over").hidden || !!openSheet();
 
 // The entry is pushed as soon as something opens (on the next tick after a tap, or within 150 ms), but taken away
 // only once nothing has been open for a moment (CLOSED_TICKS checks): a back pressed right after closing a sheet

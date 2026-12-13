@@ -67,6 +67,14 @@ What opens is announced with a "New in town" card on the game-over screen and a 
 
 On the home screen one button, **Before you start**, with a summary of the next run (for example "Normal · +20% · bet 20"), opens one sheet with three sections: difficulty, dares and the cousin's bet. Everything takes effect as you tap it, so Back (Android's too) closes it without calling off a bet. Dares and the bet, while still closed, say within how many runs they come. Code in `src/ui/prep-sheet.js`.
 
+### Story mode
+
+The **Story** button on the home screen opens "Er Cielo de Roma", the story in chapters: chapter 1 for now, the other seven listed as coming soon. A chapter is an opening scene, a run with a goal and a closing scene. In the scenes the car is parked, Tarcisio (the pigeon who runs an unofficial parking racket) stands on the pavement and talks in a box at the top, typed a letter at a time in his voice; a tap shows the whole line or moves to the next, "Skip" ends the scene. During the run the lines show a little lower and move on by themselves.
+
+**Chapter 1, Home** (Via dei Prati Fiscali, morning, "Casa" theme in C major at 112 BPM): deliver 5 maritozzi by picking them up on the road, with 3 windscreens for everyone (shop upgrades, vehicle and difficulty do not count). The chapter lays a maritozzo every 110-150 m on top of the usual ones. On the way: suspicious cooing from the rooftops, a billboard "EVERYTHING HAS A FEE. EVEN THE SKY." and a nasone: drink from it (near lane) and the game is saved, meaning a lost run is retried with the maritozzi delivered so far. Coins picked up are paid as after any run, and the first win pays 150 coins more; no dares, bet or records. After a loss Tarcisio comments (a different line for each of the first three) and "Try again" restarts without the opening scene.
+
+Chapters are data, in `src/story/chapters.js` (scenes, goal, roadside beats by distance, music, reward), with their IT/EN text in `src/story/strings.js`: a new chapter is one more entry there, plus its theme in `STORY_TUNES` (`src/audio/tunes.js`). The rules are in `src/story/story.js`, the dialogue box in `src/story/dialogue.js`, the pictures (Tarcisio, billboard, goal count) in `src/story/draw.js`, the chapter list and end panel in `src/story/screen.js`. Chapters won and losses are saved in `piccioni-story`. The protagonist never speaks and no line gives them a gender. In the debug menu, Story section: chapter 1 with its scenes or just the run, "Win now", "Reset story".
+
 ### Christmas
 
 The **Xmas** switch on the home screen turns on the Christmas version (remembered like the other settings, key `piccioni-xmas`): snow instead of rain, lights between the street lamps and along the shops, snow on the roofs, little firs on the pavements, the big tree in Piazza Venezia, pandoro instead of maritozzo, reindeer antlers on the cars, a Santa hat on helmets, and Jingle Bells in chiptune with sleigh bells. Drawing is in `src/render/xmas.js`, the re-worded strings in `src/i18n/xmas-strings.js` (and `TXP_XMAS` in `src/progress/strings.js`).
@@ -147,6 +155,8 @@ src/
   ui/          screens (home, game over, options), shop, guide-card, horn-button, prep-sheet ("Before you start"),
                city-news ("New in town")
   progress/    daily missions, trophies, medals, stats, unlocks (the city wakes up)
+  story/       story mode: chapters (the chapters as data), strings (IT/EN text), story (rules), dialogue,
+               draw, screen, save
   workshop/    workshop, records, sharing
   device/      install, vibration, back button and screen wake lock (session.js)
   debug/       debug menu

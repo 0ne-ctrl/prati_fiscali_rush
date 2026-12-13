@@ -254,9 +254,10 @@ export function initAudioUnlock() {
   });
   addEventListener("pageshow", wake); // (back from the browser's page cache)
 }
-// back on screen: the sound comes back during a run, with music playing, or on the screens with the home loop
+// back on screen: the sound comes back during a run, with music playing, on the screens with the home loop, or in a
+// story scene (its voices)
 function wake() {
   if (!audio.ctx || document.hidden) return;
   const menu = (game.screen === "title" || game.screen === "over") && musicOn();
-  if (driving() || audio.keepAwake || menu) resume();
+  if (driving() || audio.keepAwake || menu || game.screen === "scene") resume();
 }

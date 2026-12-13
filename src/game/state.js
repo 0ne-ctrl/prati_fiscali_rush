@@ -12,7 +12,8 @@ import { settings } from "../data/settings.js";
 
 /** The session: which screen is showing and the clock everything animates on. */
 export const game = {
-  screen: "title", // "title" | "count" (3-2-1) | "play" | "dying" (skidding to a stop) | "over"
+  screen: "title", // "title" | "count" (3-2-1) | "play" | "dying" (skidding to a stop) | "over" | "scene" (a story
+  //                   chapter's scene or its end panel: story/story.js)
   time: 0, // seconds of game time since the page loaded (stops while paused)
   paused: false,
   best: +readText(KEYS.best) || 0, // best score ever
@@ -179,6 +180,26 @@ export const tutorial = {
   lastX: 0, // the car's x last frame
   mark: 0, // a counter's value when the step began (dodges or coins), to measure progress from
   seen: !!readText(KEYS.tutorial), // whether the tutorial has ever been finished or skipped
+};
+
+/**
+ * The story chapter being played, if any (story/story.js): from its first scene to its end panel. While a chapter is
+ * on, the run is the chapter's (its zone, windscreens and music; no dares, no bet, no record).
+ */
+export const story = {
+  chapter: null, // the chapter (story/chapters.js), or null outside the story mode
+  phase: "", // "intro" (the scene before) | "run" | "won" (braking after the goal) | "outro" | "end" | "lost"
+  waitT: 0, // seconds until the next phase, while one waits ("won")
+  got: 0, // maritozzi delivered towards the goal, counting the ones saved at a fountain
+  saved: 0, // the maritozzi kept by the fountain's save, for a try after a lost run
+  base: 0, // the maritozzi this run started with (what was saved when it began)
+  treatAt: 0, // the distance at which the chapter lays its next maritozzo
+  beat: 0, // the next of the chapter's beats (story/chapters.js) to come
+  fountain: null, // the nasone of the save point, while it is on the road: world/nasone.js's, with its lines
+  fountainDue: null, // the save point waiting to come: { at (distance), lines }
+  sign: null, // the billboard of a "sign" beat: { wx (world x), keys }
+  result: null, // a won chapter's coins, for its end panel: { won, earned, reward }
+  theme: null, // the story's music outside a run (audio/menu-music.js): a theme of STORY_TUNES, or null
 };
 
 /**

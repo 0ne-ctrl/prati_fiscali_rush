@@ -20,7 +20,22 @@ import { spawnBird } from "../entities/birds.js";
 import { difficulty } from "./difficulty.js";
 import { coinsEarned, WIPE } from "./economy.js";
 import { progress } from "./progress-setup.js";
-import { addFx, game, player, run, shield, sky, spawn, taxi, turbo, tutorial, umbrella, world, zone } from "./state.js";
+import {
+  addFx,
+  game,
+  player,
+  run,
+  shield,
+  sky,
+  spawn,
+  story,
+  taxi,
+  turbo,
+  tutorial,
+  umbrella,
+  world,
+  zone,
+} from "./state.js";
 import { dropHint, resetRunHints } from "./hints.js";
 import { showTutorialStep, startTutorial } from "./tutorial.js";
 import { tr } from "../i18n/index.js";
@@ -36,6 +51,7 @@ import { refreshUnlocks } from "../progress/unlocks.js";
 import { showCityNews } from "../ui/city-news.js";
 import { refreshFestival } from "../world/festivals.js";
 import { startZone, zoneIndexAt, zoneStart } from "../world/zones.js";
+import { leaveStory, setUpStoryRun, storyRunOver } from "../story/story.js";
 
 // when the game-over panel opened: its buttons ignore taps for a moment (a thumb still steering would hit one)
 let overOpenedAt = -1e9;
@@ -60,7 +76,8 @@ function centreCar() {
   player.hop = 0;
 }
 function goToStartZone() {
-  zone.offset = zoneStart(startZone());
+  // (a story chapter is driven in its own zone)
+  zone.offset = zoneStart(story.chapter ? story.chapter.zone : startZone());
   zone.current = zoneIndexAt(0);
   rebuildScenery();
 }
@@ -68,8 +85,10 @@ function goToStartZone() {
 export function resetRun() {
   clearRoad();
   world.effects = [];
-  // (at least one: a two-wheeler on romano vero starts with a single windscreen)
-  run.maxLives = Math.max(1, 3 + save.up.glass + playerCar().lives + difficulty().lives);
+  // (at least one: a two-wheeler on romano vero starts with a single windscreen; a story chapter gives its own number)
+  run.maxLives = story.chapter
+    ? story.chapter.lives
+    : Math.max(1, 3 + save.up.glass + playerCar().lives + difficulty().lives);
   sky.dayStart = pick([0, 0, 0.3, 0.52]);
   sky.raining = false;
   spawn.weatherAt = rnd(250, 650);
@@ -114,12 +133,17 @@ export function resetRun() {
   resetRunHints();
   umbrella.unpaid = false;
   progress.runStart();
+  setUpStoryRun(); // (a story chapter's own morning, weather and music: story/story.js)
 }
 export function startRun() {
   if (!tutorial.seen && tutorial.step < 0) {
     startTutorial();
     return;
   }
+  startCountdown();
+}
+/** The 3-2-1, then the run (a story chapter starts here too, without the guided first drive: story/story.js). */
+export function startCountdown() {
   tutorial.step = -1;
   showTutorialStep();
   initAudio();
@@ -127,7 +151,8 @@ export function startRun() {
   // beats, a beep every two, and the run's tune comes in on the downbeat with "GO!" (audio/music.js, countIn).
   // Without the loop it starts at once, at the same tempo.
   const lead = music.countIn();
-  if (lead < 0) music.stop(0.05);
+  // (a story chapter's theme fades out under the 3-2-1, which counts on its own: the theme has a tempo of its own)
+  if (lead < 0) music.stop(story.chapter ? 0.6 : 0.05);
   const wait = Math.max(0, lead);
   resetRun();
   // an umbrella from the shop opens for this run. It is taken from the stock when the countdown ends (payForUmbrella),
@@ -204,6 +229,7 @@ export function payForUmbrella() {
 // back to the home screen from game over (to change the start zone or the difficulty, or open the options)
 export function goToTitle() {
   game.screen = "title";
+  leaveStory();
   tutorial.step = -1;
   showTutorialStep();
   clearRoad();
@@ -240,16 +266,35 @@ export function quitToMenu() {
   } else gameOver({ quiet: true });
   goToTitle();
 }
-export function gameOver({ quiet = false } = {}) {
-  dropHint();
-  overOpenedAt = performance.now();
-  game.screen = "over";
-  if (!music.busy) music.stop(0.2); // (the knock-out phrase plays to its end)
+/** The run stops (lost, left, or a story chapter's goal reached): the power-ups end and the passenger gets out. */
+export function endPowers() {
   shield.t = 0;
   shield.fx = null;
   turbo.t = 0;
   turboSound(false);
   paxOver();
+}
+/** The coins a run has earned, paid into the wallet; `bonuses` are extra terms (the dares'). */
+export function payRun(bonuses = []) {
+  const earned = coinsEarned({
+    coins: run.coins,
+    meters: run.meters,
+    piggyLevel: save.up.piggy,
+    vehicleBonus: playerCar().coins,
+    difficultyBonus: difficulty().coins,
+    bonuses,
+  });
+  save.coins += earned;
+  storeSave();
+  return earned;
+}
+export function gameOver({ quiet = false } = {}) {
+  dropHint();
+  overOpenedAt = performance.now();
+  game.screen = "over";
+  if (!music.busy) music.stop(0.2); // (the knock-out phrase plays to its end)
+  endPowers();
+  if (story.chapter) return storyRunOver(quiet); // (a story chapter has its own end, story/story.js)
   const score = Math.floor(run.meters) + run.bonus,
     isBest = score > game.best;
   if (isBest) {
@@ -260,16 +305,7 @@ export function gameOver({ quiet = false } = {}) {
   $("o-m").textContent = Math.floor(run.meters) + " m";
   $("o-d").textContent = run.dodged;
   $("o-c").textContent = run.maritozzi;
-  const earned = coinsEarned({
-    coins: run.coins,
-    meters: run.meters,
-    piggyLevel: save.up.piggy,
-    vehicleBonus: playerCar().coins,
-    difficultyBonus: difficulty().coins,
-    bonuses: dareCoinTerms(), // the dares (game/dares.js)
-  });
-  save.coins += earned;
-  storeSave();
+  const earned = payRun(dareCoinTerms()); // (with the dares' bonus, game/dares.js)
   settleBet(); // the cousin's bet (progress/bet.js): paid into the wallet before it is shown
   progress.runEnd({ score, earned });
   // the city's ladder (progress/unlocks.js): what this run has opened, on the screen now and at the next start

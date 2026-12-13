@@ -4,6 +4,7 @@ import { test } from "node:test";
 import { STRINGS } from "../src/i18n/strings.js";
 import { XMAS_STRINGS } from "../src/i18n/xmas-strings.js";
 import { TXP, TXP_XMAS } from "../src/progress/strings.js";
+import { STORY_STRINGS } from "../src/story/strings.js";
 
 const placeholders = (text) => (String(text).match(/\{\w+\}/g) || []).sort();
 
@@ -12,6 +13,7 @@ for (const [name, table] of [
   ["progress screen", TXP],
   ["Christmas wording", XMAS_STRINGS],
   ["Christmas progress wording", TXP_XMAS],
+  ["story mode", STORY_STRINGS],
 ]) {
   test(`${name}: Italian and English have the same keys`, () => {
     assert.deepEqual(Object.keys(table.it).sort(), Object.keys(table.en).sort());

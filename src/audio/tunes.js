@@ -67,6 +67,7 @@ export const COUNT_IN = { beats: 6, chord: "E", bass: "E2" };
 // "oom-pa" of bass and chords and a soft shaker, no kick or snare. 16 bars, the whole tune once round.
 export const SHOP = {
   bpm: 120,
+  lead: TUNES.roma.lead,
   // the chord under each bar of TUNES.roma (bass root + the chord's notes for the "pa")
   chords: ["A", "D", "E", "E", "A", "C", "D E", "A", "C", "F", "G", "C", "A", "D", "E", "A"],
 };
@@ -97,3 +98,24 @@ export const STINGERS = {
 // Layers added to the run's tune: during a boss (a heavier beat and a growling bass), and as a close-call combo
 // builds (an arpeggio from x2, a high counter-melody from x3, and from x5 sixteenth hi-hats and a crash each bar).
 export const LAYERS = { arpFrom: 2, counterFrom: 3, fullFrom: 5 };
+
+// The story mode's themes (story/chapters.js names one per chapter). Each is a run's tune, played like TUNES (lead and
+// one bass root per bar, at its own bpm), and the same notes are its light version over the chapter's scenes, played
+// like the shop's theme (chords: the chord of each bar, as in SHOP). They come from the theme variations written for
+// the story (promo/sorgente/music/storia in the project files).
+export const STORY_TUNES = {
+  // "Casa", chapter 1: the town theme of the home quarter, C major at 112 BPM, the A section of casa.py. Its head is
+  // the leitmotif's (A C E A) turned major (C E G C); the four phrases are the head, a stepwise answer, the head
+  // upside down, and the climax up to E6 with the cadence.
+  casa: {
+    bpm: 112,
+    lead: notes(
+      "C5 - E5 G5 C6 - - . | A5 - G5 E5 C5 - D5 E5 | F5 - A5 C6 A5 - G5 F5 | G5 - F5 E5 D5 - - . |" +
+        "C5 - E5 G5 C6 - - . | A5 - C6 B5 A5 - G5 E5 | F5 - A5 F5 G5 F5 E5 D5 | E5 - C5 G4 C5 - - . |" +
+        "C6 - A5 F5 C5 - D5 E5 | G5 - E5 C5 G4 - A4 B4 | A4 - D5 F5 A5 - G5 F5 | G5 - - - B4 C5 D5 - |" +
+        "E5 - G5 C6 E6 - D6 C6 | C6 - A5 F5 A5 - G5 F5 | F5 E5 D5 C5 B4 - D5 F5 | E5 - D5 - C5 - - .",
+    ),
+    bass: ["C3", "A2", "F2", "G2", "C3", "A2", "D3 G2", "C3", "F2", "C3", "D3", "G2", "C3", "F2", "G2", "C3"],
+    chords: ["C", "A", "F", "G", "C", "A", "D G", "C", "F", "C", "D", "G", "C", "F", "G", "C"],
+  },
+};

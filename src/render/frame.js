@@ -13,6 +13,7 @@ import { drawVigile } from "../encounters/vigile.js";
 import { drawDareOverlay } from "../game/dares.js";
 import { drawCoattoHud, drawUnderglow } from "../powerups/coatto.js";
 import { drawNasone } from "../world/nasone.js";
+import { drawStoryCast, drawStorySign } from "../story/draw.js";
 import { drawFestivalAir, drawFestivalBack, drawFestivalStreet } from "./festivals.js";
 import { Y, playerLane } from "../game/layout.js";
 import { game, hint, player, sky, world } from "../game/state.js";
@@ -47,6 +48,7 @@ export function draw() {
   drawRoad();
   drawTrees();
   drawProps();
+  drawStorySign(); // (a story chapter's billboard, story/draw.js)
   drawFestivalStreet();
   drawVigile();
   drawDecals();
@@ -76,6 +78,7 @@ export function draw() {
   drawPoops();
   drawFront();
   drawNasone();
+  drawStoryCast(); // (Tarcisio, during a story chapter's scenes)
   if (sky.night > 0.15) {
     const p = painter(),
       cc = playerCar();

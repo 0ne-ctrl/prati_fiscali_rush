@@ -67,6 +67,14 @@ Quello che si sblocca viene annunciato con la scheda "Novità in città" a fine 
 
 Nella schermata iniziale un solo pulsante, **Prima di partire**, con il riassunto della prossima corsa (per esempio "Normale · +20% · scommessa 20"), apre un unico pannello con tre sezioni: difficoltà, sfizi e scommessa col cugino. Tutto vale appena lo tocchi, quindi Indietro (anche quello di Android) chiude senza annullare una scommessa fatta. Sfizi e scommessa, finché sono chiusi, dicono entro quante corse arrivano. Codice in `src/ui/prep-sheet.js`.
 
+### Modalità storia
+
+Il pulsante **Storia** nella schermata iniziale apre "Er Cielo de Roma", la storia a capitoli: per ora c'è il capitolo 1, gli altri sette sono elencati come "in arrivo". Un capitolo è una scena iniziale, una corsa con un obiettivo e una scena finale. Nelle scene la macchina è parcheggiata, Tarcisio (il piccione parcheggiatore abusivo) è sul marciapiede e parla in un riquadro in alto, una lettera alla volta con la sua voce; un tocco mostra la battuta intera o passa alla successiva, "Salta" chiude la scena. Durante la corsa le battute compaiono un po' più in basso e vanno avanti da sole.
+
+**Capitolo 1, Casa** (Via dei Prati Fiscali, mattina, musica "Casa" in Do maggiore a 112 BPM): consegna 5 maritozzi raccogliendoli per strada, con 3 parabrezza uguali per tutti (gli acquisti del negozio, il veicolo e la difficoltà non contano). Il capitolo mette un maritozzo sulla strada ogni 110-150 m, oltre a quelli normali. Lungo la strada: un tubare sospetto dai tetti, un cartellone "QUI SI PAGA TUTTO. PURE IL CIELO." e un nasone: bevendo (corsia vicina) la partita è salvata, cioè se perdi riprovi con i maritozzi consegnati fin lì. Le monete raccolte si incassano come in ogni corsa, la prima vittoria vale 150 monete in più; niente sfizi, scommessa o record. Se perdi, Tarcisio commenta (una frase diversa per le prime tre volte) e "Riprova" riparte senza la scena iniziale.
+
+I capitoli sono dati, in `src/story/chapters.js` (scene, obiettivo, eventi lungo la strada per distanza, musica, premio), con i testi IT/EN in `src/story/strings.js`: un capitolo nuovo è una voce in più lì, più il suo tema in `STORY_TUNES` (`src/audio/tunes.js`). Le regole sono in `src/story/story.js`, il riquadro dei dialoghi in `src/story/dialogue.js`, i disegni (Tarcisio, cartellone, contatore) in `src/story/draw.js`, l'elenco e il pannello di fine capitolo in `src/story/screen.js`. Capitoli vinti e sconfitte si salvano in `piccioni-story`. Il protagonista non parla mai e nessuna battuta ne indica il genere. Nel menu di debug, sezione Storia: capitolo 1 con le scene o solo la corsa, "Vinci ora", "Azzera storia".
+
 ### Natale
 
 Lo switch **Natale** nella schermata iniziale accende la versione natalizia (ricordata come le altre impostazioni, chiave `piccioni-xmas`): neve al posto della pioggia, luci tra i lampioni e sulle vetrine, neve sui tetti, alberelli sui marciapiedi, il grande albero di Piazza Venezia, il pandoro al posto del maritozzo, corna da renna sulle macchine, cappello da Babbo Natale sui caschi e Jingle Bells in chiptune con i sonagli. Il disegno è in `src/render/xmas.js`, i testi che cambiano in `src/i18n/xmas-strings.js` (e `TXP_XMAS` in `src/progress/strings.js`).
@@ -147,6 +155,8 @@ src/
   ui/          screens (home, fine corsa, opzioni), shop, guide-card, horn-button, prep-sheet ("Prima di partire"),
                city-news ("Novità in città")
   progress/    missioni giornaliere, trofei, medaglie, statistiche, unlocks (la città si sveglia)
+  story/       modalità storia: chapters (i capitoli come dati), strings (testi IT/EN), story (regole), dialogue,
+               draw, screen, save
   workshop/    officina, record, condivisione
   device/      installazione, vibrazione, tasto indietro e schermo sempre acceso (session.js)
   debug/       menu di debug

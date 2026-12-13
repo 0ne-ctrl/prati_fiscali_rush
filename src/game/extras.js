@@ -39,7 +39,7 @@ import { rebuildScenery } from "../world/scenery.js";
 import { armDares, darePercent, daresArmed } from "./dares.js";
 import { Y } from "./layout.js";
 import { progress } from "./progress-setup.js";
-import { game, nearMiss, player, run, taxi, turbo, tutorial, world } from "./state.js";
+import { game, nearMiss, player, run, story, taxi, turbo, tutorial, world } from "./state.js";
 
 // the run's own counters: banners shown at the start, metres not yet passed on to the missions
 const extra = { banner: false, lastM: 0, dareM: 0, festM: 0 };
@@ -95,7 +95,7 @@ export function updateExtrasAfterPickups(dt, playing) {
   updateCoatto(dt, playing);
   updateVigile(dt, playing);
   updateNasone(dt, playing);
-  updateBet(playing);
+  if (!story.chapter) updateBet(playing); // (the bet waits for a run of the usual kind)
 }
 
 // as the run gets going: what is new in town (ui/city-news.js), the dares it is played with, and Rome's birthday
