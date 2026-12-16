@@ -30,6 +30,8 @@ import { vigileSawRed } from "./vigile.js";
 
 /** Where the side street crosses the road, in pixels past the stop line (beyond the vigile and his sign). */
 export const CROSS_DX = 58;
+/** Half the width of the side street's mouth on the far pavement (render/props.js keeps props off it). */
+export const SIDE_STREET_HW = 12;
 const CAR_HW = 8; // a crossing car seen from the front is narrow
 // a crossing car's lane position: it comes out of the side street above the far lane (lf 2.4) and leaves the
 // screen below the near one (lf -1); in between it moves at 1.6 to 2 lanes a second
@@ -258,9 +260,9 @@ function sideStreet(x) {
   if (x < -16 || x > W + 16) return;
   const top = Y.base,
     h = Y.road - Y.base + 2;
-  fill(x - 11, top, 22, h, COL.road);
-  fill(x - 12, top, 1, h, COL.curb);
-  fill(x + 11, top, 1, h, COL.curb);
+  fill(x - SIDE_STREET_HW + 1, top, SIDE_STREET_HW * 2, h, COL.road);
+  fill(x - SIDE_STREET_HW, top, 1, h, COL.curb);
+  fill(x + SIDE_STREET_HW - 1, top, 1, h, COL.curb);
 }
 
 // a car of the cross traffic, coming towards you: seen from the front, base of the wheels at by

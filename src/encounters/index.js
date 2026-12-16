@@ -5,7 +5,7 @@ import { hex } from "../../third_party/pixelfx/src/core/index.js";
 import { W, fill, painter } from "../core/screen.js";
 import { rnd } from "../core/util.js";
 import { COL } from "../data/palettes.js";
-import { debug, debugInRun } from "../debug/debug-menu.js";
+import { debug, debugInRun, debugInfoTop, debugInfoY } from "../debug/debug-menu.js";
 import { drawBoss, drawBossWarn } from "./boss-draw.js";
 import { BOSS_LEAD_IN, bossComesInZone, startBoss, updateBoss } from "./boss.js";
 import { pickEventKind } from "./city-events.js";
@@ -155,6 +155,7 @@ export function drawEncounterHud() {
     );
   }
   if (debug.on && debug.info) {
+    const top = debugInfoTop();
     const m = (v) => Math.max(0, Math.round(v - run.meters)) + "M",
       [zi, r] = zoneAt(run.meters);
     const bl = bossFight.boss
@@ -177,11 +178,11 @@ export function drawEncounterHud() {
         " " +
         (roadEvent.current ? roadEvent.current.k.toUpperCase() : m(spawn.eventAt)),
       4,
-      52 + 5 * 8,
+      debugInfoY(top, 6),
       COL.cream,
       { font: "mini", outline: COL.ink },
     );
-    p.text(tr("i_pu") + " " + pu, 4, 52 + 6 * 8, COL.cream, { font: "mini", outline: COL.ink });
+    p.text(tr("i_pu") + " " + pu, 4, debugInfoY(top, 7), COL.cream, { font: "mini", outline: COL.ink });
   }
 }
 export function drawEncounterRoad() {

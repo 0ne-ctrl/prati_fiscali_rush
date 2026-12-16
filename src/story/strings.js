@@ -7,6 +7,8 @@ export const STORY_STRINGS = {
     st_tile: "Storia",
     st_title: "Storia",
     st_sub: "Er Cielo de Roma",
+    st_beta: "BETA",
+    st_betaNote: "Modalità sperimentale: i capitoli possono ancora cambiare.",
     st_intro:
       "Guidi per la Pasticceria Fiscali e a Roma qualcosa non va: i piccioni tubano strano. Anteprima: per ora c'è il capitolo 1.",
     st_ch: "Capitolo {n}",
@@ -83,6 +85,8 @@ export const STORY_STRINGS = {
     st_tile: "Story",
     st_title: "Story",
     st_sub: "Er Cielo de Roma",
+    st_beta: "BETA",
+    st_betaNote: "Experimental mode: chapters may still change.",
     st_intro:
       "You drive for the Fiscali bakery, and something is off in Rome: the pigeons are cooing funny. Preview: chapter 1 for now.",
     st_ch: "Chapter {n}",

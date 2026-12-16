@@ -4,7 +4,7 @@ import { hex } from "../../third_party/pixelfx/src/core/index.js";
 import { W, fill, painter, view } from "../core/screen.js";
 import { clamp } from "../core/util.js";
 import { COL } from "../data/palettes.js";
-import { debug, drawDebugInfo } from "../debug/debug-menu.js";
+import { debug, debugInfoTop, drawDebugInfo } from "../debug/debug-menu.js";
 import { bossFight, game, hint, nearMiss, roadEvent, run, world } from "../game/state.js";
 import { COMBO_WINDOW } from "../game/near-miss.js";
 import { tr } from "../i18n/index.js";
@@ -103,7 +103,7 @@ export function drawHud() {
   if (drawNearCombo(p, y)) y += 14;
   lineY = y;
   drawPaxHud(p);
-  if (debug.on && debug.info) drawDebugInfo(p);
+  if (debug.on && debug.info) drawDebugInfo(p, debugInfoTop());
   // all the words in the middle of the screen, stacked under those lines
   layoutCentre(lineY + (coattoOn() ? 14 : 0) + 2);
   for (const f of world.effects) if (f.layer === "hud" && !f.hidden) f.fx.draw(view.frame);
