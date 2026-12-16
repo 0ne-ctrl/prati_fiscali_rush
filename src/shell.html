@@ -288,6 +288,10 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
    so the steering never notices them. */
 .tile.story{grid-column:1/-1;background:#e3a948;color:#3a1408}
 .tile.story .pcnt{color:#5a2a10}
+/* story mode is still experimental: a small tag in the tile's corner and a line under the list's heading */
+.stbeta{position:absolute;top:-7px;right:6px;font-size:9px;line-height:1;padding:2px 4px;background:#3a1408;color:#ffd860;border:1px solid #ffd860}
+#story .shop-h{flex-wrap:wrap}
+.stnote{flex-basis:100%;margin:2px 0 0;font-size:9.5px;color:#d8c0a0}
 .stsub{margin:0;font-size:11px;color:#ffe6b0}
 .item.stch .sthead{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
 .sttag{font-size:10px;color:#3a1408;background:#ffd860;padding:0 5px;white-space:nowrap}
@@ -385,7 +389,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
       <button class="big" id="go" data-t="go"></button>
       <div class="runopts"><button class="zbtn prepbtn" id="prepbtn"><b id="prep-l"></b><small id="prep-s"></small></button><button class="zbtn" id="zonebtn" hidden></button></div>
       <div class="tiles">
-        <button class="tile story" id="storybtn"><span data-t="st_tile"></span><span class="pcnt" id="st-next"></span></button>
+        <button class="tile story" id="storybtn"><span data-t="st_tile"></span><span class="stbeta" data-t="st_beta"></span><span class="pcnt" id="st-next"></span></button>
         <button class="tile" id="shopbtn"><span data-t="shop"></span></button>
         <button class="tile" id="wsbtn"><span data-t="cu_ws"></span></button>
         <button class="tile progbtn" data-from="title"><span class="plbl"></span></button>
@@ -470,7 +474,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
     <div class="ov shop" id="share" hidden><div class="shop-h"><h2 data-t="cu_share"></h2></div><img id="cu-img" alt=""><p class="small" data-t="cu_shareHint"></p>
 <div class="row"><button class="cu-btn gold" id="cu-sh-link" data-t="cu_shareLink"></button><button class="cu-btn" id="cu-sh-save" data-t="cu_save"></button><button class="cu-btn" id="cu-sh-copy" data-t="cu_copy"></button></div><button class="big" data-t="back"></button></div>
     <!-- the story mode (src/story/): the chapter list, the end of a chapter, and the dialogue box of its scenes -->
-    <div class="ov shop" id="story" hidden><div class="shop-h"><h2 data-t="st_title"></h2><p class="stsub" data-t="st_sub"></p></div><div class="list" id="st-list"></div><button class="big" id="st-back" data-t="back"></button></div>
+    <div class="ov shop" id="story" hidden><div class="shop-h"><h2 data-t="st_title"></h2><p class="stsub" data-t="st_sub"></p><p class="stnote" data-t="st_betaNote"></p></div><div class="list" id="st-list"></div><button class="big" id="st-back" data-t="back"></button></div>
     <div class="ov" id="stend" hidden><h1 class="long" id="se-t"></h1><p class="where" id="se-ch"></p><div class="sebody" id="se-body"></div><button class="big" id="se-go"></button><div class="row"><button class="mute tutb" id="st-menu" data-t="menu"></button></div></div>
     <div class="talkov" id="talk" hidden><div class="tbox" id="tk-box" role="dialog"><canvas id="tk-face" width="24" height="24"></canvas><div class="tkmain"><b id="tk-who"></b><p id="tk-text"><span id="tk-on"></span><span id="tk-off"></span></p><div class="tkch" id="tk-ch"></div><div class="hfoot"><span id="tk-foot"></span><button id="tk-skip" data-t="skip"></button></div></div></div></div>
     <div class="hintov" id="hint" hidden><div class="hcard" id="h-card" role="dialog" aria-live="polite"><div class="hh"><b id="h-t"></b><span id="h-n"></span></div><p id="h-b"></p><div class="hfoot"><span id="h-f"></span><button id="h-off"></button></div></div></div>
