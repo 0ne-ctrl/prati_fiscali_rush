@@ -11,7 +11,7 @@ import { music } from "../audio/music.js";
 import { sfx } from "../audio/sfx.js";
 import { initAudio } from "../audio/synth.js";
 import { $, makeEl, hide, focusOn } from "../core/dom.js";
-import { W } from "../core/screen.js";
+import { W, cv } from "../core/screen.js";
 import { rnd } from "../core/util.js";
 import { COL } from "../data/palettes.js";
 import { freshSave, save, storeSave } from "../data/save.js";
@@ -107,7 +107,23 @@ export function trackFps(dt) {
     fpsN = 0;
   }
 }
-export function drawDebugInfo(p) {
+// The info lines start under the pause and debug buttons (HTML on top of the picture, so they would hide them):
+// the lowest bottom of the two, in frame pixels, read from the page (it changes with the screen's size).
+const INFO_TOP_MIN = 52,
+  INFO_LINE = 8;
+export function debugInfoTop() {
+  const c = cv.getBoundingClientRect();
+  if (!c.height) return INFO_TOP_MIN;
+  let bottom = 0;
+  for (const id of ["pausebtn", "dbg-btn"]) {
+    const el = $(id);
+    if (el && !el.hidden) bottom = Math.max(bottom, el.getBoundingClientRect().bottom);
+  }
+  return Math.max(INFO_TOP_MIN, Math.ceil(((bottom - c.top) * cv.height) / c.height) + 3);
+}
+/** Where info line i goes (render/hud.js draws lines 0 to 5, encounters/index.js 6 and 7). */
+export const debugInfoY = (top, i) => top + i * INFO_LINE;
+export function drawDebugInfo(p, top) {
   const m = (v) => Math.max(0, Math.round(v - run.meters)) + "M";
   const lines = [
     fps + " FPS  V " + Math.round(game.speed) + "  X" + debug.ts + (debug.god ? "  " + tr("i_god") : ""),
@@ -130,7 +146,7 @@ export function drawDebugInfo(p) {
       ZONES[zone.current].len +
       "M",
   ];
-  lines.forEach((s, i) => p.text(s, 4, 52 + i * 8, COL.cream, { font: "mini", outline: COL.ink }));
+  lines.forEach((s, i) => p.text(s, 4, debugInfoY(top, i), COL.cream, { font: "mini", outline: COL.ink }));
 }
 let resumeAfterDebug = false;
 export function showDebugButton() {

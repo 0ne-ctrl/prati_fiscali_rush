@@ -3,6 +3,7 @@
 import { hex } from "../../third_party/pixelfx/src/core/index.js";
 import { W, emissive, fill, painter } from "../core/screen.js";
 import { COL } from "../data/palettes.js";
+import { CROSS_DX, SIDE_STREET_HW } from "../encounters/red-run.js";
 import { Y } from "../game/layout.js";
 import { game, sky, world } from "../game/state.js";
 import { LAMP_STRING_MAX } from "../world/scenery.js";
@@ -139,6 +140,29 @@ export function drawMurmur() {
     if (y < Y.base - 40) fill(x, y, 1, 1, hex("#1a1622"));
   }
 }
+// how far each prop reaches left and right of its x (anything else: PROP_SPAN_DEFAULT)
+const PROP_SPAN = {
+  lamp: [-1, 11],
+  parked: [-19, 20],
+  scooter: [-10, 12],
+  bus: [-8, 10],
+  bush: [-9, 11],
+  bin: [-6, 27],
+  metro: [-16, 44],
+};
+const PROP_SPAN_DEFAULT = [-20, 30];
+// A prop standing where a traffic light's side street opens (encounters/red-run.js) is not drawn: the street's mouth
+// and its crossing cars would be painted over it (a parked car cut in half by the asphalt). Lights come on the road
+// to the right of the screen and move with the pavement, so a prop is either hidden from the start or never.
+function onSideStreet(q, x) {
+  const [l, r] = PROP_SPAN[q.k] || PROP_SPAN_DEFAULT;
+  for (const o of world.obstacles)
+    if (o.k === "light") {
+      const sx = o.x + CROSS_DX;
+      if (x + r >= sx - SIDE_STREET_HW - 2 && x + l <= sx + SIDE_STREET_HW + 2) return true;
+    }
+  return false;
+}
 export function drawProps() {
   const p = painter(),
     by = Y.road,
@@ -147,6 +171,7 @@ export function drawProps() {
     lastSeed = 0;
   for (const q of world.props) {
     const x = Math.round(q.x - game.scroll);
+    if (x >= -60 && x <= W + 60 && onSideStreet(q, x)) continue;
     if (xmas && q.k === "lamp") {
       if (x - lastLamp < LAMP_STRING_MAX) lampLights(lastLamp, x, by - 65, lastSeed);
       lastLamp = x;
