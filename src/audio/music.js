@@ -3,6 +3,8 @@
 // another without a gap or a stumble (the notes are in tunes.js):
 //   "menu"   the home screen: the opening of the trailer's extended mix, looping (144 BPM, the run's tempo)
 //   "shop"   the shop and the workshop: the same theme, light (120 BPM, mandolin tremolo, no drums)
+//   "casa"   (and every other story theme, tunes.js STORY_TUNES) a story chapter's theme, light like "shop", over
+//            its scenes; on the road the chapter's run plays the same theme in full as the run's tune (runTune)
 //   "count"  the 3-2-1: six beats that carry the home loop into the run's tune (see countIn and game/flow.js)
 //   "run"    the run's tune, a little faster the further you drive and during a turbo. In the Christmas version
 //            it is Jingle Bells (James Lord Pierpont, 1857, public domain), with sleigh bells in place of the hi-hat.
@@ -40,7 +42,7 @@ import {
 } from "./music-layers.js";
 import { settings } from "../data/settings.js";
 import { bossFight, game, nearMiss, run, turbo } from "../game/state.js";
-import { CHORD_ROOT, CHORDS, COUNT_IN, LAYERS, MENU, SHOP, STINGERS, TUNES } from "./tunes.js";
+import { CHORD_ROOT, CHORDS, COUNT_IN, LAYERS, MENU, SHOP, STINGERS, STORY_TUNES, TUNES } from "./tunes.js";
 
 const MUSIC_VOLUME = 0.5;
 const CUE_GAP = 3; // seconds between two cues, unless the second one matters more
@@ -163,8 +165,8 @@ const PARTS = {
     },
   },
   run: {
-    // a little faster the further you drive, and during a turbo
-    eighth: () => 60 / (144 + Math.min(36, run.meters / 120)) / 2 / (turbo.t > 0 ? 1.2 : 1),
+    // a little faster the further you drive, and during a turbo (from 144 BPM, or the story theme's own tempo)
+    eighth: () => 60 / ((music.tune.bpm || 144) + Math.min(36, run.meters / 120)) / 2 / (turbo.t > 0 ? 1.2 : 1),
     play(i, t, eighth, tune, layers) {
       const { lead: LEAD, bass: BASS } = tune,
         bells = tune === TUNES.natale,
@@ -200,14 +202,21 @@ const PARTS = {
       runLayers(layers, { j, bar, beat, root, t, eighth, tune });
     },
   },
-  shop: {
-    eighth: () => 60 / SHOP.bpm / 2,
-    length: SHOP.chords.length * 8,
+  shop: lightPart(SHOP),
+  ...Object.fromEntries(Object.entries(STORY_TUNES).map(([name, theme]) => [name, lightPart(theme)])),
+};
+
+// A theme played light: the melody as a mandolin tremolo over an "oom-pa" of bass and chords and a soft shaker, no
+// kick or snare. `theme` has its bpm, its lead and the chord of each bar (SHOP, or one of STORY_TUNES).
+function lightPart(theme) {
+  return {
+    eighth: () => 60 / theme.bpm / 2,
+    length: theme.chords.length * 8,
     play(i, t, eighth) {
-      const LEAD = TUNES.roma.lead,
+      const LEAD = theme.lead,
         bar = i >> 3,
         b8 = i % 8,
-        names = SHOP.chords[bar].split(" "),
+        names = theme.chords[bar].split(" "),
         name = names[b8 < 4 ? 0 : names.length - 1],
         chord = (chordNow = CHORDS[name]),
         root = noteMidi(CHORD_ROOT[name]),
@@ -234,14 +243,15 @@ const PARTS = {
         for (const n of [chord[1], chord[2]]) playVoice(hzOf(n), t, eighth * 0.8, "triangle", 0.05, { pluck: true });
       if (b8 % 2 === 1) playDrum(xmas() ? "bells" : "hat", t, 0.45);
     },
-  },
-};
+  };
+}
 
 /** The sequencer: schedules the current part a fraction of a second ahead of the audio clock, an eighth at a time. */
 class MusicPlayer {
   playing = false;
   part = null; // the key of the part playing, in PARTS
   boom = false; // Coatto mode's bass layer (powerups/coatto.js)
+  runTune = null; // a story chapter's theme (tunes.js STORY_TUNES) in place of the run's own tune, or null
   #queued = null; // the part to change to on the next beat
   #step = 0; // position in the part, in eighth notes
   #nextAt = 0; // audio time of the next eighth note
@@ -343,6 +353,11 @@ class MusicPlayer {
     return this.playing && (!!PARTS[this.part]?.once || (!!this.#queued && !!PARTS[this.#queued]?.once));
   }
 
+  /** The tune the run plays (or last played). */
+  get tune() {
+    return this.#tune;
+  }
+
   /** Stops the music, fading out over `fade` seconds. */
   stop(fade = 0.4) {
     this.playing = false;
@@ -385,7 +400,7 @@ class MusicPlayer {
     this.#step = 0;
     this.#cues.length = 0;
     if (name === "run") {
-      this.#tune = settings.xmas ? TUNES.natale : TUNES.roma;
+      this.#tune = this.runTune || (settings.xmas ? TUNES.natale : TUNES.roma);
       resetMood();
     }
   }

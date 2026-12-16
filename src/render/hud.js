@@ -14,6 +14,7 @@ import { streetOf } from "../world/zones.js";
 import { drawDareIcons } from "../game/dares.js";
 import { alertOnPlaque, drawAlerts } from "../game/alerts.js";
 import { coattoOn } from "../powerups/coatto.js";
+import { drawStoryGoal } from "../story/draw.js";
 
 // a life on two wheels: a clean helmet, or one with a dropping on it
 function hudHelmet(p, x, ok) {
@@ -76,8 +77,8 @@ export const hudLineY = () => lineY;
 export function drawHud() {
   let p = painter();
   const home = game.screen === "title";
-  // (nor on the game over, which writes the score and the coins in big under its title)
-  if (!home && game.screen !== "over") drawTopBar(p);
+  // (nor on the game over, which writes the score and the coins in big under its title, nor in a story scene)
+  if (!home && game.screen !== "over" && game.screen !== "scene") drawTopBar(p);
   const name = home ? streetOf(0) : streetOf(run.meters),
     w = p.measure(name)[0] + 10,
     x0 = Math.round(W / 2 - w / 2),
@@ -94,6 +95,7 @@ export function drawHud() {
   // the lines under the plaque, one under the other: the boss or road event (encounters/index.js), the streak, the
   // close-call combo, then Coatto mode's timer (powerups/coatto.js, at hudLineY)
   let y = bossFight.boss && bossFight.boss.ph !== "out" ? 56 : roadEvent.current ? 50 : 40;
+  if (drawStoryGoal(p, y)) y += 10; // (a story chapter's goal, story/draw.js)
   if (run.streak >= 3 && game.screen === "play") {
     p.text(tr("streak") + " " + run.streak, W / 2, y, COL.cream, { align: "center", shadow: COL.ink });
     y += 10;

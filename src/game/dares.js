@@ -9,7 +9,7 @@ import { W, painter } from "../core/screen.js";
 import { hex } from "../../third_party/pixelfx/src/core/index.js";
 import { COL } from "../data/palettes.js";
 import { Y } from "./layout.js";
-import { game, player, sky, tutorial, world } from "./state.js";
+import { game, player, sky, story, tutorial, world } from "./state.js";
 import { tr } from "../i18n/index.js";
 import { DARES, DARE_BONUS, dareBonus, normaliseDares } from "../data/dares.js";
 import { unlocked } from "../progress/unlocks.js";
@@ -38,7 +38,7 @@ const armed = { night: false, rain: false, horn: false, wipers: false, shadows: 
 let armedList = [];
 /** A run starts: the dares chosen are in force for it (none in the guided first drive). */
 export function armDares() {
-  armedList = tutorial.step < 0 ? daresChosen() : [];
+  armedList = tutorial.step < 0 && !story.chapter ? daresChosen() : []; // (none in a story chapter)
   for (const k in armed) armed[k] = armedList.includes(k);
 }
 /** The dares this run is played with. */

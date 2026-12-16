@@ -18,6 +18,7 @@ import { freshSave, save, storeSave } from "../data/save.js";
 import { settings } from "../data/settings.js";
 import { debugEncounterGrid } from "../encounters/index.js";
 import { extrasDebugGrid } from "../game/extras.js";
+import { storyDebugGrid } from "../story/story.js";
 import { spawnAimedBird } from "../entities/birds.js";
 import { WASH_HALF_LENGTH } from "../entities/carwash.js";
 import { makeObstacle, makeTrafficLight, clearLightsAndWashes, makeCarWash } from "../entities/obstacles.js";
@@ -565,6 +566,8 @@ export function renderDebugMenu() {
     3,
   );
   workshopDebugGrid(grid);
+  sect("st_dbg");
+  storyDebugGrid(grid);
   grid("", [
     [
       tr("dgOff"),

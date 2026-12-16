@@ -21,6 +21,7 @@ import { tr } from "../i18n/index.js";
 import { closeShop, openShop, renderShop } from "./shop.js";
 import { showPrepButton } from "./prep-sheet.js";
 import { showAlbumButton } from "./album.js";
+import { renderStory, showStoryButton } from "../story/screen.js";
 import { showFestivalSwitch, toggleFestivalSwitch } from "./festival-switch.js";
 import { rebuildScenery } from "../world/scenery.js";
 import { startZone, zoneIndexAt, zoneStart } from "../world/zones.js";
@@ -42,6 +43,8 @@ export function applyLang() {
   showWallet();
   showStartZone();
   showAlbumButton();
+  showStoryButton();
+  if (!$("story").hidden) renderStory();
   deviceLang(settings.lang);
   showDifficulty();
   if (!$("shop").hidden) renderShop();

@@ -25,6 +25,7 @@ export const KEYS = {
   unlocks: "piccioni-unlocks", // the city's unlock ladder: veteran or not, what has been announced (progress/unlocks.js)
   redHand: "piccioni-redhand", // how many red lights have shown the animated swipe hand (3 and it stops; encounters/red-run.js)
   alerts: "piccioni-alerts", // "0" when the event alerts (the small pills under the HUD, game/alerts.js) are off
+  story: "piccioni-story", // the story mode: chapters won and how many times each was lost (story/story.js)
 };
 
 export function readText(key) {

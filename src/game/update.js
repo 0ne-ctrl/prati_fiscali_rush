@@ -27,6 +27,7 @@ import { playerCar } from "../vehicles/vehicles.js";
 import { growScenery } from "../world/scenery.js";
 import { updateWeather } from "../world/weather.js";
 import { zoneId } from "../world/zones.js";
+import { updateStory } from "../story/story.js";
 
 // how fast the steering target can move, in frame pixels per second, before the vehicle's own steer factor
 export const STEER_SPEED = 170;
@@ -59,6 +60,7 @@ export function update(dt) {
   paxUpdate(dt, playing);
   updatePickups(dt, playing);
   updateExtrasAfterPickups(dt, playing); // Coatto mode, Er Vigile, the nasone, the cousin's bet
+  updateStory(dt); // a story chapter's scenes, maritozzi and beats (story/story.js)
 
   updateEffects(dt);
   progress.tick(dt);
@@ -100,7 +102,9 @@ function updateSpeed(dt, playing) {
       game.screen = "play";
       payForUmbrella();
     }
-  } else game.speed = game.screen === "over" ? 0 : 40;
+  } else if (game.screen === "scene")
+    game.speed = Math.max(0, game.speed - 70 * dt); // (a story scene: parked)
+  else game.speed = game.screen === "over" ? 0 : 40;
   game.scroll += game.speed * dt;
   player.wheel += game.speed * dt * 0.25;
   if (playing && tutorial.step < 0) run.meters += (game.speed * dt) / 10;
