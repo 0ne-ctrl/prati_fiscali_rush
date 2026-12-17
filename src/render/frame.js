@@ -3,7 +3,6 @@
 import { clearFrame, composite } from "../../third_party/pixelfx/src/core/index.js";
 import { ctx, cv, octx, off, painter, view } from "../core/screen.js";
 import { rnd } from "../core/util.js";
-import { COL } from "../data/palettes.js";
 import { settings } from "../data/settings.js";
 import { drawEncounterHud, drawEncounterRoad, drawEncounterSky } from "../encounters/index.js";
 import { drawEventLane } from "../encounters/road-events-draw.js";
@@ -23,6 +22,7 @@ import { drawWashFront } from "./carwash.js";
 import { drawMarkers, drawPoops, drawSplatFx } from "./droppings.js";
 import { drawHintArrow, drawHud, hudLineY } from "./hud.js";
 import { drawDecals, drawItems, drawTurboLines } from "./pickups.js";
+import { headlight } from "./lights.js";
 import { outlined } from "./outline.js";
 import { drawCar } from "./player.js";
 import { drawPowerUpsOnCar } from "./powerups.js";
@@ -67,6 +67,7 @@ export function draw() {
     if (playerLane() === l) {
       drawUnderglow();
       drawCar();
+      drawHeadlights();
       drawPowerUpsOnCar();
     }
     drawWashFront(l);
@@ -79,23 +80,6 @@ export function draw() {
   drawFront();
   drawNasone();
   drawStoryCast(); // (Tarcisio, during a story chapter's scenes)
-  if (sky.night > 0.15) {
-    const p = painter(),
-      cc = playerCar();
-    if (cc.lamp) {
-      // a two-wheeler has one headlight: a single beam from the lamp, spreading down onto the road ahead
-      const lx = player.x + cc.lamp[0],
-        ly = Y.car + cc.lamp[1];
-      for (let i = 0; i < 6; i++) {
-        const k = i / 5;
-        p.glow(lx + 4 + k * 26, ly + k * (6 - cc.lamp[1] * 0.6), 6 + k * 12, COL.head, (0.22 - k * 0.08) * sky.night);
-      }
-    } else {
-      const hx = player.x + cc.hw + 2;
-      p.glow(hx + 10, Y.car - 8, 26, COL.head, 0.4 * sky.night);
-      p.glow(hx + 28, Y.car - 2, 20, COL.head, 0.25 * sky.night);
-    }
-  }
   drawFestivalAir();
   drawDareOverlay();
   tintFrame();
@@ -113,6 +97,15 @@ export function draw() {
   ctx.fillStyle = "#2b1410";
   ctx.fillRect(0, 0, cv.width, cv.height);
   ctx.drawImage(off, shakeOffset(), shakeOffset());
+}
+// the player's headlights at night, drawn with the vehicle's lane so that what is nearer covers them
+function drawHeadlights() {
+  if (sky.night <= 0.15) return;
+  const p = painter(),
+    cc = playerCar();
+  // a two-wheeler's single lamp sits higher and throws a shorter beam
+  if (cc.lamp) headlight(p, player.x + cc.lamp[0] + 2, Y.car + cc.lamp[1], Y.car, 38, 0.9);
+  else headlight(p, player.x + cc.hw + 2, Y.car - 9, Y.car, 46);
 }
 // screen shake: the whole picture jumps by whole frame pixels (never while the game stands still, nor with
 // reduced motion on)

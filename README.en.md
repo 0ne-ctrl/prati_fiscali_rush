@@ -172,7 +172,7 @@ How it fits together:
 - **Loop.** Each frame, `game/loop.js` calls `update(dt)` (`game/update.js`, a list of named steps) and then `render/frame.js`. Rules do not draw, and drawing does not change rules.
 - **Features around the run.** Missions, workshop, vibration and engines follow the run through a few hooks and the events `pfr:boss`, `pfr:event`, `pfr:power` (`core/events.js`).
 - **Text.** Every string exists in Italian and English (`i18n/strings.js`, `progress/strings.js`); a test checks that both languages have the same keys. Rome street and place names stay Italian in both.
-- **Graphics.** Everything is drawn into a pixelfx frame 240 pixels wide; effects (birds, explosions, confetti...) come from pixelfx. Characters and important objects get a one-pixel black outline (`render/outline.js`).
+- **Graphics.** Everything is drawn into a pixelfx frame 240 pixels wide; effects (birds, explosions, confetti...) come from pixelfx. Characters and important objects get a one-pixel black outline (`render/outline.js`); the same silhouette covers the light behind it, and headlights and street lamps are cones with their pool on the ground (`render/lights.js`).
 - **Sound.** Effects, chiptune music and engines are made with Web Audio, with no audio files.
 - **Shared helpers.** Small things that many modules need are written once; look here before writing another:
   - `core/util.js`: `rnd`, `pick`, `randomSeed` (an effect's seed), `randomLane`, `clamp`, `lerp`, `keepIf`.

@@ -9,7 +9,8 @@ import { game, turbo, world } from "../game/state.js";
 import { outlined } from "./outline.js";
 import { drawSpecialItem } from "./powerups.js";
 
-export const coinFx = createFx(COIN, { seed: 3 });
+// (its halo at 80%: at full strength it reached into the other lane)
+export const coinFx = createFx(COIN, { seed: 3, light: 0.8 });
 export function drawDecals() {
   for (const d of world.decals) {
     const x = d.x - game.scroll,
