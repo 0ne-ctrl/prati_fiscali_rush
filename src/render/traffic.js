@@ -2,6 +2,7 @@
 // and traffic lights.
 import { hex } from "../../third_party/pixelfx/src/core/index.js";
 import { emissive, fill, painter } from "../core/screen.js";
+import { headlight } from "./lights.js";
 import { outlined } from "./outline.js";
 import { COL } from "../data/palettes.js";
 import { Y, laneBase } from "../game/layout.js";
@@ -149,7 +150,13 @@ export function drawObs(lane) {
     const x = Math.round(o.x),
       gy = o.k === "moto" ? Math.round(laneBase(0) + (laneBase(1) - laneBase(0)) * o.lf) : laneBase(lane);
     if (o.k === "wash") drawWashBack(p, o, x, gy);
-    else outlined(() => drawObstacle(p, o, x, gy));
+    else {
+      outlined(() => drawObstacle(p, o, x, gy));
+      // traffic drives with its lights on after dark
+      if (o.k === "bus") headlight(p, x + 47, gy - 10, gy, 40, 0.8);
+      else if (o.k === "moto") headlight(p, x + 9, gy - 18, gy, 26, 0.6);
+      else if (o.model) headlight(p, x + CARS[o.model].hw + 1, gy - 9, gy, 36, 0.8);
+    }
   }
 }
 // one obstacle: a two-wheeler, parked car, kick scooter, pothole, bus or car in traffic

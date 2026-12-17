@@ -6,8 +6,10 @@
 // outlined(draw) runs draw() while noting every frame pixel it paints opaque, through fill() (core/screen.js)
 // and through the pixelfx painter of the current frame; then it paints the outline on the pixels just around
 // that silhouette. Translucent paint (shadows, glows, smoke) is not part of the silhouette, so it gets no edge.
+// The same silhouette hides the light that was already there (a coin's halo, a lamp's cone behind a bus).
 import { hex, painterFor } from "../../third_party/pixelfx/src/core/index.js";
 import { view } from "../core/screen.js";
+import { coverLight, rememberLight } from "./lights.js";
 
 // the outline's colour; the debug menu switches between them to compare (black is the game's)
 export const OUTLINE_STYLES = [
@@ -23,7 +25,7 @@ let buf = new Uint8Array(1);
 export function outlined(draw) {
   const c = OUTLINE_STYLES[outlineStyle.i].c;
   // nested calls belong to the outer silhouette
-  if (!c || view.mask) return draw();
+  if (view.mask) return draw();
   const f = view.frame,
     FW = f.w,
     FH = f.h;
@@ -32,6 +34,8 @@ export function outlined(draw) {
     box = { x0: FW, y0: FH, x1: 0, y1: 0 };
   view.mask = M;
   view.maskBox = box;
+  // the sprite also covers the light behind it (render/lights.js)
+  rememberLight(f);
   // the painter is one object per frame, shared by every caller: shadow its put() for the length of draw()
   const p = painterFor(f),
     put = p.put;
@@ -54,13 +58,16 @@ export function outlined(draw) {
     delete p.put;
     view.mask = null;
     view.maskBox = null;
-    if (box.x1 > box.x0) edge(f.color, M, FW, FH, box, c);
+    if (box.x1 > box.x0) edge(f, M, FW, FH, box, c);
   }
 }
 
-// paint c on every pixel outside the silhouette that touches it side-on, then clear the silhouette
-function edge(C, M, FW, FH, b, c) {
-  const x0 = Math.max(0, b.x0 - 1),
+// paint c on every pixel outside the silhouette that touches it side-on (no outline when c is 0), put out the
+// light the sprite covers, then clear the silhouette
+function edge(f, M, FW, FH, b, c) {
+  const C = f.color,
+    L = f.light,
+    x0 = Math.max(0, b.x0 - 1),
     x1 = Math.min(FW, b.x1 + 1),
     y0 = Math.max(0, b.y0 - 1),
     y1 = Math.min(FH, b.y1 + 1);
@@ -79,7 +86,13 @@ function edge(C, M, FW, FH, b, c) {
   for (let y = y0; y < y1; y++)
     for (let x = x0; x < x1; x++) {
       const i = y * FW + x;
-      if (M[i] === 2) C[i] = c;
+      if (!M[i]) continue;
+      if (M[i] === 2) {
+        if (c) {
+          C[i] = c;
+          coverLight(L, i);
+        }
+      } else coverLight(L, i);
       M[i] = 0;
     }
 }

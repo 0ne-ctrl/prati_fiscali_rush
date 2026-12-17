@@ -7,6 +7,7 @@ import { CROSS_DX, SIDE_STREET_HW } from "../encounters/red-run.js";
 import { Y } from "../game/layout.js";
 import { game, sky, world } from "../game/state.js";
 import { LAMP_STRING_MAX } from "../world/scenery.js";
+import { lampLight } from "./lights.js";
 import { drawParked, drawVespa } from "./traffic.js";
 import { drawPavementFir, isXmas, lampBow, lampLights } from "./xmas.js";
 
@@ -189,8 +190,7 @@ export function drawProps() {
       fill(x - 1, by - 3, 4, 3, COL.pole);
       if (sky.night > 0.2) {
         emissive(() => fill(x + 7, by - 64, 4, 3, COL.head));
-        p.glow(x + 9, by - 60, 30, COL.head, 0.45 * sky.night);
-        p.glow(x + 9, by - 4, 22, COL.head, 0.25 * sky.night);
+        lampLight(p, x + 9, by - 62, by);
       } else fill(x + 7, by - 64, 4, 3, COL.head);
     } else if (q.k === "parked") drawParked(p, x, by + 3, q.pc, q.tk, false);
     else if (q.k === "tourists" || q.k === "vigile" || q.k === "centurion" || q.k === "fence")

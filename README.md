@@ -172,7 +172,7 @@ Come è organizzato:
 - **Ciclo.** `game/loop.js` chiama a ogni fotogramma `update(dt)` (`game/update.js`, un elenco di passi con nome) e poi `render/frame.js`. Le regole non disegnano e il disegno non cambia le regole.
 - **Funzioni attorno alla partita.** Missioni, officina, vibrazione e motori seguono la partita tramite pochi agganci e gli eventi `pfr:boss`, `pfr:event`, `pfr:power` (`core/events.js`).
 - **Testi.** Ogni frase esiste in italiano e in inglese (`i18n/strings.js`, `progress/strings.js`); un test controlla che le due lingue abbiano le stesse chiavi. I nomi di strade e luoghi di Roma restano in italiano in tutte e due.
-- **Grafica.** Tutto è disegnato in un fotogramma pixelfx largo 240 pixel; gli effetti (uccelli, esplosioni, coriandoli...) vengono da pixelfx. I personaggi e gli oggetti importanti hanno un contorno nero di un pixel (`render/outline.js`).
+- **Grafica.** Tutto è disegnato in un fotogramma pixelfx largo 240 pixel; gli effetti (uccelli, esplosioni, coriandoli...) vengono da pixelfx. I personaggi e gli oggetti importanti hanno un contorno nero di un pixel (`render/outline.js`); la stessa sagoma copre la luce che sta dietro, e fari e lampioni sono coni con la loro chiazza a terra (`render/lights.js`).
 - **Suoni.** Effetti, musica chiptune e motori sono generati con Web Audio, senza file audio.
 - **Funzioni condivise.** Le piccole cose che servono a tanti moduli sono scritte una volta sola; prima di scriverne un'altra, guarda qui:
   - `core/util.js`: `rnd`, `pick`, `randomSeed` (il seme di un effetto), `randomLane`, `clamp`, `lerp`, `keepIf`.
